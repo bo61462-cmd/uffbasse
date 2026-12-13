@@ -15,6 +15,18 @@ Nur legitime offene Quellen/Lizenzen, kein Scraping, keine Umgehung:
 - Muenchen Baustellen WFS GeoJSON (opendata.muenchen.de, dl-de/by-2-0,
   taeglich, naechste 4 Wochen): nur Voll-/Halbsperrung Fahrbahn,
   Beginn heute..+48 Std. (geplant, ehrliches Datum).
+- LBV.SH WFS Baustelleninformationen Norddeutschland (dienste.gdi-sh.de,
+  CC BY 4.0, (c) Geokompetenz/LVermGeo SH, Publikation ueber LBV.SH):
+  Layer Baustellen_SH/MV/FHH/Niedersachsen (Bundesstrassen NI) +
+  Verkehrsstoerungen (inkl. Unfall/Stoerung), GEOJSON offen ohne
+  Zertifikat. Autobahn-Layer bewusst NICHT (Autobahn-API separat, Dedup).
+- Stuttgart Baustellenkalender (opendata.stuttgart.de CKAN "baustellen",
+  CC BY 4.0, Landeshauptstadt Stuttgart/Stadtmessungsamt, taeglich):
+  WFS geoserver.stuttgart.de Layer im_Bau + geplant. Kein Sperrungsfeld
+  im Feed - nur Treffer mit Sperrung/Unfall/Stoerung im Text zaehlen,
+  keine Sperrung aus reiner Baustelle ableiten.
+  LBV/Stuttgart: Bestand still seeden (--seed), danach nur neue IDs mit
+  Sperrung/Unfall/Stoerung und Beginn -48 Std..+48 Std., ehrliches Datum.
 Bereits separat integriert, hier NICHT doppelt: Berlin VIZ/Koeln/Hannover
 (mobilithek_offen.py), InfraNode road-events (infranode_api.py), Bonn
 (bonn_verkehr.py), Autobahn-API, LBM-RLP, ADAC, ASFINAG/Gotthard.
@@ -54,7 +66,8 @@ def parse_dt(v):
     if not v:
         return None
     s = str(v).strip().replace("Z", "+00:00")
-    for fmt in (None, "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%d.%m.%Y", "%Y-%m-%d"):
+    for fmt in (None, "%Y-%m-%d %H:%M:%S", "%Y-%m-%d, %H:%M:%S", "%Y-%m-%d %H:%M",
+                "%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%d.%m.%Y", "%Y-%m-%d"):
         try:
             if fmt is None:
                 d = datetime.fromisoformat(s)
@@ -64,6 +77,30 @@ def parse_dt(v):
         except Exception:
             continue
     return None
+
+
+def parse_range(v):
+    """'2026-11-30 23:00:00 bis 2026-12-14 22:59:00' / 'von 01.07.2026 00:00 Uhr bis ...' -> (start, end)"""
+    if not v:
+        return None, None
+    parts = re.split(r"\s+bis\s+", str(v).replace("Uhr", "").strip(), flags=re.I)
+    start = parse_dt(re.sub(r"^von\s+", "", parts[0].strip(), flags=re.I))
+    end = parse_dt(parts[1].strip()) if len(parts) > 1 else None
+    return start, end
+
+
+def first_coord(geom):
+    c = (geom or {}).get("coordinates")
+    while isinstance(c, list) and c and isinstance(c[0], list):
+        c = c[0]
+    if isinstance(c, list) and len(c) >= 2 and all(isinstance(x, (int, float)) for x in c[:2]):
+        return c[1], c[0]
+    return None, None
+
+
+def content_id(prefix, text):
+    # GmlID/OBJECTID sind Zeilennummern (instabil) - ID aus Inhalt bilden
+    return prefix + hashlib.sha1(re.sub(r"\s+", " ", text or "").strip().encode()).hexdigest()[:16]
 
 
 def main():
@@ -230,11 +267,83 @@ def main():
     except Exception as e:
         sources.append({"name": "muenchen_baustellen_wfs", "status": f"error: {e}", "count": 0})
 
+    # --- LBV.SH WFS Baustellen Norddeutschland + Verkehrsstoerungen (CC BY 4.0) ---
+    lbv_layers = [
+        ("Baustellen_SH", "Schleswig-Holstein", "lbv-sh-"),
+        ("Baustellen_MV", "Mecklenburg-Vorpommern", "lbv-mv-"),
+        ("Baustellen_FHH", "Hamburg", "lbv-hh-"),
+        ("Baustellen_Niedersachsen", "Niedersachsen", "lbv-ni-"),
+        ("Verkehrsstoerungen", "Norddeutschland", "lbv-vs-"),
+    ]
+    for layer, region, prefix in lbv_layers:
+        try:
+            url = ("https://dienste.gdi-sh.de/WFS_SH_Baustelleninformationen?service=WFS&version=2.0.0"
+                   "&request=GetFeature&typeNames=" + urllib.parse.quote(f"Baustelleninformationen:{layer}")
+                   + "&count=10000&outputFormat=GEOJSON&srsName=EPSG:4326")
+            d = fetch_json(url)
+            feats = d.get("features") or []
+            sources.append({"name": f"lbv_sh_{layer.lower()}", "status": "ok", "count": len(feats),
+                            "license": "CC BY 4.0, © Geokompetenz/LVermGeo SH, Publikation über LBV.SH"})
+            for f in feats:
+                p = f.get("properties") or {}
+                start, end = parse_dt(p.get("Baubeginn")), parse_dt(p.get("Bauende"))
+                if not start:
+                    start, end = parse_range(p.get("Dauer_der_Bauphase") or p.get("Dauer"))
+                if not start:
+                    start = parse_dt(p.get("Datenerzeugungszeit"))
+                skip = {"GmlID", "OBJECTID", "Aktualität", "AKTUALITÄT", "Typ"}
+                text = " ".join(f"{k}: {v}" for k, v in p.items() if v not in (None, "") and k not in skip)
+                rid = content_id(prefix, text)
+                in_window = start and (now - timedelta(hours=48) <= start <= now + timedelta(hours=48))
+                if not args.all and not (in_window and re.search(
+                        r"(sperr|unfall|störung|stoerung|gefahr|geisterfahrer|falschfahrer)", text, re.I)):
+                    current_ids.add(rid)
+                    continue
+                lat, lon = first_coord(f.get("geometry"))
+                add(rid, region, "LBV.SH Baustelleninformationen / © Geokompetenz/LVermGeo SH (CC BY 4.0)",
+                    text, lat, lon, start, end, layer)
+        except Exception as e:
+            sources.append({"name": f"lbv_sh_{layer.lower()}", "status": f"error: {e}", "count": 0})
+
+    # --- Stuttgart Baustellenkalender WFS im Bau + geplant (CC BY 4.0) ---
+    for layer, prefix in [
+            ("Verkehr_Mobilitaet:A66_BAUM_BAUSTELLEN_DATE_WEB_im_Bau_EPSG25832", "stg-bau-"),
+            ("Verkehr_Mobilitaet:A66_BAUM_BAUSTELLEN_DATE_WEB_geplant_EPSG25832", "stg-plan-")]:
+        try:
+            url = ("https://geoserver.stuttgart.de/gdc/Verkehr_Mobilitaet/ows?service=WFS&version=1.1.0"
+                   "&request=GetFeature&typeName=" + urllib.parse.quote(layer)
+                   + "&maxFeatures=5000&outputFormat=application/json&srsName=EPSG:4326")
+            d = fetch_json(url)
+            feats = d.get("features") or []
+            sources.append({"name": "stuttgart_baustellen_" + ("im_bau" if "im_Bau" in layer else "geplant"),
+                            "status": "ok", "count": len(feats),
+                            "license": "CC BY 4.0, Landeshauptstadt Stuttgart, Stadtmessungsamt / OpenData@Stuttgart"})
+            for f in feats:
+                p = f.get("properties") or {}
+                start, end = parse_dt(p.get("ANFANG")), parse_dt(p.get("ENDE"))
+                text = (f"{p.get('STRASSENNAME','')} {p.get('DETAILS_STANDORT','')} "
+                        f"{p.get('ART_ARBEIT','')} Status: {p.get('STATUS','')} "
+                        f"{p.get('ZEITL_REGELUNG','')} Anfang: {p.get('ANFANG','')} Ende: {p.get('ENDE','')}")
+                rid = content_id(prefix, text)
+                in_window = start and (now - timedelta(hours=48) <= start <= now + timedelta(hours=48))
+                if not args.all and not (in_window and re.search(
+                        r"(sperr|unfall|störung|stoerung|gefahr)", text, re.I)):
+                    current_ids.add(rid)
+                    continue
+                lat, lon = first_coord(f.get("geometry"))
+                add(rid, "Stuttgart",
+                    "Baustellenkalender Stuttgart / Landeshauptstadt Stuttgart, Stadtmessungsamt (CC BY 4.0)",
+                    text, lat, lon, start, end, p.get("STATUS") or "roadwork_planned")
+        except Exception as e:
+            sources.append({"name": "stuttgart_baustellen", "status": f"error: {e}", "count": 0})
+
     gone = sorted(seen_ids - current_ids) if seen_ids else []
     if args.seed:
         SEEN.parent.mkdir(parents=True, exist_ok=True)
+        # Union statt Ersetzen: neue Quellen still seeden, ohne Alt-Bestand
+        # anderer Quellen zu verlieren (keine Re-Reports)
         SEEN.write_text(json.dumps({"seeded_at": now.isoformat(),
-                                    "seen_ids": sorted(current_ids),
+                                    "seen_ids": sorted(seen_ids | current_ids),
                                     "night_candidates": candidates_state,
                                     "sources": sources}, ensure_ascii=False, indent=1))
         reports = []
