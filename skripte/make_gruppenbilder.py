@@ -77,6 +77,16 @@ GROUPS = [
     ("stadtverkehr-ticker", "STADTVERKEHR", "TICKER", "U-BAHN · TRAM · BUS"),
     ("oepnv-rhein-main", "ÖPNV", "RHEIN-MAIN", "S-BAHN · U-BAHN · TRAM · BUS"),
     ("oepnv-berlin", "ÖPNV", "BERLIN", "S-BAHN · U-BAHN · TRAM · BUS"),
+    ("wien", "BLITZER", "WIEN"),
+    ("oepnv-ruhrgebiet", "ÖPNV", "RUHRGEBIET", "S-BAHN · U-BAHN · TRAM · BUS"),
+    ("oepnv-hamburg", "ÖPNV", "HAMBURG", "S-BAHN · U-BAHN · BUS"),
+    ("oepnv-muenchen", "ÖPNV", "MÜNCHEN", "S-BAHN · U-BAHN · TRAM · BUS"),
+    ("oepnv-koeln-bonn", "ÖPNV", "KÖLN-BONN", "S-BAHN · STADTBAHN · BUS"),
+    ("oepnv-stuttgart", "ÖPNV", "STUTTGART", "S-BAHN · STADTBAHN · BUS"),
+    ("oepnv-hannover", "ÖPNV", "HANNOVER", "S-BAHN · STADTBAHN · BUS"),
+    ("solingen", "BLITZER", "SOLINGEN"),
+    ("ingolstadt", "BLITZER", "INGOLSTADT"),
+    ("heidelberg", "BLITZER", "HEIDELBERG"),
 ]
 
 def fit(draw, text, max_w, start):
