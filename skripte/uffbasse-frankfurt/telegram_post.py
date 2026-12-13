@@ -384,6 +384,10 @@ def main() -> int:
     promote = sub.add_parser("promote-member")
     promote.add_argument("--chat-id", required=True)
     promote.add_argument("--user-id", required=True, type=int)
+    promote.add_argument("--no-pin", action="store_true",
+                         help="can_pin_messages=false")
+    promote.add_argument("--full", action="store_true",
+                         help="alle sinnvollen Rechte inkl. Info/Topics/Video")
     ed = sub.add_parser("edit-message")
     ed.add_argument("--chat-id", required=True)
     ed.add_argument("--message-id", required=True, type=int)
@@ -467,11 +471,12 @@ def main() -> int:
         out = call("promoteChatMember", {
             "chat_id": args.chat_id, "user_id": args.user_id,
             "is_anonymous": False, "can_manage_chat": True,
-            "can_change_info": False, "can_post_messages": True,
+            "can_change_info": bool(args.full), "can_post_messages": True,
             "can_edit_messages": True, "can_delete_messages": True,
             "can_invite_users": True, "can_restrict_members": True,
-            "can_pin_messages": True, "can_promote_members": False,
-            "can_manage_video_chats": False, "can_manage_topics": False})
+            "can_pin_messages": not args.no_pin, "can_promote_members": False,
+            "can_manage_video_chats": bool(args.full),
+            "can_manage_topics": False})
     elif args.command == "edit-message":
         out = call("editMessageText", {"chat_id": args.chat_id,
             "message_id": args.message_id, "text": args.text[:4096]})
