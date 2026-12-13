@@ -44,6 +44,16 @@ GROUPS = [
     ("gelsenkirchen", "BLITZER", "GELSENKIRCHEN"),
     ("oberhausen", "BLITZER", "OBERHAUSEN"),
     ("hagen", "BLITZER", "HAGEN"),
+    ("hamm", "BLITZER", "HAMM"),
+    ("herne", "BLITZER", "HERNE"),
+    ("bottrop", "BLITZER", "BOTTROP"),
+    ("recklinghausen", "BLITZER", "RECKLINGHAUSEN"),
+    ("mannheim", "BLITZER", "MANNHEIM"),
+    ("koeln", "BLITZER", "KÖLN"),
+    ("bonn", "BLITZER", "BONN"),
+    ("aachen", "BLITZER", "AACHEN"),
+    ("saarbruecken", "BLITZER", "SAARBRÜCKEN"),
+    ("kassel", "BLITZER", "KASSEL"),
 ]
 
 def fit(draw, text, max_w, start):
