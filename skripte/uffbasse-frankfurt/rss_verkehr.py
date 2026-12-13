@@ -42,6 +42,7 @@ FEEDS = [
     ("Polizei Mainz", "https://www.presseportal.de/rss/dienststelle_117705.rss2", "Mainz"),
     ("Polizei Hamburg", "https://www.presseportal.de/rss/dienststelle_6337.rss2", "Hamburg"),
     ("Polizei Berlin", "https://www.berlin.de/polizei/polizeimeldungen/index.php/rss", "Berlin"),
+    ("Polizei Brandenburg", "https://polizei.brandenburg.de/pressemeldungen/rss", "Brandenburg"),
 ]
 RELEVANT = re.compile(
     r"(sperr|vollsperr|umleitung|unfall.*(sperr|stau|behinder|vollsperr)|stau|geisterfahrer|"
