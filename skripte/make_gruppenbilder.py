@@ -73,6 +73,8 @@ GROUPS = [
     ("hauptquartier", "BLITZER", "HAUPTQUARTIER"),
     ("wuerzburg", "BLITZER", "WÜRZBURG"),
     ("ludwigshafen", "BLITZER", "LUDWIGS-\nHAFEN"),
+    ("oepnv-zentrale", "ÖPNV", "ZENTRALE", "BAHN · BUS · TRAM"),
+    ("stadtverkehr-ticker", "STADTVERKEHR", "TICKER", "U-BAHN · TRAM · BUS"),
 ]
 
 def fit(draw, text, max_w, start):
@@ -107,7 +109,9 @@ def camera(draw, cx, cy, scale=1.0):
            (bx+int(34*scale), by+int(52*scale))]
     draw.polygon(pts, fill=YELLOW, outline=BLACK, width=4)
 
-for slug, brand, region in GROUPS:
+for entry in GROUPS:
+    slug, brand, region = entry[:3]
+    sub = entry[3] if len(entry) > 3 else "BLITZER & KONTROLLEN"
     img = Image.new("RGB", (S, S), BLACK)
     d = ImageDraw.Draw(img)
     # gelber Rahmen (kreis-sicher: Inhalt mittig)
@@ -123,7 +127,7 @@ for slug, brand, region in GROUPS:
         d.text((S//2, y), line, font=f_region, fill=WHITE, anchor="mm")
         y += int(f_region.size * 1.15)
     f_sub = ImageFont.truetype(FONT, 34)
-    d.text((S//2, 715), "BLITZER & KONTROLLEN", font=f_sub, fill=YELLOW, anchor="mm")
+    d.text((S//2, 715), sub, font=f_sub, fill=YELLOW, anchor="mm")
     path = OUT / f"gruppenbild-{slug}.jpg"
     img.save(path, quality=92)
     print(path)
