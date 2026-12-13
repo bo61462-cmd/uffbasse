@@ -1,6 +1,30 @@
 # Uffbasse Helper-Skripte
 
-Helper-Skripte fuer Uffbasse. Sync-Regel 13.12.2026: jedes verbesserte/neue Skript sofort hierher synchronisieren.
+Offene Python-3-Helper für das Uffbasse-Warnnetz (Blitzer 📷, Polizeikontrollen 👮, Sperrungen 🚧, Gefahren ⚠️). Übersicht, Website und Regeln: siehe [`../README.md`](../README.md) und https://bo61462-cmd.github.io/uffbasse/
 
-Nie hierher: Tokens/Secrets/API-Keys, State-/Seen-/Queue-Dateien, persoenliche/Kundendaten, geheime Chat-IDs, Sync-Records.
-API-Keys werden nur ueber Umgebungsvariablen gelesen.
+## Inhalt
+
+- `uffbasse-frankfurt/` – Quellen-Helper (Autobahn-API, offene Verkehrsdaten, Mobilithek/InfraNode, RSS Polizei/Feuerwehr, DWD/UWZ/NINA, Verkehrskameras, Transit AT/CH u. a.), Telegram-Posting, Textkarten-/QR-/Overlay-Vorlagen, Wochenstatistik.
+- `uffbasse-website/generate_index.py` – erzeugt die öffentliche Gruppen-Übersicht der Website.
+
+Die Helper lesen öffentliche/offene Quellen, filtern und deduplizieren Meldungen und geben sie strukturiert aus. Routing- und Posting-Entscheidungen trifft der aufrufende Monitor, nicht das einzelne Skript.
+
+## Nutzung durch andere
+
+1. Python 3 bereitstellen; Abhängigkeiten stehen im Kopf der jeweiligen Datei.
+2. Optional eigene API-Keys als Umgebungsvariable setzen (`TOMTOM_API_KEY`, `TICKETMASTER_API_KEY`, `OPENTRANSPORTDATA_API_KEY`).
+3. Orte, Zielgruppen und Filter an das eigene Gebiet anpassen.
+4. Bestand beim ersten Lauf still seeden, damit keine Alt-Meldungen gepostet werden.
+5. Quellenbedingungen, Lizenzen (z. B. CC BY, dl-de/by-2-0) und Rate-Limits der jeweiligen Anbieter einhalten; bei HTTP 429/403 stoppen statt weiter abzufragen.
+
+## Regeln
+
+- Keine Secrets in diesem Ordner: keine Tokens/API-Keys/Passwörter, keine State-/Seen-/Queue-Dateien, keine persönlichen/Kundendaten, keine geheimen Chat-IDs, keine Sync-Records.
+- API-Keys werden nur über Umgebungsvariablen gelesen.
+- Orte nie raten; Kennzeichen verpixeln; keine privaten Daten veröffentlichen.
+- Verdachtssignale (Verkehrslage/Kamera) nie allein als Polizeikontrolle posten.
+- Keine Umgehung von Logins, Paywalls, Zertifikaten oder Schutzmaßnahmen.
+
+## Lizenz
+
+Code unter MIT-Lizenz (siehe [`../LICENSE`](../LICENSE)). Fremde Daten/Inhalte der genutzten Quellen sind davon nicht umfasst; es gelten die Bedingungen der jeweiligen Anbieter. Keine Gewähr für Richtigkeit oder Vollständigkeit der Meldungen.
