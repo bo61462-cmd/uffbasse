@@ -10,11 +10,25 @@ markieren (Dedup state.seen_infranode[] im Monitor).
 Aufruf: python3 infranode_api.py [--cities berlin,hamburg] [--max-age-hours 3]
 Ausgabe: JSON {ok, reports:[{id, city, street, section, content, subtype,
 severity, start, end, source, attribution}], covered_cities}
+
+Traffic-Flow (Mobilithek DATEX-II, Betreiber-Screenshot 13.12.2026 01:54 CET):
+  python3 infranode_api.py --traffic-flow [--cities koeln]
+  python3 infranode_api.py --traffic-flow-audit   # alle 84 Staedte, schonend
+Die Quelle deckt nur Koeln ab (covered_cities=["koeln"]); jede andere Stadt
+antwortet source_status=not_covered. Koeln: disabled = Zertifikat/Abo bei
+InfraNode/Mobilithek nicht gesetzt, no_data = kein Datenpaket bzw. alle
+Messwerte 0 (Platzhalter). Nacht-PK nur Schattenkandidat 20-6 Uhr bei
+speed 1..15 km/h, oeffentlich nie allein daraus posten; Monitor verlangt
+>=2 Messungen >=10 Min. Abstand + unabhaengige Bestaetigung.
 """
-import argparse, hashlib, json, sys, urllib.request
+import argparse, collections, hashlib, json, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 BASE = "https://infranode.dev/api/v1/cities/{}/road-events"
+FLOW_BASE = "https://infranode.dev/api/v1/live/{}/traffic-flow"
+CITIES_URL = "https://infranode.dev/api/v1/cities"
+FLOW_COVERED = ["koeln"]  # Stand 13.12.2026, Audit aller 84 Staedte
 CITY_NAMES = {"berlin": "Berlin", "hamburg": "Hamburg", "koeln": "Köln",
               "muenchen": "München", "stuttgart": "Stuttgart",
               "leipzig": "Leipzig", "dortmund": "Dortmund",
@@ -32,12 +46,119 @@ def parse_dt(v):
     return None
 
 
+def fetch_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Uffbasse-Monitor/1.0",
+                                                "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return r.status, json.load(r)
+
+
+def _stations(node, out):
+    """Messstationen rekursiv finden (Payload-Form nicht fest verdrahtet)."""
+    if isinstance(node, dict):
+        if any(k in node for k in ("speed", "flow", "travel_time_s")):
+            out.append(node)
+        for v in node.values():
+            _stations(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            _stations(v, out)
+    return out
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def traffic_flow_city(slug, now):
+    """Ein traffic-flow-Abruf; Kandidaten nur Schatten, nie oeffentlich."""
+    try:
+        status, data = fetch_json(FLOW_BASE.format(slug))
+    except Exception as e:
+        return {"city_slug": slug, "ok": False, "error": str(e), "candidates": []}
+    meta = data.get("meta") or {}
+    src = meta.get("source_status")
+    stations = _stations(data.get("data"), [])
+    nonzero = [st for st in stations
+               if any((_num(st.get(k)) or 0) > 0
+                      for k in ("speed", "flow", "travel_time_s"))]
+    night = now.hour >= 20 or now.hour < 6
+    candidates = []
+    if night and src not in ("no_data", "not_covered", "disabled"):
+        for st in nonzero:
+            speed = _num(st.get("speed"))
+            # 0 = Platzhalter/keine Messung, nie als Stau werten
+            if speed is None or not (0 < speed <= 15):
+                continue
+            name = (st.get("name") or st.get("street") or st.get("road")
+                    or st.get("station") or st.get("id") or "")
+            candidates.append({
+                "city": CITY_NAMES.get(slug, slug), "city_slug": slug,
+                "station": str(name), "speed_kmh": speed,
+                "flow": _num(st.get("flow")),
+                "travel_time_s": _num(st.get("travel_time_s")),
+                "lat": st.get("lat"), "lon": st.get("lon"),
+                "shadow_only": True, "public_post": False,
+                "requires": ">=2 Messungen >=10 Min. Abstand + "
+                            "unabhaengige Bestaetigung, nie allein PK posten",
+            })
+    note = {"not_covered": "Quelle deckt nur Koeln ab",
+            "disabled": "Zertifikat/Abo bei InfraNode/Mobilithek nicht gesetzt",
+            "no_data": "kein Datenpaket bzw. alle Messwerte 0"}.get(src, "")
+    return {"city_slug": slug, "city": CITY_NAMES.get(slug, slug),
+            "ok": True, "http": status, "source_status": src,
+            "covered_cities": meta.get("covered_cities") or FLOW_COVERED,
+            "as_of": meta.get("as_of"),
+            "refresh_seconds": meta.get("refresh_seconds"),
+            "stations": len(stations), "nonzero_stations": len(nonzero),
+            "night_window": night, "candidates": candidates, "note": note}
+
+
+def traffic_flow_main(args):
+    now = datetime.now(ZoneInfo("Europe/Berlin"))
+    if args.traffic_flow_audit:
+        try:
+            _, cities = fetch_json(CITIES_URL)
+            slugs = [c["slug"] for c in cities.get("data") or []]
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 1
+    else:
+        slugs = [c.strip() for c in args.cities.split(",") if c.strip()]
+    results = []
+    for slug in slugs:
+        results.append(traffic_flow_city(slug, now))
+        if len(slugs) > 1:
+            time.sleep(0.15)  # schonend, kein Hammering
+    counts = collections.Counter(r.get("source_status") or "error"
+                                   for r in results)
+    print(json.dumps({
+        "ok": all(r.get("ok") for r in results), "mode": "traffic-flow",
+        "checked_at": now.isoformat(timespec="seconds"),
+        "cities_checked": len(results), "status_counts": dict(counts),
+        "covered_cities": FLOW_COVERED,
+        "candidates": [c for r in results for c in r.get("candidates", [])],
+        "cities": results}, ensure_ascii=False))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cities", default="berlin,hamburg")
     ap.add_argument("--max-age-hours", type=float, default=3)
     ap.add_argument("--all", action="store_true", help="alle Sperrungen (Debug/Bestand)")
+    ap.add_argument("--traffic-flow", action="store_true",
+                    help="Live-Verkehrslage (nur Koeln covered, Nacht-PK Schatten)")
+    ap.add_argument("--traffic-flow-audit", action="store_true",
+                    help="traffic-flow aller 84 Staedte pruefen (schonend)")
     args = ap.parse_args()
+    if args.traffic_flow or args.traffic_flow_audit:
+        if not args.traffic_flow_audit and args.cities == "berlin,hamburg":
+            args.cities = "koeln"
+        return traffic_flow_main(args)
     now = datetime.now()
     reports, covered = [], []
     for slug in [c.strip() for c in args.cities.split(",") if c.strip()]:
