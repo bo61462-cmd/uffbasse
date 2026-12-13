@@ -16,11 +16,19 @@ Orientierung, damit der Fehler nicht wieder passiert:
    Neue eigene Chats ab Einrichtung automatisch aufnehmen.
    Dresden, Karlsruhe, Freiburg, Magdeburg, Rostock, Muenster und
    Chemnitz gehoeren ausdruecklich dazu (wurden am 13.12. vergessen).
-2. Vor jedem :55-Update frisch Rock Antenne UND blitzer.de fuer
-   alle Regionen pruefen, mit Beweis (Crawl-/Abrufzeit, Zahlen).
-   Stundenquellen-Watermark nur bei erfolgreichem Read fortschreiben;
-   Timeout = Faelligkeit bleibt, naechster Lauf holt nach, Luecke
-   ehrlich nennen. blitzer.de wird oeffentlich nie genannt.
+2. Vor jedem :55-Update ALLE faelligen Quellen/APIs frisch pruefen
+   (siehe QUELLEN_APIS unten), nicht nur Rock Antenne + blitzer.de:
+   Autobahn-API, ADAC, NINA/KATWARN, DWD, UWZ, Bright Sky/Feldberg,
+   LBM RLP, planet/FFH, Bahn/Transitous, Mobilithek offen, offene
+   Verkehrsdaten, RSS Polizei/Feuerwehr, InfraNode, Bonn, AT/CH-Transit,
+   RMV/Feuerwehr, Verkehrskameras (nur Schatten), openblitzer (Fest,
+   Schatten/Live-Regel), Hashtag-Suche, IG/FB/Telegram-Quellen,
+   Polizei-Presse/Ankuendigungen, Anhaenger-Register.
+   Je Quelle Beweis (Abrufzeit Europe/Berlin, Methode, Zahlen, neu/
+   Bestand/Dublette/Fehler). Watermark nur bei erfolgreichem Read;
+   Timeout/429 = Faelligkeit bleibt, naechster Lauf holt nach,
+   Luecke ehrlich nennen, nie Ruhe behaupten. blitzer.de und
+   FFH/planet werden oeffentlich nie als Quelle genannt.
 3. Meldungen streng regional je Ziel zuordnen:
    Stadt / Kreis / Region / Bundesland / Autobahn / Europa.
    Nur Meldungen aus dem eigenen Gebiet des jeweiligen Chats.
@@ -32,7 +40,9 @@ Orientierung, damit der Fehler nicht wieder passiert:
    - Blitzer.Wien = nur Wien & Umland / Oesterreich, niemals
      Elsass, Holland oder sonstige Europa-/Transit-Meldungen.
 5. "Keine neue Meldung letzte Stunde" nur nach frischem Check
-   beider Quellen (Rock Antenne + blitzer.de) fuer dieses Gebiet.
+   ALLER fuer dieses Gebiet faelligen Quellen/APIs (mindestens
+   Rock Antenne + blitzer.de + Autobahn-API bei Autobahnbezug +
+   ADAC/NINA/DWD/UWZ/LBM/planet/RSS je Gebiet und Takt).
    Sonst ehrlich die Luecke nennen statt Ruhe zu behaupten.
 6. Dedup Stunde+Chat. Als Uebersicht kennzeichnen.
 7. Fehler sofort loeschen, regional korrigieren und sich in den
@@ -80,6 +90,149 @@ FESTE_ZUORDNUNG = {
              "verboten": ["elsass", "holland", "niederlande"]},
 }
 
+# Alle Quellen/APIs, die vor jedem :55-Stunden-Update faellig geprueft
+# werden (Klaus, 13.12.2026 20:48 CET: "Inkl den anderen API?").
+# takt = Prueftakt laut Monitor-Anweisungen; beweis = Pflichtangaben
+# im Laufbericht; oeffentlich = Quellenname im Post ja/nein.
+QUELLEN_APIS = [
+    {"name": "Rock Antenne", "typ": "web", "takt": "10/30/60 Min. nach Tageszeit",
+     "gebiet": "bundesweit, alle Regionen", "oeffentlich": "ja",
+     "beweis": "Crawl-Zeit, neueste Meldung, neu/Bestand je Region"},
+    {"name": "blitzer.de", "typ": "helper blitzer_de.py, Buckets A-D",
+     "takt": "10/30/60 Min., schonend, 429=Stopp",
+     "gebiet": "alle Gruppen-Zentren, alle Kontrolltypen",
+     "oeffentlich": "NEIN, nie nennen",
+     "beweis": "Abrufzeit, Zentren/Buckets, gesamt/frisch/neu IDs"},
+    {"name": "Autobahn-API", "typ": "helper autobahn_api.py + autobahn_lifetime.py",
+     "takt": "jeder Monitor-Lauf, 60-km-Kern + bundesweit stündlich",
+     "gebiet": "alle Autobahnen: Sperrung/Unfall/Gefahr/Geisterfahrer/Stau>=+10",
+     "oeffentlich": "ja", "beweis": "gepruefte Meldungen, neue IDs, Geisterfahrer x/y"},
+    {"name": "ADAC Verkehr", "typ": "web adac.de/verkehr",
+     "takt": "stuendlich Kern/Berlin/Autobahn, Regionen mind. 3-stuendlich",
+     "gebiet": "bundesweit", "oeffentlich": "ja",
+     "beweis": "Abrufzeit, neue Sperrungen/Unfaelle/Staus"},
+    {"name": "NINA/KATWARN/BIWAPP", "typ": "helper nina_api.py",
+     "takt": "stuendlich", "gebiet": "Rhein-Main-Kreise + Berlin + Warnlagen",
+     "oeffentlich": "ja", "beweis": "Regionen lesbar/Timeout, Warnungen neu"},
+    {"name": "DWD Warnungen", "typ": "helper dwd_warnungen.py",
+     "takt": "stuendlich, Stufe>=2 verkehrsrelevant",
+     "gebiet": "Rhein-Main + Berlin + betroffene Regionen",
+     "oeffentlich": "ja", "beweis": "Warnstufe/Gebiet/Gueltigkeit"},
+    {"name": "UWZ Unwetterzentrale", "typ": "helper uwz_warnungen.py",
+     "takt": "stuendlich, orange/rot", "gebiet": "wie DWD",
+     "oeffentlich": "ja", "beweis": "Stufe/Gebiet/Gueltigkeit"},
+    {"name": "Bright Sky Wetter + Feldberg-Schnee",
+     "typ": "helper wetter_brightsky.py + feldberg_schnee.py",
+     "takt": "stuendlich", "gebiet": "Rhein-Main/Taunus, Feldberg",
+     "oeffentlich": "ja", "beweis": "Messzeit, Niederschlag/Temperatur/Sicht"},
+    {"name": "LBM Rheinland-Pfalz", "typ": "helper lbm_rlp_baustellen.py",
+     "takt": "stuendlich", "gebiet": "RLP Baustellen/Sperrungen",
+     "oeffentlich": "ja", "beweis": "Eintraege gesamt/neu"},
+    {"name": "planet radio / FFH-Austausch", "typ": "web planetradio.de Blitzer+Traffic",
+     "takt": "stuendlich", "gebiet": "Hessen/FFH-Gebiet",
+     "oeffentlich": "NEIN, kein Quellenvermerk (Klaus-Regel)",
+     "beweis": "Abrufzeit, Meldungen; Melden erst Laptop-Formular"},
+    {"name": "Bahn-Verspaetungen Transitous/MOTIS",
+     "typ": "helper bahn_verspaetungen.py", "takt": "alle 5 Min.",
+     "gebiet": "30 Knotenbahnhoefe, Fernverkehr >30 Min., Vollliste",
+     "oeffentlich": "ja, nur Bahn.Ticker/OePNV, nicht Blitzer-Gruppen",
+     "beweis": "Knoten x/30, Zuege >30 vollstaendig, keine Kuerzung"},
+    {"name": "Mobilithek offen / DATEX-II", "typ": "helper mobilithek_offen.py",
+     "takt": "stuendlich + taeglich statisch",
+     "gebiet": "Berlin VIZ, Koeln/Rheinland, Hannover, InfraNode-Proxy",
+     "oeffentlich": "ja, Lizenz nennen", "beweis": "Feeds, neue IDs, All-clear"},
+    {"name": "Offene Verkehrsdaten", "typ": "helper offene_verkehrsdaten.py",
+     "takt": "stuendlich, Hamburg nachts 15 Min.",
+     "gebiet": "Hamburg, MobiData BW, Bremen, Muenchen, LBV.SH, Stuttgart",
+     "oeffentlich": "ja, Lizenz/CC-BY nennen",
+     "beweis": "Quellen lesbar, neue Sperrungen/Unfaelle"},
+    {"name": "RSS Polizei/Feuerwehr/Stadt", "typ": "helper rss_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Frankfurt/Mainz/Hessen/Hamburg/Berlin u. a.",
+     "oeffentlich": "ja, mit Link", "beweis": "Feeds, Treffer <=3 Std."},
+    {"name": "Polizei Brandenburg RSS", "typ": "rss polizei.brandenburg.de",
+     "takt": "stuendlich", "gebiet": "Berlin/A10-Umfeld + Brandenburg",
+     "oeffentlich": "ja, mit Link", "beweis": "Meldungen, relevante Treffer"},
+    {"name": "InfraNode", "typ": "helper infranode_api.py",
+     "takt": "stuendlich, Koeln Fluss nachts 15 Min. Schatten",
+     "gebiet": "abgedeckte Staedte, Sperrungen; Fluss nur Schatten",
+     "oeffentlich": "ja bei Sperrung, Fluss nie als Kontrolle",
+     "beweis": "Staedte/no_data, neue Ereignisse"},
+    {"name": "Bonn Verkehrslage", "typ": "helper bonn_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Bonn", "oeffentlich": "ja",
+     "beweis": "Abrufzeit, neue Ereignisse"},
+    {"name": "AT/CH Transit", "typ": "helper at_ch_transit.py + schweiz_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Oesterreich/Schweiz Transit, Gotthard, Wien-Umfeld",
+     "oeffentlich": "ja, Attribution", "beweis": "Feeds lesbar, neue Sperrungen"},
+    {"name": "Europa-Quellen DK/PL/CZ/FR/BE/NL/LU/IT/SI/HR/SE/NO",
+     "typ": "API/Feed/Browser laut Monitor", "takt": "stuendlich/Check-Takt",
+     "gebiet": "nur Blitzer.Europa + geografisch passend",
+     "oeffentlich": "ja", "beweis": "Land/Quelle, neue Meldungen"},
+    {"name": "RMV/Feuerwehr", "typ": "helper rmv_feuerwehr.py",
+     "takt": "stuendlich", "gebiet": "nur Unfall/Strassenbeeintraechtigung",
+     "oeffentlich": "ja", "beweis": "Treffer, keine reine OePNV-Stoerung"},
+    {"name": "Verkehrskameras", "typ": "helper verkehrskameras.py",
+     "takt": "nachts 15 Min., tags stuendlich, schonend",
+     "gebiet": "Luxemburg CITA, DWD-Berge, Autobahn-Webcams",
+     "oeffentlich": "NEIN, nur Schatten-Verdacht, nie allein posten",
+     "beweis": "Kameras geprueft, Kandidaten nur intern"},
+    {"name": "openblitzer Festblitzer", "typ": "helper openblitzer.py",
+     "takt": "taeglich ca. 06:53, Schatten bis 3 saubere Laeufe",
+     "gebiet": "Festblitzer DE, OSM/ODbL-Attribution",
+     "oeffentlich": "nur Live-Regel, nie Auto-Repeat",
+     "beweis": "Abgleich Bestand, Kandidaten/unterdrueckt"},
+    {"name": "Hashtag-Suche #blitzer/#kontrolle u. a.",
+     "typ": "IG/Threads/X/Bluesky-Suche", "takt": "stuendlich",
+     "gebiet": "bundesweit, Ort nie raten", "oeffentlich": "Quelle nennen",
+     "beweis": "Treffer, Sichtungen neu/Dublette"},
+    {"name": "IG/FB/Telegram-Quellen + Stories",
+     "typ": "Connectoren + oeffentliche Vorschau",
+     "takt": "IG-DM 15 Min., FB stuendlich, Telegram 5 Min.",
+     "gebiet": "alle eigenen + Quellen-Gruppen/-Accounts",
+     "oeffentlich": "Quelle nennen, Kennzeichen verpixeln",
+     "beweis": "neue Sichtungen, Alter <=3 Std. (Anhaenger-Story <=24)"},
+    {"name": "Polizei-/Stadt-Presse Ankuendigungen",
+     "typ": "Web/RSS, Mo+Fr 09:00 + Tagesmeldung 07:30",
+     "takt": "alle Regionen, Kern jeder Lauf",
+     "gebiet": "Mess-/Kontroll-Ankuendigungen je Gebiet",
+     "oeffentlich": "ja, mit Link + Planungs-Hinweis",
+     "beweis": "Regionen geprueft, neue Ankuendigungen"},
+    {"name": "Blitzeranhaenger-Register",
+     "typ": "blitzeranhaenger-standorte.json",
+     "takt": "jeder Lauf ergaenzen, Sammelpost taeglich 07:00",
+     "gebiet": "alle gemeldeten Anhaenger je Region",
+     "oeffentlich": "ja", "beweis": "neue Standorte, Dedup Datum+Ort"},
+    {"name": "Nachtbaustellen/Dauerbaustellen",
+     "typ": "Presse/ADAC/Autobahn-API/Hessen Mobil/LBM",
+     "takt": "abendlich 1 Std. vor Beginn, Hessen Mo ca. 07:24",
+     "gebiet": "je Baustelle regional", "oeffentlich": "ja, mit Zeit/Richtung",
+     "beweis": "Quelle + Nacht/Zeit geprueft"},
+]
+
+# Kernquellen, ohne die "keine Meldung" fuer ein Gebiet nie erlaubt ist.
+KERNQUELLEN = ["Rock Antenne", "blitzer.de"]
+
+
+def quellen_checkliste() -> dict:
+    """Alle Quellen/APIs mit Takt und Beweis-Pflicht ausgeben."""
+    return {"anzahl": len(QUELLEN_APIS),
+            "kernquellen": KERNQUELLEN,
+            "quellen": QUELLEN_APIS,
+            "regel": "Vor jedem :55-Update alle faelligen Quellen frisch "
+                     "pruefen, Beweis je Quelle, Watermark nur bei "
+                     "Erfolg, Luecke ehrlich nennen."}
+
+
+def keine_meldung_erlaubt_voll(geprueft_frisch: list[str],
+                               faellig: list[str]) -> dict:
+    """'Keine Meldung' nur, wenn alle faelligen Quellen frisch geprueft."""
+    fehlend = sorted(set(faellig) - set(geprueft_frisch))
+    kern_fehlt = sorted(set(KERNQUELLEN) - set(geprueft_frisch))
+    ok = not fehlend and not kern_fehlt
+    return {"keine_meldung_erlaubt": ok, "fehlend": fehlend,
+            "kern_fehlt": kern_fehlt,
+            "hinweis": "alle faelligen Quellen frisch" if ok else
+                       "Luecke ehrlich nennen, keine Ruhe behaupten"}
+
 
 def pruefe_zuordnung(ort: str, ziel_gebiet: str) -> dict:
     """Prueft eine Ort->Ziel-Zuordnung gegen die festen Korrekturen."""
@@ -121,7 +274,12 @@ def main() -> int:
                    help="Zuordnung pruefen, z. B. --pruefe Mainz Hessen")
     p.add_argument("--keine-meldung", nargs=2, metavar=("ROCK", "BLITZER"),
                    help="frisch=1/0 fuer Rock Antenne und blitzer.de")
+    p.add_argument("--quellen", action="store_true",
+                   help="alle Quellen/APIs mit Takt+Beweis ausgeben")
     args = p.parse_args()
+    if args.quellen:
+        print(json.dumps(quellen_checkliste(), ensure_ascii=False, indent=2))
+        return 0
     if args.pruefe:
         print(json.dumps(pruefe_zuordnung(*args.pruefe), ensure_ascii=False))
         return 0
@@ -141,6 +299,14 @@ def main() -> int:
     print(__doc__)
     print("Selbsttest feste Korrekturen:", json.dumps(tests, ensure_ascii=False))
     print("Nicht verfehlen:", ", ".join(NICHT_VERFEHLEN))
+    print("Quellen/APIs:", len(QUELLEN_APIS),
+          "-", ", ".join(q["name"] for q in QUELLEN_APIS))
+    assert keine_meldung_erlaubt_voll(
+        KERNQUELLEN + ["Autobahn-API"], KERNQUELLEN + ["Autobahn-API"]
+    )["keine_meldung_erlaubt"] is True
+    assert keine_meldung_erlaubt_voll(
+        KERNQUELLEN, KERNQUELLEN + ["NINA/KATWARN/BIWAPP"]
+    )["keine_meldung_erlaubt"] is False
     return 0
 
 
