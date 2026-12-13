@@ -5,6 +5,7 @@ Offene Python-3-Helper für das Uffbasse-Warnnetz (Blitzer 📷, Polizeikontroll
 ## Inhalt
 
 - `uffbasse-frankfurt/` – Quellen-Helper (Autobahn-API, offene Verkehrsdaten, Mobilithek/InfraNode, RSS Polizei/Feuerwehr, DWD/UWZ/NINA, Verkehrskameras, Transit AT/CH u. a.), Telegram-Posting, Textkarten-/QR-/Overlay-Vorlagen, Wochenstatistik.
+- `uffbasse-frankfurt/stunden_update_orientierung.py` – Orientierung Stunden-Update (:55, alle eigenen Gruppen/Kanäle): Community-/Gesamtpaket-Soll abgleichen (keine verfehlen), vor jedem Update frisch Rock Antenne + blitzer.de alle Regionen, streng regional (Mainz = Rheinland-Pfalz, nicht Hessen; Elsass/Holland nur Europa; Wien nur Wien/Österreich), „keine Meldung“ nur nach frischem Check beider Quellen, nie generisch in alle Gruppen.
 - `uffbasse-website/generate_index.py` – erzeugt die öffentliche Gruppen-Übersicht der Website.
 
 Die Helper lesen öffentliche/offene Quellen, filtern und deduplizieren Meldungen und geben sie strukturiert aus. Routing- und Posting-Entscheidungen trifft der aufrufende Monitor, nicht das einzelne Skript.
