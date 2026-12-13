@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after Betreiber adds @Uffbasse_bot to the group
+Group chat_id discovery: after the operator adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -159,7 +159,7 @@ def set_my_profile_photo(photo: Path) -> dict:
 
 def get_updates(offset: int) -> dict:
     # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
-    # Blitzer.Broadcast, Betreiber 12.12.2026) entdeckt werden, statt dass
+    # Blitzer.Broadcast, 12.12.2026) entdeckt werden, statt dass
     # ihre Updates durch den Offset ungenutzt bestätigt werden.
     payload = {"allowed_updates": ["message", "poll", "channel_post",
                                    "my_chat_member", "chat_member"], "timeout": 0}
@@ -354,6 +354,14 @@ def main() -> int:
     dele = sub.add_parser("delete")
     dele.add_argument("--chat-id", required=True)
     dele.add_argument("--message-id", required=True, type=int)
+    ban = sub.add_parser("ban-member")
+    ban.add_argument("--chat-id", required=True)
+    ban.add_argument("--user-id", required=True, type=int)
+    ban.add_argument("--revoke-messages", action="store_true",
+                     help="delete all messages of the user in this chat")
+    unban = sub.add_parser("unban-member")
+    unban.add_argument("--chat-id", required=True)
+    unban.add_argument("--user-id", required=True, type=int)
     ed = sub.add_parser("edit-message")
     ed.add_argument("--chat-id", required=True)
     ed.add_argument("--message-id", required=True, type=int)
@@ -424,6 +432,14 @@ def main() -> int:
         })
     elif args.command == "delete":
         out = call("deleteMessage", {"chat_id": args.chat_id, "message_id": args.message_id})
+    elif args.command == "ban-member":
+        out = call("banChatMember", {
+            "chat_id": args.chat_id, "user_id": args.user_id,
+            "revoke_messages": bool(args.revoke_messages)})
+    elif args.command == "unban-member":
+        out = call("unbanChatMember", {
+            "chat_id": args.chat_id, "user_id": args.user_id,
+            "only_if_banned": True})
     elif args.command == "edit-message":
         out = call("editMessageText", {"chat_id": args.chat_id,
             "message_id": args.message_id, "text": args.text[:4096]})
