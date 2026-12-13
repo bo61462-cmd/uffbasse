@@ -54,6 +54,7 @@ GROUPS = [
     ("aachen", "BLITZER", "AACHEN"),
     ("saarbruecken", "BLITZER", "SAARBRÜCKEN"),
     ("kassel", "BLITZER", "KASSEL"),
+    ("halle", "BLITZER", "HALLE"),
 ]
 
 def fit(draw, text, max_w, start):
