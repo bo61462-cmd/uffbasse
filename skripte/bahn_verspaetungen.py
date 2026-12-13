@@ -60,6 +60,7 @@ def main():
             "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/bahn-verspaetungen-state.json")))
     ap.add_argument("--threshold", type=int, default=30)
     ap.add_argument("--dry-run", action="store_true", help="State nicht schreiben, alle Treffer zeigen")
+    ap.add_argument("--all", action="store_true", help="alle Treffer als candidates (vollständige Liste, keine Kürzung)")
     args = ap.parse_args()
     state = {}
     if os.path.exists(args.state):
@@ -117,7 +118,7 @@ def main():
     candidates = []
     for key, rec in sorted(found.items(), key=lambda kv: -kv[1]["delay_min"]):
         prev = seen.get(key)
-        if args.dry_run or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
+        if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
                 or (rec["reason"] and not prev.get("reason")):
             candidates.append(rec)
         seen[key] = {**rec, "last_seen": now}
@@ -135,7 +136,8 @@ def main():
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "stations_total": len(STATIONS), "errors": errors,
                       "threshold_min": args.threshold,
-                      "found_total": len(found), "candidates": candidates},
+                      "found_total": len(found), "candidates": candidates,
+                      "all_found": sorted(found.values(), key=lambda r: -r["delay_min"])},
                      ensure_ascii=False, indent=1))
 
 if __name__ == "__main__":
