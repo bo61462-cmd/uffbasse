@@ -161,8 +161,9 @@ def get_updates(offset: int) -> dict:
     # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
     # Blitzer.Broadcast, 12.12.2026) entdeckt werden, statt dass
     # ihre Updates durch den Offset ungenutzt bestätigt werden.
-    payload = {"allowed_updates": ["message", "poll", "channel_post",
-                                   "my_chat_member", "chat_member"], "timeout": 0}
+    payload = {"allowed_updates": ["message", "edited_message", "poll",
+                                   "channel_post", "my_chat_member",
+                                   "chat_member"], "timeout": 0}
     if offset:
         payload["offset"] = offset
     result = call("getUpdates", payload)
@@ -217,7 +218,9 @@ def get_updates(offset: int) -> dict:
                     "first_name": user.get("first_name"),
                     "via": "chat_member",
                 })
-        message = update.get("message") or update.get("channel_post")
+        message = (update.get("message") or update.get("edited_message")
+                   or update.get("channel_post"))
+        is_edited = bool(update.get("edited_message"))
         if not message:
             continue
         for user in message.get("new_chat_members") or []:
@@ -235,6 +238,8 @@ def get_updates(offset: int) -> dict:
                     "via": "new_chat_members",
                 })
         sender = message.get("from") or {}
+        location = message.get("location") or {}
+        venue = message.get("venue") or {}
         photos = message.get("photo") or []
         voice = message.get("voice") or {}
         audio = message.get("audio") or {}
@@ -259,6 +264,20 @@ def get_updates(offset: int) -> dict:
                 "voice_duration": voice.get("duration"),
                 "audio_file_id": audio.get("file_id"),
                 "audio_duration": audio.get("duration"),
+                "is_edited": is_edited,
+                "edit_date": message.get("edit_date"),
+                "location": ({
+                    "latitude": location.get("latitude"),
+                    "longitude": location.get("longitude"),
+                    "live_period": location.get("live_period"),
+                    "heading": location.get("heading"),
+                    "proximity_alert_radius": location.get(
+                        "proximity_alert_radius"),
+                } if location else None),
+                "venue": ({
+                    "title": venue.get("title"),
+                    "address": venue.get("address"),
+                } if venue else None),
             }
         )
     next_offset = max((u.get("update_id", 0) for u in updates), default=offset - 1) + 1
