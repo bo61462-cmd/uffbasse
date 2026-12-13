@@ -75,6 +75,7 @@ GROUPS = [
     ("ludwigshafen", "BLITZER", "LUDWIGS-\nHAFEN"),
     ("oepnv-zentrale", "ÖPNV", "ZENTRALE", "BAHN · BUS · TRAM"),
     ("stadtverkehr-ticker", "STADTVERKEHR", "TICKER", "U-BAHN · TRAM · BUS"),
+    ("oepnv-rhein-main", "ÖPNV", "RHEIN-MAIN", "S-BAHN · U-BAHN · TRAM · BUS"),
 ]
 
 def fit(draw, text, max_w, start):
