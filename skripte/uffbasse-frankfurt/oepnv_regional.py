@@ -19,23 +19,35 @@ BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
 UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
 MODES = "REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS"
-# Region -> Knoten (Hauptbahnhof + wichtige Umsteiger, deckt S-Bahn/U-Bahn/Tram ab)
+# Region -> Knoten (Hauptbahnhof + zentrale U-Bahn/Tram/Bus-Knoten, Klaus 14.12.2026 22:26: Bus+U-Bahn inkludiert)
 REGIONS = {
     "ÖPNV.Rhein-Main": ["Frankfurt (Main) Hbf", "Wiesbaden Hbf", "Mainz Hbf",
-                        "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf"],
+                        "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf",
+                        "Frankfurt Hauptwache", "Frankfurt Konstablerwache",
+                        "Wiesbaden Luisenplatz", "Mainz Hauptbahnhof West"],
     "ÖPNV.Berlin": ["Berlin Hbf", "Berlin Ostkreuz", "Berlin Südkreuz",
-                    "Berlin Alexanderplatz"],
-    "ÖPNV.Ruhrgebiet": ["Essen Hbf", "Dortmund Hbf", "Duisburg Hbf", "Bochum Hbf"],
-    "ÖPNV.Hamburg": ["Hamburg Hbf", "Hamburg-Altona", "Hamburg Harburg"],
-    "ÖPNV.München": ["München Hbf", "München Ost", "München-Pasing"],
-    "ÖPNV.Köln-Bonn": ["Köln Hbf", "Bonn Hbf", "Köln Messe/Deutz"],
-    "ÖPNV.Stuttgart": ["Stuttgart Hbf", "Stuttgart-Bad Cannstatt"],
-    "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof"],
+                    "Berlin Alexanderplatz", "Berlin Zoologischer Garten",
+                    "Berlin Potsdamer Platz", "Berlin Warschauer Straße"],
+    "ÖPNV.Ruhrgebiet": ["Essen Hbf", "Dortmund Hbf", "Duisburg Hbf", "Bochum Hbf",
+                        "Essen Rathaus", "Dortmund Stadtgarten"],
+    "ÖPNV.Hamburg": ["Hamburg Hbf", "Hamburg-Altona", "Hamburg Harburg",
+                     "Hamburg Jungfernstieg", "Hamburg Berliner Tor"],
+    "ÖPNV.München": ["München Hbf", "München Ost", "München-Pasing",
+                     "München Marienplatz", "München Odeonsplatz"],
+    "ÖPNV.Köln-Bonn": ["Köln Hbf", "Bonn Hbf", "Köln Messe/Deutz",
+                       "Köln Neumarkt", "Bonn Hauptbahnhof"],
+    "ÖPNV.Stuttgart": ["Stuttgart Hbf", "Stuttgart-Bad Cannstatt",
+                       "Stuttgart Schlossplatz", "Stuttgart Charlottenplatz"],
+    "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof",
+                      "Hannover Kröpcke", "Hannover Aegidientorplatz"],
     "ÖPNV.Wien": ["Wien Hbf", "Wien Meidling", "Wien Floridsdorf"],
     # Stadtverkehr bundesweit: nur Staedte ohne eigenen Regionalticker,
     # nur U-Bahn/Tram/Bus (Schiene laeuft ueber Bahn.Ticker/Regionalticker)
     "Stadtverkehr.Ticker": ["Leipzig Hbf", "Dresden Hbf", "Nürnberg Hbf",
-                            "Bremen Hbf", "Düsseldorf Hbf"],
+                            "Bremen Hbf", "Düsseldorf Hbf",
+                            "Leipzig Augustusplatz", "Dresden Postplatz",
+                            "Nürnberg Plärrer", "Bremen Domsheide",
+                            "Düsseldorf Heinrich-Heine-Allee"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
 
@@ -87,11 +99,11 @@ def main():
                 if not sid:
                     res = get("/v1/geocode", {"text": name, "type": "STOP"})
                     cand = [r for r in res if set(r.get("modes") or []) &
-                            {"REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "TRAM"}]
+                            {"REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "TRAM", "BUS"}]
                     if not cand: raise ValueError("kein OePNV-Treffer")
                     sid = cache[name] = cand[0]["id"]
                     time.sleep(0.3)
-                data = get("/v6/stoptimes", {"stopId": sid, "n": 60, "mode": MODES,
+                data = get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
                                              "withAlerts": "true"})
                 ok += 1
             except Exception as e:
