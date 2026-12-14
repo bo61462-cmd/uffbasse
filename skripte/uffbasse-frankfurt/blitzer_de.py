@@ -25,7 +25,8 @@ confirm_date, counter, distance_km, regions[]).
 Feste ohne Datum sind bestand=true (Monitor saet IDs einmalig still als
 gesehen, 120-Min-Dedup, nur neue Meldung posten). Frische mobile
 Kontrollen (allgemein/Alkohol/Abstand/Gewicht/Polizei) = HOCH + 👮,
-Rotlicht/Geschwindigkeit/Anhaenger = 📷. Quelle oeffentlich NIE nennen.
+Rotlichtkontrolle = 👮🚨 (derselbe Polizeimann + rote Warnsirene,
+Klaus 14.12.2026 22:06 CET), Geschwindigkeit/Anhaenger = 📷. Quelle oeffentlich NIE nennen.
 HTTP 403/429: sofort stoppen, partial=true, kein Retry-Hammern.
 """
 import argparse, json, math, re, sys, threading, time, unicodedata, urllib.error, urllib.request
@@ -55,6 +56,7 @@ KIND = {
     "117": ("police", "Stationäre Polizeikontrolle"),
 }
 POLICE_KINDS = {"police", "alcohol", "distance", "weight", "unknown"}
+REDLIGHT_KINDS = {"redlight", "redlight_speed"}  # 👮🚨 Klaus 14.12.2026 22:06 CET
 UA = {"User-Agent": "Mozilla/5.0 (Uffbasse-Monitor)"}
 
 # (Bucket, Zielname, lat, lng, Radius km) -- alle eigenen Gruppen/Kanaele.
@@ -228,7 +230,7 @@ def enrich(p, regions, distance):
     bestand = not created
     trailer = t in ("7", "ts")
     fixed = t.isdigit() and int(t) >= 100
-    emoji = "👮" if kind in POLICE_KINDS else "📷"
+    emoji = "👮🚨" if kind in REDLIGHT_KINDS else ("👮" if kind in POLICE_KINDS else "📷")
     priority = "HOCH" if (not bestand and kind in POLICE_KINDS) else (
         "SCHWACH" if bestand else "NORMAL")
     addr = p.get("address") or {}
@@ -348,7 +350,7 @@ def main():
             slot4 = int(now.timestamp() // 600) % 4
             fixed_buckets = [["A", "B", "C", "D"][slot4]]
     else:
-        fixed_buckets = buckets
+        fixed_buckets = [] if args.fixed == "never" else ["A"]
         buckets = []
         center = CENTER
         if args.center:

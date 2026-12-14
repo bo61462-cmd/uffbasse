@@ -64,6 +64,13 @@ Orientierung, damit der Fehler nicht wieder passiert:
 
 Dieses Skript postet nichts. Es prueft nur Zuordnungen und gibt
 die Regeln aus; Routing-/Posting-Entscheidung trifft der Monitor.
+5. Marker (Klaus, 14.12.2026 22:06/22:07 CET): Blitzer 📷,
+   Polizeikontrolle 👮, Rotlichtkontrolle 👮🚨 (derselbe Polizeimann
+   + rote Warnsirene, nie 📷/🔴 allein), Warnung ⚠️, Sperrung 🚧,
+   akute Warnmeldung zusaetzlich 🚨 (🚨⚠️ Geisterfahrer,
+   🚨🚧 Vollsperrung/Unfall mit Sperrung/akute Gefahr).
+   Sammelmeldung mit Rotlicht/Kontrollen + Blitzern: erst
+   👮🚨/👮, Absatz (Leerzeile), darunter 📷.
 """
 
 from __future__ import annotations
