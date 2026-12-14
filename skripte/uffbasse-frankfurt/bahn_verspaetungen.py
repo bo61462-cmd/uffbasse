@@ -18,7 +18,9 @@ Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr). Ausfälle je Kategorie nach planmäßiger Zeit,
+Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
+Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
+ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
 Vollliste all_found vollständig, ggf. in Teilen posten, nichts kürzen.
 """
@@ -59,13 +61,21 @@ KATEGORIEN = [
 ]
 SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie "
               "(ICE, IC, EC, NJ/Nightjet, FlixTrain, TGV, RJ, sonstiger "
-              "Fernverkehr, IRE, RE, RB, MEX, sonstiger Regionalverkehr); "
+              "Fernverkehr, IRE, RE, RB, MEX, sonstiger Regionalverkehr, "
+              "zuletzt S-Bahnen); "
               "Ausfälle je Kategorie nach Planzeit, Verspätungen je "
               "Kategorie nach Verspätung absteigend, dann Planzeit")
 
-def zugkategorie(train, category):
-    """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE')."""
+def zugkategorie(train, category, mode=""):
+    """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
+
+    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
+    RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
+    """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
+    if mode == "SUBURBAN" or name.startswith("SBAHN") or \
+            (len(name) >= 2 and name[0] == "S" and name[1].isdigit()):
+        return 140, "S-Bahn"
     for rank, label, prefixes in KATEGORIEN:
         if any(name.startswith(p) for p in prefixes):
             return rank, label
@@ -163,7 +173,7 @@ def main():
             key = (f"{train}|{date}" if category == "Fernverkehr"
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
             reason = "; ".join(alerts_of(st))[:300] or None
-            kat_rang, kat_label = zugkategorie(train, category)
+            kat_rang, kat_label = zugkategorie(train, category, mode)
             rec = {"key": key, "train": train, "date": date, "delay_min": delay,
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
