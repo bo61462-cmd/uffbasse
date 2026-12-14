@@ -10,6 +10,11 @@ neu ausgefallen. Begruendung nur aus API-Alerts, nie erfinden.
 Wien: Transitous liefert dort (Stand 14.12.2026) keine Echtzeit -> ehrlich
 0 Treffer, Wiener Linien/OeBB bleiben Web-/RSS-Pruefung im Job.
 Ausgabe JSON: regions{<name>:{stations_ok,found,candidates[]}}, errors[].
+Sortierung/Labels (Klaus 14.12.2026 22:54 CET): candidates nach Kategorie
+Regionalzug -> S-Bahn -> U-Bahn -> Strassenbahn -> Bus, je Kategorie Ausfaelle
+vor Verspaetungen, dann Verspaetung absteigend/Planzeit. Jeder Kandidat hat
+kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
+"🚆 Regionalzug MEX16 ...", "🚌 Bus 42 ...". Mode nur aus API, nie raten.
 """
 import argparse, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -50,6 +55,51 @@ REGIONS = {
                             "Düsseldorf Heinrich-Heine-Allee"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
+# Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
+KATEGORIEN = {
+    "REGIONAL_RAIL": (10, "Regionalzug", "🚆"),
+    "RAIL": (10, "Regionalzug", "🚆"),
+    "SUBURBAN": (20, "S-Bahn", "🚈"),
+    "SUBWAY": (30, "U-Bahn", "🚇"),
+    "TRAM": (40, "Straßenbahn", "🚊"),
+    "BUS": (50, "Bus", "🚌"),
+    "COACH": (55, "Fernbus", "🚌"),
+    "FERRY": (60, "Fähre", "⛴️"),
+}
+SORTIERUNG = ("Kategorie Regionalzug -> S-Bahn -> U-Bahn -> Straßenbahn -> "
+              "Stadtbus -> Regionalbus -> Bus (nicht unterscheidbar); "
+              "je Kategorie Ausfälle vor Verspätungen, dann Verspätung absteigend, dann Planzeit")
+
+def kategorie(mode, rec=None):
+    # Stadt-/Regionalbus nur bei ausdruecklicher Quellenangabe (Klaus 22:55),
+    # sonst ehrlich "Bus" - Liniennummer/Agency allein beweist nichts.
+    if mode == "BUS" and rec:
+        txt = " ".join(str(rec.get(k) or "") for k in
+                       ("agency", "route_long_name", "line")).lower()
+        if "stadtbus" in txt: return (50, "Stadtbus", "🚌")
+        if "regionalbus" in txt or "regiobus" in txt: return (52, "Regionalbus", "🚌")
+        return (54, "Bus", "🚌")
+    return KATEGORIEN.get(mode or "", (90, "ÖPNV", "🚇"))
+
+def zeile(rec):
+    rang, label, emoji = kategorie(rec.get("mode"), rec)
+    rec["kategorie_rang"], rec["kategorie"], rec["kategorie_emoji"] = rang, label, emoji
+    route = rec.get("station") or rec.get("from") or ""
+    if rec.get("to"):
+        route = f"{route} → {rec['to']}" if route else f"→ {rec['to']}"
+    plan = f", plan {rec['planned']}" if rec.get("planned") else ""
+    status = "fällt aus" if rec.get("cancelled") else f"+{rec.get('delay_min', 0)} Min."
+    txt = f"{emoji} {label} {rec.get('line') or 'Linie'}"
+    if route: txt += f" {route}"
+    txt += f"{plan}: {status}"
+    if rec.get("reason"): txt += f" – {rec['reason']}"
+    rec["zeile"] = txt
+    return txt
+
+def sort_key(rec):
+    return (kategorie(rec.get("mode"), rec)[0], not rec.get("cancelled"),
+            -rec.get("delay_min", 0), rec.get("planned") or "99:99",
+            rec.get("line") or "")
 
 def get(path, params):
     url = BASE + path + "?" + urllib.parse.urlencode(params)
@@ -141,14 +191,17 @@ def main():
                        "station": p.get("name") or name,
                        "from": (st.get("tripFrom") or {}).get("name"), "to": to,
                        "planned": sched.astimezone(BERLIN).strftime("%H:%M") if sched else None,
+                       "agency": st.get("agencyName"),
+                       "route_long_name": st.get("routeLongName") or None,
                        "reason": "; ".join(alerts_of(st))[:300] or None,
                        "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
+                zeile(rec)
                 if key not in found or delay > found[key]["delay_min"]:
                     found[key] = rec
             time.sleep(0.3)
         now = datetime.now(timezone.utc).isoformat()
         candidates = []
-        for key, rec in sorted(found.items(), key=lambda kv: (not kv[1]["cancelled"], -kv[1]["delay_min"])):
+        for key, rec in sorted(found.items(), key=lambda kv: sort_key(kv[1])):
             prev = seen.get(key)
             if args.dry_run or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 10 \
                     or (rec["cancelled"] and not prev.get("cancelled")):
@@ -168,6 +221,7 @@ def main():
         os.makedirs(os.path.dirname(args.state), exist_ok=True)
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
     print(json.dumps({"checked_at": now, "threshold_min": args.threshold,
+                      "sortierung": SORTIERUNG,
                       "errors": errors, "regions": regions},
                      ensure_ascii=False, indent=1))
 
