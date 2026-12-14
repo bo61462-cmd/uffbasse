@@ -50,6 +50,17 @@ Orientierung, damit der Fehler nicht wieder passiert:
    Flöckchen, nicht bei den Usern).
 8. Orte nie raten; Kennzeichen verpixeln; keine Secrets, keine
    State-/Seen-Dateien, keine geheimen Chat-IDs in diesem Skript.
+9. Zielgenauer Nachweis (Klaus, 14.12.2026): Nach jedem :55-Lauf
+   alle Ziele der aktuellen Zielliste mit Ziel, Region, frisch
+   geprueften Quellen samt Status/Zeit und Ergebnis abgleichen
+   (stunden_update_nachweis.py), Abschnitt je Lauf ins sichtbare
+   Pruefprotokoll, Summen = Gesamtzahl. Fehlende Ziele, Dubletten,
+   Regionsfehler und Quellenausfaelle als Luecken benennen; keine
+   Region als leer werten, wenn faellige Quellen nicht frisch
+   erfolgreich geprueft wurden. Vollstaendigkeit nur nach
+   vollstaendiger Pruefung melden; offene Luecken in Folgelaeufen
+   weiter nennen, bis geschlossen. Bilanz an Klaus Main+WhatsApp+
+   Telegram genau einmal je Kanal.
 
 Dieses Skript postet nichts. Es prueft nur Zuordnungen und gibt
 die Regeln aus; Routing-/Posting-Entscheidung trifft der Monitor.
