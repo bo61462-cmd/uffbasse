@@ -14,6 +14,13 @@ liefert meist keine Begründung). Offizielle DB-Begründungen gibt es über
 DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
+
+Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
+FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
+Regionalverkehr). Ausfälle je Kategorie nach planmäßiger Zeit,
+Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
+Vollliste all_found vollständig, ggf. in Teilen posten, nichts kürzen.
 """
 import argparse, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -35,6 +42,42 @@ FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
+# Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
+KATEGORIEN = [
+    (10, "ICE", ("ICE",)),
+    (20, "IC", ("IC",)),
+    (30, "EC", ("ECE", "EC")),
+    (40, "NJ/Nightjet", ("NIGHTJET", "NJ", "EN")),
+    (50, "FlixTrain", ("FLIXTRAIN", "FLX")),
+    (60, "TGV", ("TGV",)),
+    (70, "RJ", ("RJX", "RJ")),
+    (90, "IRE", ("IRE",)),
+    (100, "RE", ("RE",)),
+    (110, "RB", ("RB",)),
+    (120, "MEX", ("MEX",)),
+]
+SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie "
+              "(ICE, IC, EC, NJ/Nightjet, FlixTrain, TGV, RJ, sonstiger "
+              "Fernverkehr, IRE, RE, RB, MEX, sonstiger Regionalverkehr); "
+              "Ausfälle je Kategorie nach Planzeit, Verspätungen je "
+              "Kategorie nach Verspätung absteigend, dann Planzeit")
+
+def zugkategorie(train, category):
+    """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE')."""
+    name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
+    for rank, label, prefixes in KATEGORIEN:
+        if any(name.startswith(p) for p in prefixes):
+            return rank, label
+    if category == "Fernverkehr":
+        return 80, "Sonstiger Fernverkehr"
+    return 130, "Sonstiger Regionalverkehr"
+
+def sort_key(rec):
+    planned = f"{rec.get('date') or '9999-99-99'} {rec.get('planned') or '99:99'}"
+    if rec["cancelled"]:
+        return (0, rec["kategorie_rang"], planned, rec["train"])
+    return (1, rec["kategorie_rang"], -rec["delay_min"], planned, rec["train"])
 
 def get(path, params):
     url = BASE + path + "?" + urllib.parse.urlencode(params)
@@ -120,8 +163,11 @@ def main():
             key = (f"{train}|{date}" if category == "Fernverkehr"
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
             reason = "; ".join(alerts_of(st))[:300] or None
+            kat_rang, kat_label = zugkategorie(train, category)
             rec = {"key": key, "train": train, "date": date, "delay_min": delay,
-                   "category": category, "mode": mode, "cancelled": cancelled,
+                   "category": category, "zugkategorie": kat_label,
+                   "kategorie_rang": kat_rang,
+                   "mode": mode, "cancelled": cancelled,
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": p.get("name") or name,
@@ -135,8 +181,8 @@ def main():
         time.sleep(0.3)
     now = datetime.now(timezone.utc).isoformat()
     candidates = []
-    for key, rec in sorted(found.items(),
-                           key=lambda kv: (not kv[1]["cancelled"], -kv[1]["delay_min"])):
+    for rec in sorted(found.values(), key=sort_key):
+        key = rec["key"]
         prev = seen.get(key)
         if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
                 or (rec["cancelled"] and not prev.get("cancelled")) \
@@ -157,8 +203,9 @@ def main():
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "stations_total": len(STATIONS), "errors": errors,
                       "threshold_min": args.threshold,
-                      "found_total": len(found), "candidates": candidates,
-                      "all_found": sorted(found.values(), key=lambda r: (not r["cancelled"], -r["delay_min"]))},
+                      "found_total": len(found), "sortierung": SORTIERUNG,
+                      "candidates": candidates,
+                      "all_found": sorted(found.values(), key=sort_key)},
                      ensure_ascii=False, indent=1))
 
 if __name__ == "__main__":
