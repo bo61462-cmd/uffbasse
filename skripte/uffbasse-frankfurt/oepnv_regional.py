@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Regionale OePNV-Stoerungen fuer die OePNV-Unterticker + Stadtverkehr.Ticker.
+
+Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Echtzeitdaten,
+u. a. DELFI/RMV/VBB/HVV/MVV/VRS/VVS/GVH/VRR). Abgefragt werden Knoten je
+Region; Modi REGIONAL_RAIL/SUBURBAN/SUBWAY/TRAM/BUS. Treffer: Verspaetung
+>=15 Min. (Bus >=20) oder Ausfall (cancelled). Dedup Region+Linie+Ziel+
+Betriebstag im State; Kandidat nur neu, Verschlechterung >=10 Min. oder
+neu ausgefallen. Begruendung nur aus API-Alerts, nie erfinden.
+Wien: Transitous liefert dort (Stand 14.12.2026) keine Echtzeit -> ehrlich
+0 Treffer, Wiener Linien/OeBB bleiben Web-/RSS-Pruefung im Job.
+Ausgabe JSON: regions{<name>:{stations_ok,found,candidates[]}}, errors[].
+"""
+import argparse, json, os, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+BERLIN = ZoneInfo("Europe/Berlin")
+BASE = "https://api.transitous.org/api"
+UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
+MODES = "REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS"
+# Region -> Knoten (Hauptbahnhof + wichtige Umsteiger, deckt S-Bahn/U-Bahn/Tram ab)
+REGIONS = {
+    "ÖPNV.Rhein-Main": ["Frankfurt (Main) Hbf", "Wiesbaden Hbf", "Mainz Hbf",
+                        "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf"],
+    "ÖPNV.Berlin": ["Berlin Hbf", "Berlin Ostkreuz", "Berlin Südkreuz",
+                    "Berlin Alexanderplatz"],
+    "ÖPNV.Ruhrgebiet": ["Essen Hbf", "Dortmund Hbf", "Duisburg Hbf", "Bochum Hbf"],
+    "ÖPNV.Hamburg": ["Hamburg Hbf", "Hamburg-Altona", "Hamburg Harburg"],
+    "ÖPNV.München": ["München Hbf", "München Ost", "München-Pasing"],
+    "ÖPNV.Köln-Bonn": ["Köln Hbf", "Bonn Hbf", "Köln Messe/Deutz"],
+    "ÖPNV.Stuttgart": ["Stuttgart Hbf", "Stuttgart-Bad Cannstatt"],
+    "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof"],
+    "ÖPNV.Wien": ["Wien Hbf", "Wien Meidling", "Wien Floridsdorf"],
+    # Stadtverkehr bundesweit: nur Staedte ohne eigenen Regionalticker,
+    # nur U-Bahn/Tram/Bus (Schiene laeuft ueber Bahn.Ticker/Regionalticker)
+    "Stadtverkehr.Ticker": ["Leipzig Hbf", "Dresden Hbf", "Nürnberg Hbf",
+                            "Bremen Hbf", "Düsseldorf Hbf"],
+}
+STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
+
+def get(path, params):
+    url = BASE + path + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.load(r)
+
+def parse_ts(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
+
+def alerts_of(obj):
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("alerts", "remarks", "notices") and isinstance(v, list):
+                for a in v:
+                    if isinstance(a, dict):
+                        txt = a.get("headerText") or a.get("descriptionText") or a.get("text") or a.get("summary")
+                        if txt: out.append(str(txt).strip())
+                    elif isinstance(a, str):
+                        out.append(a.strip())
+            else:
+                out += alerts_of(v)
+    elif isinstance(obj, list):
+        for v in obj: out += alerts_of(v)
+    return [a for a in dict.fromkeys(out) if a]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--state", default=os.environ.get("OEPNV_STATE", os.path.expanduser(
+        "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/oepnv-regional-state.json")))
+    ap.add_argument("--threshold", type=int, default=15)
+    ap.add_argument("--dry-run", action="store_true", help="State nicht schreiben")
+    args = ap.parse_args()
+    state = {}
+    if os.path.exists(args.state):
+        try: state = json.load(open(args.state))
+        except Exception: state = {}
+    cache = state.setdefault("station_ids", {})
+    seen = state.setdefault("seen", {})
+    errors, regions = [], {}
+    for region, stations in REGIONS.items():
+        ok, found = 0, {}
+        for name in stations:
+            try:
+                sid = cache.get(name)
+                if not sid:
+                    res = get("/v1/geocode", {"text": name, "type": "STOP"})
+                    cand = [r for r in res if set(r.get("modes") or []) &
+                            {"REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "TRAM"}]
+                    if not cand: raise ValueError("kein OePNV-Treffer")
+                    sid = cache[name] = cand[0]["id"]
+                    time.sleep(0.3)
+                data = get("/v6/stoptimes", {"stopId": sid, "n": 60, "mode": MODES,
+                                             "withAlerts": "true"})
+                ok += 1
+            except Exception as e:
+                errors.append(f"{region}/{name}: {e}")
+                continue
+            for st in data.get("stopTimes", []):
+                mode = st.get("mode")
+                if region == "Stadtverkehr.Ticker" and mode not in STADT_MODES:
+                    continue
+                cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
+                if not st.get("realTime") and not cancelled:
+                    continue
+                p = st.get("place") or {}
+                delays = []
+                for real, plan in (("departure", "scheduledDeparture"),
+                                   ("arrival", "scheduledArrival")):
+                    a, b = parse_ts(p.get(real)), parse_ts(p.get(plan))
+                    if a and b: delays.append((a - b).total_seconds() / 60)
+                delay = round(max(delays)) if delays else 0
+                thr = 20 if mode == "BUS" else args.threshold
+                if not cancelled and delay < thr:
+                    continue
+                line = st.get("displayName") or st.get("tripShortName") or "Linie"
+                sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
+                tid = str(st.get("tripId") or "")
+                date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
+                        else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
+                to = (st.get("tripTo") or {}).get("name") or st.get("headsign")
+                # Zugnummer in Klammern = eindeutige Fahrt, an mehreren Knoten
+                # derselbe Zug -> ohne Planzeit deduppen; sonst Planzeit dazu
+                uniq = "" if "(" in line else (sched.astimezone(BERLIN).strftime("%H:%M") if sched else "")
+                key = f"{region}|{line}|{to}|{date}|{uniq}"
+                rec = {"key": key, "region": region, "line": line, "mode": mode,
+                       "date": date, "delay_min": delay, "cancelled": cancelled,
+                       "station": p.get("name") or name,
+                       "from": (st.get("tripFrom") or {}).get("name"), "to": to,
+                       "planned": sched.astimezone(BERLIN).strftime("%H:%M") if sched else None,
+                       "reason": "; ".join(alerts_of(st))[:300] or None,
+                       "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
+                if key not in found or delay > found[key]["delay_min"]:
+                    found[key] = rec
+            time.sleep(0.3)
+        now = datetime.now(timezone.utc).isoformat()
+        candidates = []
+        for key, rec in sorted(found.items(), key=lambda kv: (not kv[1]["cancelled"], -kv[1]["delay_min"])):
+            prev = seen.get(key)
+            if args.dry_run or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 10 \
+                    or (rec["cancelled"] and not prev.get("cancelled")):
+                candidates.append(rec)
+            seen[key] = {**rec, "last_seen": now}
+        regions[region] = {"stations_ok": ok, "stations_total": len(stations),
+                           "found_total": len(found), "candidates": candidates}
+    cutoff = datetime.now(BERLIN).date().toordinal() - 2
+    for k in list(seen):
+        try:
+            if datetime.fromisoformat(seen[k]["date"]).date().toordinal() < cutoff:
+                del seen[k]
+        except Exception: pass
+    now = datetime.now(timezone.utc).isoformat()
+    state["last_check"] = now
+    if not args.dry_run:
+        os.makedirs(os.path.dirname(args.state), exist_ok=True)
+        json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
+    print(json.dumps({"checked_at": now, "threshold_min": args.threshold,
+                      "errors": errors, "regions": regions},
+                     ensure_ascii=False, indent=1))
+
+if __name__ == "__main__":
+    main()
