@@ -76,6 +76,14 @@ def same_event(a, b):
         return False
     if a.get("kategorie_rang") != b.get("kategorie_rang"):
         return False
+    # Liniennummern kommen im Verbund mehrfach vor (Klaus 22:26 CET):
+    # unterschiedlicher Linienweg = andere Fahrt, keine Dublette.
+    def norm_route(r):
+        return re.sub(r"[^a-z0-9]", "",
+                      f"{r.get('from') or ''}{r.get('to') or ''}".lower())
+    ra, rb = norm_route(a), norm_route(b)
+    if ra and rb and ra != rb:
+        return False
     if bool(a.get("cancelled")) and bool(b.get("cancelled")):
         return True
     if a.get("cancelled") or b.get("cancelled"):
@@ -205,7 +213,17 @@ def main():
         entry["lines"] = len(lines)
         src_labels = [label for src, _s, _f, label in SOURCES
                       if src in entry["sources"]]
-        chunks = [lines[i:i + 15] for i in range(0, len(lines), 15)]
+        # Teil 1/2 ab >15 Zeilen oder wenn ein Teil zu lang wuerde
+        # (lange Alert-Texte, Telegram-Limit 4096 Zeichen)
+        chunks, cur, cur_len = [], [], 0
+        for ln in lines:
+            if cur and (len(cur) >= 15 or cur_len + len(ln) + 1 > 3500):
+                chunks.append(cur)
+                cur, cur_len = [], 0
+            cur.append(ln)
+            cur_len += len(ln) + 1
+        if cur:
+            chunks.append(cur)
         if args.dry_run:
             entry["preview"] = chunks[0][:5] if chunks else []
             continue

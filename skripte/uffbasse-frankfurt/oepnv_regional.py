@@ -16,7 +16,7 @@ vor Verspaetungen, dann Verspaetung absteigend/Planzeit. Jeder Kandidat hat
 kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
 "🚆 Regionalzug MEX16 ...", "🚌 Bus 42 ...". Mode nur aus API, nie raten.
 """
-import argparse, json, os, sys, time, urllib.parse, urllib.request
+import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -111,6 +111,25 @@ def kategorie(mode, rec=None):
         return (54, "Bus", "🚌")
     return KATEGORIEN.get(mode or "", (90, "ÖPNV", "🚇"))
 
+def clean_text(text, limit=600):
+    """HTML/Entities aus Alert-Texten entfernen, keine Satzabbrueche
+    (Klaus 15.12.2026 22:40 CET)."""
+    t = html.unescape(text or "")
+    t = re.sub(r"(?i)<br\s*/?>", "; ", t)
+    t = re.sub(r"(?i)</(li|p|div|ul|ol|tr)>", "; ", t)
+    t = re.sub(r"><", "> <", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s*;\s*(;\s*)+", "; ", t)
+    t = re.sub(r"\s+([,.;:!?])", r"\1", t).strip(" ;")
+    if len(t) > limit:
+        cut = t[:limit]
+        m = list(re.finditer(r"[.!?]\s", cut))
+        t = (cut[:m[-1].start() + 1] + " …" if m and m[-1].start() > 300
+             else cut.rsplit(" ", 1)[0].rstrip(" ,;:") + " …")
+    return t
+
 def zeile(rec):
     rang, label, emoji = kategorie(rec.get("mode"), rec)
     rec["kategorie_rang"], rec["kategorie"], rec["kategorie_emoji"] = rang, label, emoji
@@ -123,13 +142,26 @@ def zeile(rec):
         route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
         if route: txt += f" {route}"
         txt += f"{plan}: Halt {rec.get('station')} entfällt"
-    else:
+    elif rec.get("cancelled"):
+        # Ausfall-Zeilen bleiben wie bisher (Klaus 15.12.2026 22:25 CET)
         route = rec.get("station") or rec.get("from") or ""
         if rec.get("to"):
             route = f"{route} → {rec['to']}" if route else f"→ {rec['to']}"
-        status = "fällt aus" if rec.get("cancelled") else f"+{rec.get('delay_min', 0)} Min."
         if route: txt += f" {route}"
-        txt += f"{plan}: {status}"
+        txt += f"{plan}: fällt aus"
+    else:
+        # Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
+        # von -> nach (Liniennummern kommen im Verbund mehrfach vor) +
+        # Haltestelle mit Planabfahrt, an der die Verspaetung gilt.
+        route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
+        if not route and rec.get("to"):
+            route = f"→ {rec['to']}"
+        if route: txt += f" {route}"
+        if rec.get("planned") and rec.get("station"):
+            txt += f", plan {rec['planned']} ab {rec['station']}"
+        elif rec.get("station"):
+            txt += f", ab {rec['station']}"
+        txt += f": +{rec.get('delay_min', 0)} Min."
     if rec.get("agency"): txt += f" ({rec['agency']})"
     if rec.get("reason"): txt += f" – {rec['reason']}"
     rec["zeile"] = txt
@@ -288,7 +320,7 @@ def main():
                        "planned": sched.astimezone(BERLIN).strftime("%H:%M") if sched else None,
                        "agency": st.get("agencyName"),
                        "route_long_name": st.get("routeLongName") or None,
-                       "reason": "; ".join(alerts_of(st))[:300] or None,
+                       "reason": clean_text("; ".join(alerts_of(st))) or None,
                        "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
                 zeile(rec)
                 if key not in found or delay > found[key]["delay_min"]:

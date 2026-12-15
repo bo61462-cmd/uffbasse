@@ -16,7 +16,7 @@ Filter: nur Stoerungs-/Ausfall-/Verspaetungsmeldungen <=3 Std., keine
 All-clear-/Info-Posts ohne Stoerung, Dedup State, Zeile mit Unternehmen
 + Quelle. Ausgabe JSON wie oepnv_regional.py (regions/candidates).
 """
-import argparse, json, os, re, urllib.parse, urllib.request
+import argparse, html, json, os, re, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -66,12 +66,26 @@ def get(url):
 
 
 def clean(text):
-    text = re.sub(r"<[^>]+>", " ", text or "")
-    return re.sub(r"\s+", " ", text).strip()
+    # HTML strippen, Entities dekodieren, Listen lesbar (Klaus 22:40 CET)
+    t = html.unescape(text or "")
+    t = re.sub(r"(?i)<br\s*/?>", "; ", t)
+    t = re.sub(r"(?i)</(li|p|div|ul|ol|tr)>", "; ", t)
+    t = re.sub(r"><", "> <", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s*;\s*(;\s*)+", "; ", t)
+    return re.sub(r"\s+([,.;:!?])", r"\1", t).strip(" ;")
 
 
 def rec(region, agency, source, key_id, text, when):
-    text = clean(text)[:280]
+    text = clean(text)
+    if len(text) > 1200:  # keine abgeschnittenen Saetze
+        cut = text[:1200]
+        m = list(re.finditer(r"[.!?]\s", cut))
+        text = (cut[:m[-1].start() + 1] + " …" if m
+                and m[-1].start() > 600
+                else cut.rsplit(" ", 1)[0].rstrip(" ,;:") + " …")
     return {"key": f"{region}|text|{key_id}", "region": region,
             "line": None, "mode": None,
             "date": when.astimezone(BERLIN).date().isoformat(),

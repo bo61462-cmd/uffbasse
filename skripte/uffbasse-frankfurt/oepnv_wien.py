@@ -15,7 +15,7 @@ Kandidaten mit zeile/kategorie/agency="Wiener Linien", Dedup-State
 oepnv-wien-state.json (Kennung je Meldung/Fahrt genau einmal).
 Quelle/Lizenz: Daten Wiener Linien, CC BY 4.0 (Stadt Wien Open Data).
 """
-import argparse, csv, io, json, os, re, time, urllib.request
+import argparse, csv, html, io, json, os, re, time, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -63,13 +63,24 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
              station=None, to=None):
     rang, label, emoji = KATEGORIEN.get(mode, (90, "ÖPNV", "🚇"))
     zeile = f"{emoji} {label} {line}"
-    if station and to:
-        zeile += f" {station} → {to}"
-    elif station:
-        zeile += f" {station}"
-    if planned:
-        zeile += f", plan {planned}"
-    zeile += f": +{delay} Min." if delay else f": {title}"
+    if delay:
+        # Verspaetung (Klaus 15.12.2026 22:25 CET): Richtung/Ziel +
+        # Haltestelle mit Planabfahrt (API liefert keinen Linien-Anfang)
+        if to:
+            zeile += f" → {to}"
+        if planned and station:
+            zeile += f", plan {planned} ab {station}"
+        elif station:
+            zeile += f", ab {station}"
+        zeile += f": +{delay} Min."
+    else:
+        if station and to:
+            zeile += f" {station} → {to}"
+        elif station:
+            zeile += f" {station}"
+        if planned:
+            zeile += f", plan {planned}"
+        zeile += f": {title}"
     zeile += " (Wiener Linien)"
     if reason and reason != title:
         zeile += f" – {reason}"
@@ -81,6 +92,18 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
             "source": "Wiener Linien Echtzeit-API (Open Data, CC BY 4.0)",
             "kategorie_rang": rang, "kategorie": label,
             "kategorie_emoji": emoji, "zeile": zeile}
+
+
+def clean_text(text):
+    """HTML/Entities entfernen, Listen lesbar (Klaus 22:40 CET)."""
+    t = html.unescape(text or "")
+    t = re.sub(r"(?i)<br\s*/?>", "; ", t)
+    t = re.sub(r"(?i)</(li|p|div|ul|ol|tr)>", "; ", t)
+    t = re.sub(r"><", "> <", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return re.sub(r"\s+([,.;:!?])", r"\1", t).strip(" ;")
 
 
 def parse_wl_ts(s):
@@ -101,8 +124,8 @@ def traffic_infos(now):
         if cat == 1:
             continue  # Aufzuege sind kein Ticker-Stoff
         lines = t.get("relatedLines") or []
-        title = (t.get("title") or "").replace("\n", " ").strip()
-        desc = (t.get("description") or "").replace("\n", " ").strip()
+        title = clean_text(t.get("title") or "")
+        desc = clean_text(t.get("description") or "")
         if cat == 3:
             tm = t.get("time") or {}
             start, end = parse_wl_ts(tm.get("start")), parse_wl_ts(tm.get("end"))

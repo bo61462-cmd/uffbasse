@@ -11,14 +11,28 @@ Unternehmensname in Zeile, Dedup-State oepnv-gtfsde-state.json, Ausgabe
 JSON wie oepnv_regional.py (regions/candidates/suppressed).
 Luecken ehrlich: Kassel keine RT-Treffer (Transitous bleibt), Leipzig
 nur Bus. Attribution: DELFI e.V. via gtfs.de, CC BY-SA 4.0.
+
+Zeilenformat Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
+von -> nach + Haltestelle mit Planabfahrt, weil Liniennummern im Verbund
+mehrfach vorkommen. Der RT-Feed liefert je Halt nur stop_id/Sequenz/
+Verspaetung (keine Planzeit, kein Ziel); Linienweg (erster/letzter Halt)
+und Planabfahrt am Halt mit der groessten Verspaetung kommen aus der
+Statik (stop_times.txt/stops.txt, ZIP lokal gecacht, woechentlich
+erneuert). Fehlt die Statik-Zuordnung, ehrlich nur Linie + Verspaetung.
+Ausfall-Zeilen wie bisher, plus Linienweg wo ableitbar.
 """
-import argparse, json, os, re, sys, urllib.request
+import argparse, csv, html, io, json, os, re, subprocess, sys, time
+import urllib.request, zipfile
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gtfsde_abdeckung import (fields, signed, load_static, region_of,
-                              ROUTE_TYPE_MODE, UA, RT_URL)
+                              ROUTE_TYPE_MODE, UA, RT_URL, STATIC_URL)
+
+STATIC_ZIP = os.environ.get("GTFSDE_STATIC_ZIP", os.path.expanduser(
+    "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/"
+    "hidden_files/uffbasse/gtfsde-nv-free.zip"))
 
 BERLIN = ZoneInfo("Europe/Berlin")
 SOURCE = "DELFI e.V. via gtfs.de (CC BY-SA 4.0)"
@@ -49,7 +63,7 @@ def mode_label(info):
 
 
 def rec(key, region, line, mode, delay, cancelled, agency, date,
-        zeile=None, reason=None):
+        zeile=None, reason=None, trip_id=None, ref_stop=None):
     rang, label, emoji = KAT.get(mode, (90, "ÖPNV", "🚇"))
     if zeile is None:
         status = ("fällt aus (alle Halte entfallen)" if cancelled
@@ -58,8 +72,56 @@ def rec(key, region, line, mode, delay, cancelled, agency, date,
     return {"key": key, "region": region, "line": line, "mode": mode,
             "date": date, "delay_min": delay, "cancelled": cancelled,
             "agency": agency, "reason": reason, "source": SOURCE,
+            "trip_id": trip_id, "_ref_stop": ref_stop,
+            "from": None, "to": None, "station": None, "planned": None,
             "kategorie_rang": rang, "kategorie": label,
             "kategorie_emoji": emoji, "zeile": zeile}
+
+
+def build_zeile(r):
+    """Zeile mit Linienweg + Planabfahrt (Klaus 22:25 CET), Ausfall wie
+    bisher plus Linienweg wo ableitbar."""
+    rang, label, emoji = KAT.get(r["mode"], (90, "ÖPNV", "🚇"))
+    txt = f"{emoji} {label} {r['line']}"
+    route = " → ".join(x for x in (r.get("from"), r.get("to")) if x)
+    if route:
+        txt += f" {route}"
+    if r["cancelled"]:
+        txt += ": fällt aus (alle Halte entfallen)"
+    else:
+        if r.get("planned") and r.get("station"):
+            prep = "an" if r.get("planned_arrival") else "ab"
+            txt += f", plan {r['planned']} {prep} {r['station']}"
+        elif r.get("station"):
+            txt += f", ab {r['station']}"
+        txt += f": +{r['delay_min']} Min."
+    txt += f" ({r['agency']})"
+    r["zeile"] = txt
+    return txt
+
+
+def clean_alert_text(text, limit=1200):
+    """HTML aus ServiceAlerts lesbar machen (Klaus 15.12.2026 22:40 CET):
+    Tags strippen, Entities dekodieren, Listen als Text, keine
+    abgeschnittenen Saetze (Grenze + ehrliches …)."""
+    t = html.unescape(text or "")
+    t = re.sub(r"(?i)<br\s*/?>", "; ", t)
+    t = re.sub(r"(?i)</(li|p|div|ul|ol|tr)>", "; ", t)
+    t = re.sub(r"(?i)<li[^>]*>", "", t)
+    t = re.sub(r"><", "> <", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = html.unescape(t)
+    t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s*;\s*(;\s*)+", "; ", t)
+    t = re.sub(r"\s+([,.;:!?])", r"\1", t).strip(" ;")
+    if len(t) > limit:
+        cut = t[:limit]
+        m = list(re.finditer(r"[.!?]\s", cut))
+        if m and m[-1].start() > limit * 0.5:
+            t = cut[:m[-1].start() + 1] + " …"
+        else:
+            t = cut.rsplit(" ", 1)[0].rstrip(" ,;:") + " …"
+    return t
 
 
 def translated(buf):
@@ -95,15 +157,24 @@ def parse(data, routes, trips_map, now):
                         td[dnum] = (dval.decode("utf-8", "replace")
                                     if isinstance(dval, bytes) else dval)
                 elif tnum == 2:
+                    # StopTimeUpdate: 1=stop_sequence, 2=arrival,
+                    # 3=departure (je Feld 1=delay Sekunden),
+                    # 4=stop_id, 5=schedule_relationship
                     su = {}
                     for snum, sval in fields(tval):
                         if snum in (2, 3):
                             for enum, ev in fields(sval):
                                 if enum == 1:
-                                    su["delay"] = max(su.get("delay", -10**9),
-                                                      signed(ev))
+                                    su["arr" if snum == 2 else "dep"] = \
+                                        signed(ev)
+                        elif snum == 1:
+                            su["seq"] = sval
+                        elif snum == 4 and isinstance(sval, bytes):
+                            su["stop_id"] = sval.decode("utf-8", "replace")
                         elif snum == 5:
                             su["rel"] = sval
+                    if "dep" in su or "arr" in su:
+                        su["delay"] = su.get("dep", su.get("arr"))
                     stops.append(su)
             route_id = td.get(5) or trips_map.get(td.get(1) or "")
             info = routes.get(route_id or "")
@@ -128,9 +199,18 @@ def parse(data, routes, trips_map, now):
             date = f"{date_raw[:4]}-{date_raw[4:6]}-{date_raw[6:8]}"
             status = "ausfall" if cancelled else "verspaetung"
             key = f"{region}|gtfsde|{td.get(1) or eid}|{date}|{status}"
+            # Referenz-Halt: groesste Verspaetung (frueheste Sequenz bei
+            # Gleichstand); Planabfahrt dort kommt aus der Statik.
+            ref = None
+            if not cancelled and stops:
+                cand = [s for s in stops if "delay" in s and s.get("stop_id")]
+                if cand:
+                    ref = max(cand, key=lambda s: (s["delay"],
+                                                   -s.get("seq", 0)))
             found[key] = rec(key, region, info["name"] or "Linie", mode,
                              0 if cancelled else delay, cancelled,
-                             info["agency"], date)
+                             info["agency"], date,
+                             trip_id=td.get(1), ref_stop=ref)
         elif kind == "alert":
             stats["alerts"] += 1
             head = desc = ""
@@ -153,8 +233,9 @@ def parse(data, routes, trips_map, now):
                     head = translated(aval)
                 elif anum == 11 and isinstance(aval, bytes):
                     desc = translated(aval)
-            text = re.sub(r"\s+", " ", f"{head} – {desc}" if head and desc
-                          and desc != head else head or desc).strip()
+            text = clean_alert_text(
+                f"{head} – {desc}" if head and desc and desc != head
+                else head or desc)
             if (not text or ATTRIBUT.search(text)
                     or not (effect in (1, 2, 3, 4, 6)
                             or STOERUNG.search(text))):
@@ -172,14 +253,132 @@ def parse(data, routes, trips_map, now):
                 continue
             for region, agency in regions.items():
                 key = f"{region}|gtfsde-alert|{eid}"
-                zeile = f"⚠️ {text[:280]} ({agency})"
+                zeile = f"⚠️ {text} ({agency})"
                 found[key] = rec(key, region, None, "Bus", 0, False,
                                  agency, now.date().isoformat(),
-                                 zeile=zeile, reason=text[:280])
+                                 zeile=zeile, reason=text)
                 found[key]["kategorie_rang"] = 60
                 found[key]["kategorie"] = "Störungsmeldung"
                 found[key]["kategorie_emoji"] = "⚠️"
     return found, stats
+
+
+def ensure_static_zip(errors):
+    """Statik-ZIP lokal cachen (295 MB, woechentlich erneuern)."""
+    fresh = (os.path.exists(STATIC_ZIP)
+             and time.time() - os.path.getmtime(STATIC_ZIP) < 7 * 86400)
+    if fresh:
+        return STATIC_ZIP
+    try:
+        os.makedirs(os.path.dirname(STATIC_ZIP), exist_ok=True)
+        req = urllib.request.Request(STATIC_URL, headers=UA)
+        with urllib.request.urlopen(req, timeout=300) as r, \
+                open(STATIC_ZIP + ".tmp", "wb") as f:
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+        os.replace(STATIC_ZIP + ".tmp", STATIC_ZIP)
+        return STATIC_ZIP
+    except Exception as e:
+        errors.append(f"Statik-ZIP-Download: {e}")
+        return STATIC_ZIP if os.path.exists(STATIC_ZIP) else None
+
+
+def stop_time_rows(zip_path, trip_ids):
+    """stop_times-Zeilen nur fuer Kandidaten-Fahrten (46 Mio. Zeilen
+    gesamt; unzip+grep-Scan ~15 s, Python-Fallback langsamer)."""
+    rows = []
+    pattern = "^(" + "|".join(re.escape(t) for t in sorted(trip_ids)) + "),"
+    try:
+        unzip = subprocess.Popen(["unzip", "-p", zip_path, "stop_times.txt"],
+                                 stdout=subprocess.PIPE)
+        grep = subprocess.run(["grep", "-E", pattern], stdin=unzip.stdout,
+                              capture_output=True, text=True, timeout=300)
+        unzip.stdout.close()
+        unzip.wait(timeout=60)
+        if grep.returncode in (0, 1) and grep.stdout:
+            return grep.stdout.splitlines()
+    except Exception:
+        pass
+    want = {t.encode() for t in trip_ids}
+    with zipfile.ZipFile(zip_path) as zf, zf.open("stop_times.txt") as f:
+        next(f)
+        for line in f:
+            if line.split(b",", 1)[0] in want:
+                rows.append(line.decode("utf-8", "replace").strip())
+    return rows
+
+
+def enrich(found, errors):
+    """Linienweg + Planabfahrt aus Statik ergaenzen (Klaus 22:25 CET).
+    Ohne Treffer bleibt die Zeile ehrlich Linie + Verspaetung."""
+    trips = {r["trip_id"]: r for r in found.values() if r.get("trip_id")}
+    stats = {"trips": len(trips), "mit_linienweg": 0, "mit_plan": 0}
+    if not trips:
+        return stats
+    zip_path = ensure_static_zip(errors)
+    if not zip_path:
+        return stats
+    try:
+        per_trip = {}
+        for line in stop_time_rows(zip_path, set(trips)):
+            p = line.split(",")
+            if len(p) < 5:
+                continue
+            try:
+                seq = int(p[4])
+            except ValueError:
+                continue
+            per_trip.setdefault(p[0], []).append(
+                (seq, p[3], p[1], p[2]))  # seq, stop_id, arr, dep
+        need_stops = set()
+        for tid, stops in per_trip.items():
+            stops.sort()
+            need_stops.add(stops[0][1])
+            need_stops.add(stops[-1][1])
+            ref = trips[tid].get("_ref_stop") or {}
+            if ref.get("stop_id"):
+                need_stops.add(ref["stop_id"])
+        names = {}
+        with zipfile.ZipFile(zip_path) as zf, zf.open("stops.txt") as f:
+            for row in csv.DictReader(io.TextIOWrapper(
+                    f, encoding="utf-8-sig")):
+                if row.get("stop_id") in need_stops:
+                    names[row["stop_id"]] = row.get("stop_name") or ""
+                    if len(names) == len(need_stops):
+                        break
+        for tid, r in trips.items():
+            stops = sorted(per_trip.get(tid) or [])
+            if stops:
+                r["from"] = names.get(stops[0][1]) or None
+                r["to"] = names.get(stops[-1][1]) or None
+                if r["from"] and r["to"] and r["from"] != r["to"]:
+                    stats["mit_linienweg"] += 1
+                else:
+                    r["from"] = r["to"] = None
+            ref = r.get("_ref_stop") or {}
+            if ref and stops:
+                hit = next((s for s in stops if s[0] == ref.get("seq")
+                            and s[1] == ref.get("stop_id")), None) or \
+                    next((s for s in stops if s[1] == ref.get("stop_id")),
+                         None)
+                if hit:
+                    r["station"] = names.get(hit[1]) or None
+                    use_arr = "dep" not in ref and "arr" in ref
+                    t = hit[2] if use_arr else (hit[3] or hit[2])
+                    if t and len(t) >= 5:
+                        hh, mm = int(t[:2]) % 24, t[3:5]
+                        r["planned"] = f"{hh:02d}:{mm}"
+                        r["planned_arrival"] = bool(use_arr or not hit[3])
+                        stats["mit_plan"] += 1
+            build_zeile(r)
+    except Exception as e:
+        errors.append(f"Statik-Anreicherung: {e}")
+    for r in found.values():
+        r.pop("_ref_stop", None)
+    return stats
 
 
 def main():
@@ -207,6 +406,7 @@ def main():
             data = r.read()
         found, stats = parse(data, static["routes"],
                              static.get("trips", {}), now)
+        stats["anreicherung"] = enrich(found, errors)
     except Exception as e:
         print(json.dumps({"checked_at": now.isoformat(),
                           "errors": [f"gtfs.de: {e}"], "regions": {}},

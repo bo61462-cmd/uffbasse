@@ -48,6 +48,16 @@ Meldungen, nichts gekürzt, keine Leer-Posts). Schwellen: Verspätung
 Verkehrsunternehmen, sortiert wird Regionalzug → S-Bahn → U-Bahn →
 Straßenbahn → Stadtbus → Regionalbus → Bus.
 
+Verspätungs-Zeilen nennen immer den Linienweg (von → nach) und die
+Haltestelle mit Planabfahrt, an der die Verspätung gilt, z. B.
+„🚌 Bus 171 Rüdesheim a. Rh. Bahnhof → Wiesbaden Hauptbahnhof,
+plan 19:44 ab Rüdesheim a. Rh. Bahnhof: +57 Min. (RMV)“ – Liniennummern
+kommen in einem Verbund mehrfach vor, erst Linienweg + Unternehmen
+machen die Meldung eindeutig. Ausfall-Zeilen bleiben wie bisher, plus
+Linienweg, wo er ableitbar ist. HTML aus Störungstexten wird gestrippt
+(Entities dekodiert, Listen als Text), Sätze werden nicht abgeschnitten
+(Kürzung nur an Satzgrenze mit ehrlichem „…“).
+
 - **Wiener Linien API** (`oepnv_wien.py`): Echtzeit-API der Wiener Linien
   ohne Key, Open Data unter **CC BY 4.0** – Quellenangabe „Wiener Linien“
   ist Pflicht und steht in jedem Post. Störungsliste plus
@@ -62,16 +72,22 @@ Straßenbahn → Stadtbus → Regionalbus → Bus.
   „DELFI e.V. via gtfs.de (CC BY-SA 4.0)“ in jedem Post. TripUpdates
   und gefilterte ServiceAlerts, Bus-Echtzeit in praktisch allen
   Regionen. Ehrliche Lücken: Kassel ohne Echtzeit-Treffer, Leipzig nur
-  Bus (keine Tram), Region ist eine Agency-Keyword-Näherung, Zeilen
-  ohne Station/Planzeit (der Feed liefert keine).
+  Bus (keine Tram), Region ist eine Agency-Keyword-Näherung. Der
+  Realtime-Feed liefert je Halt nur stop_id/Sequenz/Verspätung;
+  Linienweg (erster/letzter Halt) und Planabfahrt am Halt mit der
+  größten Verspätung kommen aus der Statik (`stop_times.txt`/
+  `stops.txt`, ZIP lokal gecacht und wöchentlich erneuert, Pfad per
+  `GTFSDE_STATIC_ZIP` setzbar). Ohne Statik-Treffer bleibt die Zeile
+  ehrlich Linie + Verspätung.
 - **Transitous/MOTIS** (`oepnv_regional.py`): offene Echtzeitdaten der
   Verkehrsverbünde, bleibt Ergänzung/Fallback (u. a. für Kassel).
   Nutzungsbedingungen von Transitous beachten (nicht kommerziell,
   ressourcenschonend, Quellenlink).
 - **Merger** (`oepnv_post_run.py`): mischt alle vier Quellen,
   dedupliziert quellenübergreifend (gleiche Region + Linie + Kategorie
-  + Ausfall bzw. Verspätung ± 5 Minuten = dieselbe Meldung, reichere
-  Zeile gewinnt, unterdrückte Kennungen werden ausgewiesen) und
+  + Ausfall bzw. Verspätung ± 5 Minuten = dieselbe Meldung, aber
+  unterschiedlicher Linienweg = andere Fahrt und keine Dublette;
+  reichere Zeile gewinnt, unterdrückte Kennungen werden ausgewiesen) und
   markiert Kennungen erst nach erfolgreichem Post als gesehen.
   Ziel-Chat-IDs stehen bewusst nicht im Repo; sie kommen lokal aus
   `oepnv_chats.json` (gitignored) bzw. der Umgebungsvariable
