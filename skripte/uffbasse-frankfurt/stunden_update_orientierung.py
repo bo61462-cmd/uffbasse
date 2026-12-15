@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stunden-Update Orientierung fuer das Uffbasse-Warnnetz.
 
-Regel (Betreiber, 13.12.2026 20:25-20:45 CET, nach dem Fehler 20:30 Uhr):
+Regel (Klaus, 13.12.2026 20:25-20:45 CET, nach dem Fehler 20:30 Uhr):
 Das stuendliche Update um :55 geht in ALLE eigenen Gruppen/Kanaele,
 aber NIEMALS generisch und NIEMALS mit fremden Regionen.
 
@@ -11,7 +11,7 @@ Orientierung, damit der Fehler nicht wieder passiert:
    103 Stunden-Ziele + Hauptgruppe + Community Chat).
    Ausnahmen nur: Hauptquartier (reines Verzeichnis),
    OePNV-/Bahn-Ticker (eigener 5-Minuten-Takt), Plauder-Info (nur Promo),
-   geheime Gruppe (nie Uffbasse-Update), fremde/Phase-out-Gruppen,
+   geheime Ukraine-Gruppe (nie Uffbasse-Update), fremde/Phase-out-Gruppen,
    verknuepfte Kanaele (zaehlen ueber Auto-Forward, keine Doppelposts).
    Neue eigene Chats ab Einrichtung automatisch aufnehmen.
    Dresden, Karlsruhe, Freiburg, Magdeburg, Rostock, Muenster und
@@ -50,7 +50,7 @@ Orientierung, damit der Fehler nicht wieder passiert:
    Flöckchen, nicht bei den Usern).
 8. Orte nie raten; Kennzeichen verpixeln; keine Secrets, keine
    State-/Seen-Dateien, keine geheimen Chat-IDs in diesem Skript.
-9. Zielgenauer Nachweis (Betreiber, 14.12.2026): Nach jedem :55-Lauf
+9. Zielgenauer Nachweis (Klaus, 14.12.2026): Nach jedem :55-Lauf
    alle Ziele der aktuellen Zielliste mit Ziel, Region, frisch
    geprueften Quellen samt Status/Zeit und Ergebnis abgleichen
    (stunden_update_nachweis.py), Abschnitt je Lauf ins sichtbare
@@ -59,12 +59,12 @@ Orientierung, damit der Fehler nicht wieder passiert:
    Region als leer werten, wenn faellige Quellen nicht frisch
    erfolgreich geprueft wurden. Vollstaendigkeit nur nach
    vollstaendiger Pruefung melden; offene Luecken in Folgelaeufen
-   weiter nennen, bis geschlossen. Bilanz an Betreiber Main+WhatsApp+
+   weiter nennen, bis geschlossen. Bilanz an Klaus Main+WhatsApp+
    Telegram genau einmal je Kanal.
 
 Dieses Skript postet nichts. Es prueft nur Zuordnungen und gibt
 die Regeln aus; Routing-/Posting-Entscheidung trifft der Monitor.
-5. Marker (Betreiber, 14.12.2026 22:06/22:07 CET): Blitzer 📷,
+5. Marker (Klaus, 14.12.2026 22:06/22:07 CET): Blitzer 📷,
    Polizeikontrolle 👮, Rotlichtkontrolle 👮🚨 (derselbe Polizeimann
    + rote Warnsirene, nie 📷/🔴 allein), Warnung ⚠️, Sperrung 🚧,
    akute Warnmeldung zusaetzlich 🚨 (🚨⚠️ Geisterfahrer,
@@ -85,7 +85,7 @@ AUSNAHMEN = {
     "oepnv_ticker": "eigener 5-Minuten-Takt",
     "bahn_ticker": "eigener 5-Minuten-Takt",
     "plauder_info": "nur Promo",
-    "geheim": "nie Uffbasse-Update",
+    "ukraine_geheim": "nie Uffbasse-Update",
     "fremd_phaseout": "fremde/Phase-out-Gruppe",
     "verknuepfter_kanal": "zaehlt ueber Auto-Forward, kein Doppelpost",
 }
@@ -94,10 +94,14 @@ AUSNAHMEN = {
 NICHT_VERFEHLEN = [
     "Dresden", "Karlsruhe", "Freiburg", "Magdeburg",
     "Rostock", "Münster", "Chemnitz",
-    # Neu 15.12.2026 (Betreiber 12:58 CET Skript erweitern):
+    # Neu 15.12.2026 (Klaus 12:58 CET Skript erweitern):
     # Blitzer.Paderborn, Blitzer.Schwerin, Blitzer.Trier sind eigene
     # Stunden-Update-Ziele; OePNV-Ticker bleiben Ausnahme (eigener Takt).
     "Paderborn", "Schwerin", "Trier",
+    # Restliche Platzhalter 15.12.2026 13:58: Staedte + Landkreise
+    "Main-Taunus-Kreis", "Rheingau-Taunus-Kreis", "Rhein-Sieg-Kreis",
+    "Rhein-Erft-Kreis", "Kreis Mettmann", "Mülheim an der Ruhr",
+    "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
 ]
 
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
@@ -110,6 +114,9 @@ OEPNV_TICKER = [
     "ÖPNV.Düsseldorf", "ÖPNV.Nürnberg", "ÖPNV.Leipzig",
     "ÖPNV.Dresden", "ÖPNV.Bremen", "ÖPNV.Aachen",
     "ÖPNV.Bielefeld", "ÖPNV.Kassel", "ÖPNV.Karlsruhe",
+    "ÖPNV.Augsburg", "ÖPNV.Braunschweig", "ÖPNV.Chemnitz",
+    "ÖPNV.Kiel", "ÖPNV.Halle", "ÖPNV.Magdeburg",
+    "ÖPNV.Freiburg", "ÖPNV.Saarbrücken",
 ]
 
 # Neue eigene Blitzer-Ziele 15.12.2026, Stunden-Update regional.
@@ -117,6 +124,17 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Paderborn": "Paderborn & Umland, A33/A44, B1/B64/B68, NRW",
     "Blitzer.Schwerin": "Schwerin & Umland, A14/A24, B104/B106/B321, MV",
     "Blitzer.Trier": "Trier & Umland, Rheinland-Pfalz",
+    "Blitzer.Main-Taunus-Kreis": "Main-Taunus-Kreis: Hofheim, Eschborn, Bad Soden, Hattersheim, Flörsheim, Kelkheim, Kriftel, Liederbach, Schwalbach, Sulzbach, Eppstein, Hochheim; A66/A3/A671 B8/B40/B455",
+    "Blitzer.Rheingau-Taunus-Kreis": "Rheingau-Taunus-Kreis: Bad Schwalbach, Eltville, Geisenheim, Idstein, Lorch, Oestrich-Winkel, Rüdesheim, Taunusstein, Walluf; A3/A66 B42/B54/B260/B417",
+    "Blitzer.Rhein-Sieg-Kreis": "Rhein-Sieg-Kreis: Siegburg, Troisdorf, Sankt Augustin, Hennef, Bornheim, Königswinter, Bad Honnef, Lohmar, Niederkassel, Rheinbach, Meckenheim; A3/A59/A560/A565 B8/B42/B56/B266",
+    "Blitzer.Rhein-Erft-Kreis": "Rhein-Erft-Kreis: Bergheim, Brühl, Erftstadt, Frechen, Hürth, Kerpen, Pulheim, Wesseling, Bedburg, Elsdorf; A1/A4/A61/A553 B51/B55/B59/B264/B265",
+    "Blitzer.Kreis Mettmann": "Kreis Mettmann: Mettmann, Ratingen, Velbert, Hilden, Erkrath, Haan, Heiligenhaus, Langenfeld, Monheim, Wülfrath; A3/A44/A46/A52/A57/A59/A535 B7/B224/B227",
+    "Blitzer.Mülheim an der Ruhr": "Mülheim an der Ruhr & Umland; A40/A52/A516 B1/B223/B231",
+    "Blitzer.Fürth": "Fürth & Umland; A73/A3 B8/B14",
+    "Blitzer.Pforzheim": "Pforzheim & Umland; A8 B10/B294/B463",
+    "Blitzer.Bremerhaven": "Bremerhaven & Umland; A27 B6/B71/B212",
+    "Blitzer.Cottbus": "Cottbus & Umland; A15/A13 B97/B168/B169",
+    "Blitzer.Kaiserslautern": "Kaiserslautern & Umland; A6/A63 B37/B39/B48/B270",
 }
 
 # Feste Gebiets-Korrekturen: Ort -> erlaubte Bundesland-/Europa-Ziele.
@@ -132,7 +150,7 @@ FESTE_ZUORDNUNG = {
 }
 
 # Alle Quellen/APIs, die vor jedem :55-Stunden-Update faellig geprueft
-# werden (Betreiber, 13.12.2026 20:48 CET: "Inkl den anderen API?").
+# werden (Klaus, 13.12.2026 20:48 CET: "Inkl den anderen API?").
 # takt = Prueftakt laut Monitor-Anweisungen; beweis = Pflichtangaben
 # im Laufbericht; oeffentlich = Quellenname im Post ja/nein.
 QUELLEN_APIS = [
@@ -171,7 +189,7 @@ QUELLEN_APIS = [
      "oeffentlich": "ja", "beweis": "Eintraege gesamt/neu"},
     {"name": "planet radio / FFH-Austausch", "typ": "web planetradio.de Blitzer+Traffic",
      "takt": "stuendlich", "gebiet": "Hessen/FFH-Gebiet",
-     "oeffentlich": "NEIN, kein Quellenvermerk (Betreiber-Regel)",
+     "oeffentlich": "NEIN, kein Quellenvermerk (Klaus-Regel)",
      "beweis": "Abrufzeit, Meldungen; Melden erst Laptop-Formular"},
     {"name": "Bahn-Verspaetungen Transitous/MOTIS",
      "typ": "helper bahn_verspaetungen.py", "takt": "alle 5 Min.",
