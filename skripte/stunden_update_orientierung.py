@@ -112,7 +112,7 @@ NICHT_VERFEHLEN = [
     "Düsseldorf-Neuss", "Duisburg-Moers", "Oberhausen-Bottrop",
     "Nürnberg-Fürth-Erlangen", "Braunschweig-Wolfsburg-Salzgitter",
     "Hannover-Hildesheim", "Würzburg-Schweinfurt", "Kempten-Allgäu",
-    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl", "Göttingen-Nordhessen", "Thüringen-Kyffhäuser", "Chemnitz-Plauen-Vogtland-Erzgebirge", "Koblenz-Mayen-Koblenz", "Trier-Eifel-Mosel", "Mittelhessen", "Fulda-Vogelsberg", "Siegen-Wittgenstein-Olpe", "Bonn-Rhein-Sieg-Ahrweiler", "Emsland", "Lippe", "Sangerhausen-Südharz", "Neuwied", "Paderborn-Hochstift", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach", "Düren", "Marl", "Rheine", "Dorsten",
+    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl", "Göttingen-Nordhessen", "Thüringen-Kyffhäuser", "Chemnitz-Plauen-Vogtland-Erzgebirge", "Koblenz-Mayen-Koblenz", "Trier-Eifel-Mosel", "Mittelhessen", "Fulda-Vogelsberg", "Siegen-Wittgenstein-Olpe", "Bonn-Rhein-Sieg-Ahrweiler", "Osnabrück-Emsland", "Oldenburger Münsterland",  "Sangerhausen-Südharz", "Neuwied", "Paderborn-Hochstift-Lippe", "Weserbergland", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach", "Düren", "Marl", "Rheine", "Dorsten",
     "Arnsberg-Hochsauerland-Winterberg", "Aalen", "Göppingen",
 ]
 
@@ -183,7 +183,8 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Aalen": "Aalen & Ostalbkreis (Schwaebisch Gmuend, Ellwangen, Bopfingen, Lorch, Neresheim); A7 B19/B29/B466, Baden-Wuerttemberg",
     "Blitzer.Limburg-Weilburg/Westerwald-Altenkirchen": "Limburg-Weilburg, Westerwald & Landkreis Altenkirchen (Altenkirchen, Betzdorf, Wissen, Kirchen/Sieg, Herdorf, Daaden, Hamm/Sieg, Flammersfeld, Horhausen, Weyerbusch); A3 B8/B49/B54/B62/B255/B414, Hessen/Rheinland-Pfalz",
     "Blitzer.Göttingen-Nordhessen": "Goettingen, Northeim, Eichsfeld, Warburg & Nordhessen/Kassel (Waldeck-Frankenberg, Schwalm-Eder, Werra-Meissner, Hersfeld-Rotenburg); A7/A38/A44/A49/A569 B3/B27, Niedersachsen/Hessen/Thueringen/NRW",
-    "Blitzer.Paderborn-Hochstift": "Paderborn & Hochstift/Kreis Hoexter OHNE Warburg (Warburg bei Goettingen-Nordhessen); A33/A44 B1/B64/B68/B83, NRW",
+    "Blitzer.Paderborn-Hochstift-Lippe": "Paderborn, Hochstift/Kreis Hoexter & Kreis Lippe (Detmold, Lemgo, Bad Salzuflen, Lage, Blomberg, Horn-Bad Meinberg) OHNE Warburg (Warburg bei Goettingen-Nordhessen); A2/A33/A44 B1/B64/B66/B68/B83/B239, NRW",
+    "Blitzer.Weserbergland": "Weserbergland Landkreise Hameln-Pyrmont, Schaumburg & Holzminden (Hameln, Bad Pyrmont, Stadthagen, Rinteln, Bueckeburg, Holzminden); A2 B1/B64/B65/B83/B217/B442, Niedersachsen",
     "Blitzer.Bielefeld-Gütersloh": "Bielefeld, Guetersloh & Kreis Guetersloh (Rheda-Wiedenbrueck, Rietberg, Verl, Harsewinkel); A2/A33 B61/B68, NRW",
     "Blitzer.Schwarzwald-Freudenstadt": "Freudenstadt & Landkreis Freudenstadt/Nordschwarzwald (Baiersbronn, Horb, Dornstetten, Alpirsbach); B28/B294/B462/B500, Baden-Wuerttemberg",
     "Blitzer.Harz": "Harz Ober/West/Ost/Nord (Goslar, Clausthal-Zellerfeld, Osterode, Bad Harzburg, Wernigerode, Quedlinburg, Blankenburg, Thale, Braunlage, St. Andreasberg, Hahnenklee, Torfhaus/Brocken); B4/B6/B27/B81/B242, Niedersachsen/Sachsen-Anhalt/Thueringen",
@@ -209,8 +210,12 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Bonn-Rhein-Sieg-Ahrweiler": "Bonn, Rhein-Sieg-Kreis & Landkreis Ahrweiler (Siegburg, Troisdorf, Bad Neuenahr-Ahrweiler, Sinzig, Remagen, Adenau, Brohltal); A3/A59/A61/A555/A560/A565 B9/B42/B56/B257, NRW/Rheinland-Pfalz",
     "Blitzer.Mittelhessen": "Mittelhessen: Giessen Stadt/Landkreis, Lahn-Dill-Kreis (Wetzlar, Dillenburg, Herborn, Haiger) & Marburg-Biedenkopf (Marburg, Biedenkopf, Stadtallendorf, Kirchhain); A3/A45/A480 B3/B49/B62/B255/B277, Hessen. B49 bis Wetzlar zusaetzlich Limburg-Ziel, Vogelsberg bei Fulda-Vogelsberg",
     "Blitzer.Fulda-Vogelsberg": "Fulda, Osthessen & Vogelsbergkreis (Lauterbach, Alsfeld, Schlitz, Homberg/Ohm, Huenfeld, Eichenzell); A7/A66 B27/B49/B62/B254/B275, Hessen",
-    "Blitzer.Emsland": "Landkreis Emsland (Meppen, Lingen, Papenburg, Haseluenne, Haren, Soegel, Werlte); A31 B70/B213/B402/B408, Niedersachsen",
-    "Blitzer.Lippe": "Kreis Lippe (Detmold, Lemgo, Bad Salzuflen, Lage, Horn-Bad Meinberg, Blomberg); A2 B1/B66/B238/B239/B252, NRW",
+    "Blitzer.Osnabrück-Emsland": "Osnabrueck Stadt/Landkreis & Landkreis Emsland (Meppen, Lingen, Papenburg, Haseluenne, Haren, Salzbergen); A1/A30/A31/A33 B68/B70/B213/B402, Niedersachsen",
+    "Blitzer.Oldenburger Münsterland": "Oldenburger Muensterland Landkreise Cloppenburg & Vechta (Cloppenburg, Vechta, Lohne, Damme, Friesoythe); A1 B69/B72/B213/B401/B438, Niedersachsen",
+    "Blitzer.Hamburg-Umland": "Hamburg & angrenzende Landkreise Pinneberg, Segeberg, Stormarn, Herzogtum Lauenburg, Harburg, Stade; A1/A7/A20/A21/A23/A24/A25/A26/A27, Hamburg/Schleswig-Holstein/Niedersachsen. Luebeck/Kiel/Bremerhaven eigene Ziele, Stade hier",
+    "Blitzer.Bremen-Umland": "Bremen & angrenzende Landkreise Osterholz, Verden, Diepholz, Oldenburg, Wesermarsch; A1/A27/A28/A281 B6/B51/B75/B212, Bremen/Niedersachsen. Bremerhaven eigenes Ziel",
+    "Blitzer.Bremerhaven-Cuxhaven-Bremervörde": "Bremerhaven, Landkreis Cuxhaven & Bremervoerde/Rotenburg-Nord (Cuxhaven, Otterndorf, Dorum, Langen, Geestland, Hemmoor); A27 B6/B71/B73/B74/B437, Bremen/Niedersachsen. Stade bei Hamburg-Umland",
+    "Blitzer.Wilhelmshaven-Ostfriesland": "Wilhelmshaven, Friesland, Wittmund, Aurich/Ostfriesland, Emden & Leer links der Weser (Jever, Schortens, Varel, Aurich, Norden, Emden, Leer); A28/A29/A31 B72/B210/B436, Niedersachsen. Wesermarsch bei Bremen-Umland (Grenzorte uebergreifend), Emsland bei Osnabrueck-Emsland",
     "Blitzer.Göppingen": "Goeppingen & Landkreis Goeppingen (Geislingen/Steige, Eislingen, Uhingen, Ebersbach, Donzdorf); A8 B10/B297/B466, Baden-Wuerttemberg",
 }
 
