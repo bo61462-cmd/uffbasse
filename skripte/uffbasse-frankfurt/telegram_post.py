@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post Uffbasse sightings to Betreiber's Telegram group via @Uffbasse_bot.
+"""Post Uffbasse sightings to Klaus's Telegram group via @Uffbasse_bot.
 
 Prepared 2026-12-11, before the bot token was connected. The token must
 live in the registered custom connector (expected name: custom.telegram,
@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after Betreiber adds @Uffbasse_bot to the group
+Group chat_id discovery: after Klaus adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -159,7 +159,7 @@ def set_my_profile_photo(photo: Path) -> dict:
 
 def get_updates(offset: int) -> dict:
     # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
-    # Blitzer.Broadcast, Betreiber 12.12.2026) entdeckt werden, statt dass
+    # Blitzer.Broadcast, Klaus 12.12.2026) entdeckt werden, statt dass
     # ihre Updates durch den Offset ungenutzt bestätigt werden.
     payload = {"allowed_updates": ["message", "edited_message", "poll",
                                    "channel_post", "my_chat_member",
@@ -406,6 +406,10 @@ def main() -> int:
     pin = sub.add_parser("pin")
     pin.add_argument("--chat-id", required=True)
     pin.add_argument("--message-id", required=True, type=int)
+    unpin = sub.add_parser("unpin")
+    unpin.add_argument("--chat-id", required=True)
+    unpin.add_argument("--message-id", type=int,
+                       help="omit to unpin the most recent pinned message")
     ei = sub.add_parser("export-invite")
     ei.add_argument("--chat-id", required=True)
     scp = sub.add_parser("set-chat-photo")
@@ -499,6 +503,11 @@ def main() -> int:
         out = call("setChatSlowModeDelay", {"chat_id": args.chat_id, "slow_mode_delay": args.seconds})
     elif args.command == "pin":
         out = call("pinChatMessage", {"chat_id": args.chat_id, "message_id": args.message_id, "disable_notification": True})
+    elif args.command == "unpin":
+        payload = {"chat_id": args.chat_id}
+        if args.message_id:
+            payload["message_id"] = args.message_id
+        out = call("unpinChatMessage", payload)
     elif args.command == "export-invite":
         out = call("exportChatInviteLink", {"chat_id": args.chat_id})
     elif args.command == "send-poll":
