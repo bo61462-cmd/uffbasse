@@ -112,7 +112,7 @@ NICHT_VERFEHLEN = [
     "Düsseldorf-Neuss", "Duisburg-Moers", "Oberhausen-Bottrop",
     "Nürnberg-Fürth-Erlangen", "Braunschweig-Wolfsburg-Salzgitter",
     "Hannover-Hildesheim", "Würzburg-Schweinfurt", "Kempten-Allgäu",
-    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg", "Düren", "Marl", "Rheine", "Dorsten",
+    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl", "Göttingen-Northeim-Eichsfeld", "Paderborn-Hochstift", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach", "Düren", "Marl", "Rheine", "Dorsten",
     "Arnsberg", "Aalen", "Göppingen",
 ]
 
@@ -167,14 +167,14 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Esslingen": "Esslingen am Neckar & Landkreis Esslingen (Ostfildern, Filderstadt, Leinfelden-Echterdingen, Nuertingen, Kirchheim unter Teck, Plochingen, Wernau, Wendlingen); A8 B10/B27/B313/B465, Baden-Wuerttemberg",
     "Blitzer.Herne-Recklinghausen": "Herne, Recklinghausen & Kreis Recklinghausen (Castrop-Rauxel, Marl, Dorsten, Gladbeck, Herten, Datteln, Waltrop); A2/A42/A43/A52, NRW",
     "Blitzer.Bochum-Gelsenkirchen": "Bochum & Gelsenkirchen inkl. Wattenscheid; A2/A40/A42/A43/A52, NRW",
-    "Blitzer.Oberhausen-Bottrop": "Oberhausen & Bottrop; A2/A3/A42/A516, NRW",
+    "Blitzer.Oberhausen-Bottrop-Mülheim": "Oberhausen, Bottrop & Muelheim an der Ruhr; A2/A3/A40/A42/A516, NRW",
     "Blitzer.Braunschweig-Wolfsburg-Salzgitter": "Braunschweig, Wolfsburg & Salzgitter inkl. Gifhorn, Helmstedt, Peine, Wolfenbuettel; A2/A39/A391/A395, Niedersachsen",
     "Blitzer.Würzburg-Schweinfurt": "Wuerzburg & Schweinfurt inkl. Landkreise (Kitzingen, Karlstadt, Bad Kissingen, Gerolzhofen, Werneck); A3/A7/A70/A71/A81, Bayern",
     "Blitzer.Kempten-Allgäu": "Kempten, Allgaeu/Oberallgaeu & Kleinwalsertal AT (Immenstadt, Sonthofen, Oberstdorf, Mittelberg/Riezlern/Hirschegg/Baad AT); A7 B12/B19/B309 L201, Bayern/Oesterreich",
     "Blitzer.Landshut": "Landshut & Landkreis Landshut (Ergolding, Altdorf, Essenbach, Vilsbiburg); A92 B11/B15/B299, Bayern",
     "Blitzer.Passau": "Passau & Landkreis Passau (Pocking, Vilshofen, Hauzenberg, Bad Griesbach); A3 B8/B12/B85/B388, Bayern",
     "Blitzer.Dortmund-Kreis Unna": "Dortmund & Kreis Unna inkl. Luenen (Unna, Kamen, Bergkamen, Schwerte, Holzwickede, Froendenberg, Selm, Werne, Boenen); A1/A2/A40/A44/A45, NRW",
-    "Blitzer.Offenburg": "Offenburg & Ortenaukreis (Lahr, Kehl, Achern, Oberkirch, Gengenbach); A5 B3/B28/B33/B36, Baden-Wuerttemberg",
+    "Blitzer.Offenburg-Ortenau-Kehl": "Offenburg, Ortenaukreis & Kehl/Grenze Strassburg (Lahr, Achern, Oberkirch, Gengenbach); A5 B3/B28/B33/B36, Baden-Wuerttemberg",
     "Blitzer.Düren": "Dueren & Kreis Dueren (Juelich, Kreuzau, Noervenich, Linnich, Aldenhoven); A4 B56/B264/B399, NRW",
     "Blitzer.Marl": "Marl & Umgebung (Haltern am See, Oer-Erkenschwick, Datteln); A43/A52 B225, NRW",
     "Blitzer.Rheine": "Rheine & Umgebung (Emsdetten, Neuenkirchen, Wettringen, Hoerstel, Salzbergen); A1/A30 B54/B70/B481, NRW",
@@ -182,6 +182,12 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Arnsberg": "Arnsberg & Hochsauerlandkreis (Meschede, Brilon, Sundern, Schmallenberg, Marsberg, Winterberg); A46 B7/B55/B229/B480, NRW",
     "Blitzer.Aalen": "Aalen & Ostalbkreis (Schwaebisch Gmuend, Ellwangen, Bopfingen, Lorch, Neresheim); A7 B19/B29/B466, Baden-Wuerttemberg",
     "Blitzer.Limburg-Weilburg/Westerwald-Altenkirchen": "Limburg-Weilburg, Westerwald & Landkreis Altenkirchen (Altenkirchen, Betzdorf, Wissen, Kirchen/Sieg, Herdorf, Daaden, Hamm/Sieg, Flammersfeld, Horhausen, Weyerbusch); A3 B8/B49/B54/B62/B255/B414, Hessen/Rheinland-Pfalz",
+    "Blitzer.Göttingen-Northeim-Eichsfeld": "Goettingen, Northeim, Eichsfeld & Warburg (Duderstadt, Einbeck, Uslar, Heiligenstadt, Leinefelde-Worbis); A7/A38/A44 B3/B27/B446, Niedersachsen/Thueringen/NRW",
+    "Blitzer.Paderborn-Hochstift": "Paderborn & Hochstift/Kreis Hoexter OHNE Warburg (Warburg bei Goettingen-Northeim-Eichsfeld); A33/A44 B1/B64/B68/B83, NRW",
+    "Blitzer.Bielefeld-Gütersloh": "Bielefeld, Guetersloh & Kreis Guetersloh (Rheda-Wiedenbrueck, Rietberg, Verl, Harsewinkel); A2/A33 B61/B68, NRW",
+    "Blitzer.Schwarzwald-Freudenstadt": "Freudenstadt & Landkreis Freudenstadt/Nordschwarzwald (Baiersbronn, Horb, Dornstetten, Alpirsbach); B28/B294/B462/B500, Baden-Wuerttemberg",
+    "Blitzer.Harz": "Harz Ober/West/Ost/Nord (Goslar, Clausthal-Zellerfeld, Osterode, Bad Harzburg, Wernigerode, Quedlinburg, Blankenburg, Thale, Braunlage, St. Andreasberg, Hahnenklee, Torfhaus/Brocken); B4/B6/B27/B81/B242, Niedersachsen/Sachsen-Anhalt/Thueringen",
+    "Blitzer.Freiburg-Lörrach": "Freiburg, Breisgau-Hochschwarzwald & Landkreis Loerrach (Loerrach, Weil am Rhein, Rheinfelden, Schopfheim, Zell i. W., Todtnau, Grenzach-Wyhlen); A5/A98 B3/B31/B34/B317, Baden-Wuerttemberg",
     "Blitzer.Göppingen": "Goeppingen & Landkreis Goeppingen (Geislingen/Steige, Eislingen, Uhingen, Ebersbach, Donzdorf); A8 B10/B297/B466, Baden-Wuerttemberg",
 }
 
