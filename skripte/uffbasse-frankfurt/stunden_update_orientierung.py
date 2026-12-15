@@ -102,6 +102,8 @@ NICHT_VERFEHLEN = [
     "Main-Taunus-Kreis", "Rheingau-Taunus-Kreis", "Rhein-Sieg-Kreis",
     "Rhein-Erft-Kreis", "Kreis Mettmann", "Mülheim an der Ruhr",
     "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
+    "Fulda", "Neuss", "Moers", "Bergisch Gladbach", "Hildesheim",
+    "Remscheid", "Erlangen", "Gütersloh",
 ]
 
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
@@ -135,6 +137,14 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Bremerhaven": "Bremerhaven & Umland; A27 B6/B71/B212",
     "Blitzer.Cottbus": "Cottbus & Umland; A15/A13 B97/B168/B169",
     "Blitzer.Kaiserslautern": "Kaiserslautern & Umland; A6/A63 B37/B39/B48/B270",
+    "Blitzer.Fulda": "Fulda & Landkreis Fulda; A7/A66, Hessen",
+    "Blitzer.Neuss": "Neuss & Rhein-Kreis Neuss; A46/A52/A57/A540, NRW",
+    "Blitzer.Moers": "Moers & Kreis Wesel; A40/A42/A57/A59, NRW",
+    "Blitzer.Bergisch Gladbach": "Bergisch Gladbach & Rheinisch-Bergischer Kreis; A1/A3/A4, NRW",
+    "Blitzer.Hildesheim": "Hildesheim & Landkreis Hildesheim; A7, Niedersachsen",
+    "Blitzer.Remscheid": "Remscheid & Umgebung; A1, NRW (Wuppertal/Solingen eigene Kanaele)",
+    "Blitzer.Erlangen": "Erlangen & Landkreis Erlangen-Hoechstadt; A3/A73, Bayern",
+    "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
 }
 
 # Feste Gebiets-Korrekturen: Ort -> erlaubte Bundesland-/Europa-Ziele.
