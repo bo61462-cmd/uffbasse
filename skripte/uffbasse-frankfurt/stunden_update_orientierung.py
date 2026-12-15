@@ -103,7 +103,7 @@ NICHT_VERFEHLEN = [
     "Rhein-Erft-Kreis", "Kreis Mettmann", "Mülheim an der Ruhr",
     "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
     "Fulda", "Gütersloh",
-    "Bayreuth-Bamberg", "Rosenheim", "Witten-Hagen-Märkischer Kreis", "Esslingen",  # RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
+    "Bayreuth-Bamberg-Hof", "Rosenheim", "Witten-Hagen-Märkischer Kreis", "Esslingen",  # RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
     # Zusammenlegungen 16.12.2026 00:16/00:17 CET: Kassel->Nordhessen, Hagen->Witten-Hagen,
     # Rhein-Sieg->Bonn-Rhein-Sieg, Rhein-Erft->Koeln-Rhein-Erft; frei gewordene Ziele neu:
     "Ludwigsburg", "Villingen-Schwenningen", "Minden", "Neumünster",
@@ -112,7 +112,7 @@ NICHT_VERFEHLEN = [
     "Düsseldorf-Neuss", "Duisburg-Moers", "Oberhausen-Bottrop",
     "Nürnberg-Fürth-Erlangen", "Braunschweig-Wolfsburg-Salzgitter",
     "Hannover-Hildesheim", "Würzburg-Schweinfurt", "Kempten-Allgäu",
-    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl", "Göttingen-Northeim-Eichsfeld", "Paderborn-Hochstift", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach", "Düren", "Marl", "Rheine", "Dorsten",
+    "Landshut", "Passau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl", "Göttingen-Nordhessen", "Thüringen-Kyffhäuser", "Chemnitz-Plauen-Vogtland", "Sangerhausen-Südharz", "Neuwied", "Paderborn-Hochstift", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach", "Düren", "Marl", "Rheine", "Dorsten",
     "Arnsberg", "Aalen", "Göppingen",
 ]
 
@@ -155,7 +155,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Bergisches Städtedreieck": "Wuppertal, Remscheid & Solingen; A1/A43/A46, NRW (Bergisch Gladbach laeuft ueber Koeln-Rhein-Erft-Bergisch Gladbach)",
     "Blitzer.Nürnberg-Fürth-Erlangen": "Nuernberg, Fuerth & Erlangen inkl. Landkreise Fuerth/Erlangen-Hoechstadt; A3/A6/A9/A73, Bayern",
     "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
-    "Blitzer.Bayreuth-Bamberg": "Bayreuth & Bamberg inkl. Landkreise (Pegnitz, Hollfeld, Hallstadt, Hirschaid, Scheßlitz); A9/A70/A73 B2/B4/B22/B85/B303, Bayern",
+    "Blitzer.Bayreuth-Bamberg-Hof": "Bayreuth, Bamberg & Hof inkl. Landkreise + Fichtelgebirge (Pegnitz, Hollfeld, Hallstadt, Hirschaid, Marktredwitz, Selb, Wunsiedel); A9/A70/A72/A73/A93 B2/B4/B22/B85/B303, Bayern",
     "Blitzer.Rosenheim": "Rosenheim & Landkreis Rosenheim (Bad Aibling, Kolbermoor, Wasserburg am Inn, Prien am Chiemsee, Raubling, Stephanskirchen); A8/A93 B15/B304/B307, Bayern",
     "Blitzer.Witten-Hagen-Märkischer Kreis": "Witten, Hagen, Ennepe-Ruhr-Kreis & Maerkischer Kreis (Iserlohn, Luedenscheid, Menden, Hemer, Altena, Plettenberg, Werdohl, Meinerzhagen/Valbert, Halver, Kierspe, Schalksmuehle, Herscheid, Neuenrade, Balve, Nachrodt-Wiblingwerde); A1/A43/A44/A45/A46/A445, NRW",
     "Blitzer.Nordhessen": "Nordhessen inkl. Kassel Stadt+Landkreis, Waldeck-Frankenberg, Schwalm-Eder, Werra-Meissner, Hersfeld-Rotenburg; A7/A44/A49/A569, Hessen (Kassel kein eigenes Ziel mehr, 16.12.2026)",
@@ -182,12 +182,16 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Arnsberg": "Arnsberg & Hochsauerlandkreis (Meschede, Brilon, Sundern, Schmallenberg, Marsberg, Winterberg); A46 B7/B55/B229/B480, NRW",
     "Blitzer.Aalen": "Aalen & Ostalbkreis (Schwaebisch Gmuend, Ellwangen, Bopfingen, Lorch, Neresheim); A7 B19/B29/B466, Baden-Wuerttemberg",
     "Blitzer.Limburg-Weilburg/Westerwald-Altenkirchen": "Limburg-Weilburg, Westerwald & Landkreis Altenkirchen (Altenkirchen, Betzdorf, Wissen, Kirchen/Sieg, Herdorf, Daaden, Hamm/Sieg, Flammersfeld, Horhausen, Weyerbusch); A3 B8/B49/B54/B62/B255/B414, Hessen/Rheinland-Pfalz",
-    "Blitzer.Göttingen-Northeim-Eichsfeld": "Goettingen, Northeim, Eichsfeld & Warburg (Duderstadt, Einbeck, Uslar, Heiligenstadt, Leinefelde-Worbis); A7/A38/A44 B3/B27/B446, Niedersachsen/Thueringen/NRW",
-    "Blitzer.Paderborn-Hochstift": "Paderborn & Hochstift/Kreis Hoexter OHNE Warburg (Warburg bei Goettingen-Northeim-Eichsfeld); A33/A44 B1/B64/B68/B83, NRW",
+    "Blitzer.Göttingen-Nordhessen": "Goettingen, Northeim, Eichsfeld, Warburg & Nordhessen/Kassel (Waldeck-Frankenberg, Schwalm-Eder, Werra-Meissner, Hersfeld-Rotenburg); A7/A38/A44/A49/A569 B3/B27, Niedersachsen/Hessen/Thueringen/NRW",
+    "Blitzer.Paderborn-Hochstift": "Paderborn & Hochstift/Kreis Hoexter OHNE Warburg (Warburg bei Goettingen-Nordhessen); A33/A44 B1/B64/B68/B83, NRW",
     "Blitzer.Bielefeld-Gütersloh": "Bielefeld, Guetersloh & Kreis Guetersloh (Rheda-Wiedenbrueck, Rietberg, Verl, Harsewinkel); A2/A33 B61/B68, NRW",
     "Blitzer.Schwarzwald-Freudenstadt": "Freudenstadt & Landkreis Freudenstadt/Nordschwarzwald (Baiersbronn, Horb, Dornstetten, Alpirsbach); B28/B294/B462/B500, Baden-Wuerttemberg",
     "Blitzer.Harz": "Harz Ober/West/Ost/Nord (Goslar, Clausthal-Zellerfeld, Osterode, Bad Harzburg, Wernigerode, Quedlinburg, Blankenburg, Thale, Braunlage, St. Andreasberg, Hahnenklee, Torfhaus/Brocken); B4/B6/B27/B81/B242, Niedersachsen/Sachsen-Anhalt/Thueringen",
     "Blitzer.Freiburg-Lörrach": "Freiburg, Breisgau-Hochschwarzwald & Landkreis Loerrach (Loerrach, Weil am Rhein, Rheinfelden, Schopfheim, Zell i. W., Todtnau, Grenzach-Wyhlen); A5/A98 B3/B31/B34/B317, Baden-Wuerttemberg",
+    "Blitzer.Thüringen-Kyffhäuser": "Thueringen inkl. Kyffhaeuserkreis (Sondershausen, Bad Frankenhausen, Artern, Rossleben-Wiehe) + Gera; A4/A9/A38/A71/A73, Thueringen",
+    "Blitzer.Chemnitz-Plauen-Vogtland": "Chemnitz, Plauen, Vogtland & Zwickau (Glauchau, Reichenbach, Auerbach, Klingenthal, Annaberg-Buchholz); A4/A72 B93/B95/B169/B173/B180, Sachsen",
+    "Blitzer.Sangerhausen-Südharz": "Sangerhausen, Mansfeld-Suedharz & Suedharz (Eisleben, Hettstedt, Stolberg, Rossla, Kelbra, Querfurt); A38/A71 B80/B86/B180/B242, Sachsen-Anhalt",
+    "Blitzer.Neuwied": "Neuwied & Landkreis Neuwied (Andernach, Linz am Rhein, Bad Hoenningen, Dierdorf, Asbach, Unkel); A3/A48 B42/B256/B413, Rheinland-Pfalz",
     "Blitzer.Göppingen": "Goeppingen & Landkreis Goeppingen (Geislingen/Steige, Eislingen, Uhingen, Ebersbach, Donzdorf); A8 B10/B297/B466, Baden-Wuerttemberg",
 }
 
