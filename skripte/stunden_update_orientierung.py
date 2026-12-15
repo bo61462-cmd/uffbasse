@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""Stunden-Update Orientierung fuer das Uffbasse-Warnnetz.
+
+Regel (Klaus, 13.12.2026 20:25-20:45 CET, nach dem Fehler 20:30 Uhr):
+Das stuendliche Update um :55 geht in ALLE eigenen Gruppen/Kanaele,
+aber NIEMALS generisch und NIEMALS mit fremden Regionen.
+
+Orientierung, damit der Fehler nicht wieder passiert:
+1. Soll-Liste = Community-/Gesamtpaket-Liste aller eigenen Ziele.
+   Keine Gruppe / keinen Kanal verfehlen (Stand 13.12.2026:
+   103 Stunden-Ziele + Hauptgruppe + Community Chat).
+   Ausnahmen nur: Hauptquartier (reines Verzeichnis),
+   OePNV-/Bahn-Ticker (eigener 5-Minuten-Takt), Plauder-Info (nur Promo),
+   geheime Ukraine-Gruppe (nie Uffbasse-Update), fremde/Phase-out-Gruppen,
+   verknuepfte Kanaele (zaehlen ueber Auto-Forward, keine Doppelposts).
+   Neue eigene Chats ab Einrichtung automatisch aufnehmen.
+   Dresden, Karlsruhe, Freiburg, Magdeburg, Rostock, Muenster und
+   Chemnitz gehoeren ausdruecklich dazu (wurden am 13.12. vergessen).
+2. Vor jedem :55-Update ALLE faelligen Quellen/APIs frisch pruefen
+   (siehe QUELLEN_APIS unten), nicht nur Rock Antenne + blitzer.de:
+   Autobahn-API, ADAC, NINA/KATWARN, DWD, UWZ, Bright Sky/Feldberg,
+   LBM RLP, planet/FFH, Bahn/Transitous, Mobilithek offen, offene
+   Verkehrsdaten, RSS Polizei/Feuerwehr, InfraNode, Bonn, AT/CH-Transit,
+   RMV/Feuerwehr, Verkehrskameras (nur Schatten), openblitzer (Fest,
+   Schatten/Live-Regel), Hashtag-Suche, IG/FB/Telegram-Quellen,
+   Polizei-Presse/Ankuendigungen, Anhaenger-Register.
+   Je Quelle Beweis (Abrufzeit Europe/Berlin, Methode, Zahlen, neu/
+   Bestand/Dublette/Fehler). Watermark nur bei erfolgreichem Read;
+   Timeout/429 = Faelligkeit bleibt, naechster Lauf holt nach,
+   Luecke ehrlich nennen, nie Ruhe behaupten. blitzer.de und
+   FFH/planet werden oeffentlich nie als Quelle genannt.
+3. Meldungen streng regional je Ziel zuordnen:
+   Stadt / Kreis / Region / Bundesland / Autobahn / Europa.
+   Nur Meldungen aus dem eigenen Gebiet des jeweiligen Chats.
+   Kein Europa-/Bundesweit-Buendel in Stadt-/Regionalchats kopieren.
+4. Feste Korrekturen aus dem Fehler vom 13.12.2026 20:30 Uhr:
+   - Mainz ist Rheinland-Pfalz, NICHT Hessen.
+   - Elsass/Frankreich und Holland/Niederlande nur Blitzer.Europa
+     (und geografisch passende Ziele), nie in Stadt-/Regionalchats.
+   - Blitzer.Wien = nur Wien & Umland / Oesterreich, niemals
+     Elsass, Holland oder sonstige Europa-/Transit-Meldungen.
+5. "Keine neue Meldung letzte Stunde" nur nach frischem Check
+   ALLER fuer dieses Gebiet faelligen Quellen/APIs (mindestens
+   Rock Antenne + blitzer.de + Autobahn-API bei Autobahnbezug +
+   ADAC/NINA/DWD/UWZ/LBM/planet/RSS je Gebiet und Takt).
+   Sonst ehrlich die Luecke nennen statt Ruhe zu behaupten.
+6. Dedup Stunde+Chat. Als Uebersicht kennzeichnen.
+7. Fehler sofort loeschen, regional korrigieren und sich in den
+   betroffenen Gruppen ehrlich entschuldigen (Schuld liegt bei
+   Flöckchen, nicht bei den Usern).
+8. Orte nie raten; Kennzeichen verpixeln; keine Secrets, keine
+   State-/Seen-Dateien, keine geheimen Chat-IDs in diesem Skript.
+9. Zielgenauer Nachweis (Klaus, 14.12.2026): Nach jedem :55-Lauf
+   alle Ziele der aktuellen Zielliste mit Ziel, Region, frisch
+   geprueften Quellen samt Status/Zeit und Ergebnis abgleichen
+   (stunden_update_nachweis.py), Abschnitt je Lauf ins sichtbare
+   Pruefprotokoll, Summen = Gesamtzahl. Fehlende Ziele, Dubletten,
+   Regionsfehler und Quellenausfaelle als Luecken benennen; keine
+   Region als leer werten, wenn faellige Quellen nicht frisch
+   erfolgreich geprueft wurden. Vollstaendigkeit nur nach
+   vollstaendiger Pruefung melden; offene Luecken in Folgelaeufen
+   weiter nennen, bis geschlossen. Bilanz an Klaus Main+WhatsApp+
+   Telegram genau einmal je Kanal.
+
+Dieses Skript postet nichts. Es prueft nur Zuordnungen und gibt
+die Regeln aus; Routing-/Posting-Entscheidung trifft der Monitor.
+5. Marker (Klaus, 14.12.2026 22:06/22:07 CET): Blitzer 📷,
+   Polizeikontrolle 👮, Rotlichtkontrolle 👮🚨 (derselbe Polizeimann
+   + rote Warnsirene, nie 📷/🔴 allein), Warnung ⚠️, Sperrung 🚧,
+   akute Warnmeldung zusaetzlich 🚨 (🚨⚠️ Geisterfahrer,
+   🚨🚧 Vollsperrung/Unfall mit Sperrung/akute Gefahr).
+   Sammelmeldung mit Rotlicht/Kontrollen + Blitzern: erst
+   👮🚨/👮, Absatz (Leerzeile), darunter 📷.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+# Ziele, die KEIN Stunden-Update bekommen (siehe Regel 1).
+AUSNAHMEN = {
+    "hauptquartier": "reines Verzeichnis, keine Sichtungen",
+    "oepnv_ticker": "eigener 5-Minuten-Takt",
+    "bahn_ticker": "eigener 5-Minuten-Takt",
+    "plauder_info": "nur Promo",
+    "ukraine_geheim": "nie Uffbasse-Update",
+    "fremd_phaseout": "fremde/Phase-out-Gruppe",
+    "verknuepfter_kanal": "zaehlt ueber Auto-Forward, kein Doppelpost",
+}
+
+# Am 13.12.2026 vergessene eigene Ziele - ausdruecklich Soll.
+NICHT_VERFEHLEN = [
+    "Dresden", "Karlsruhe", "Freiburg", "Magdeburg",
+    "Rostock", "Münster", "Chemnitz",
+    # Neu 15.12.2026 (Klaus 12:58 CET Skript erweitern):
+    # Blitzer.Paderborn, Blitzer.Schwerin, Blitzer.Trier sind eigene
+    # Stunden-Update-Ziele; OePNV-Ticker bleiben Ausnahme (eigener Takt).
+    "Paderborn", "Schwerin", "Trier",
+    # Restliche Platzhalter 15.12.2026 13:58: Staedte + Landkreise
+    "Main-Taunus-Kreis", "Rheingau-Taunus-Kreis", "Rhein-Sieg-Kreis",
+    "Rhein-Erft-Kreis", "Kreis Mettmann", "Mülheim an der Ruhr",
+    "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
+    "Fulda", "Neuss", "Moers", "Bergisch Gladbach", "Hildesheim",
+    "Remscheid", "Erlangen", "Gütersloh",
+    "Bayreuth", "Rosenheim", "Witten", "Esslingen",  # RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
+]
+
+# OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
+# oepnv_regional.py REGIONS). Stand 15.12.2026 inkl. neuer Ticker.
+OEPNV_TICKER = [
+    "ÖPNV.Zentrale", "Bahn.Ticker", "ÖPNV.Rhein-Neckar",
+    "ÖPNV.Rhein-Main", "ÖPNV.Berlin", "ÖPNV.Ruhrgebiet",
+    "ÖPNV.Hamburg", "ÖPNV.München", "ÖPNV.Köln-Bonn",
+    "ÖPNV.Stuttgart", "ÖPNV.Hannover", "ÖPNV.Wien",
+    "ÖPNV.Düsseldorf", "ÖPNV.Nürnberg", "ÖPNV.Leipzig",
+    "ÖPNV.Dresden", "ÖPNV.Bremen", "ÖPNV.Aachen",
+    "ÖPNV.Bielefeld", "ÖPNV.Kassel", "ÖPNV.Karlsruhe",
+    "ÖPNV.Augsburg", "ÖPNV.Braunschweig", "ÖPNV.Chemnitz",
+    "ÖPNV.Kiel", "ÖPNV.Halle", "ÖPNV.Magdeburg",
+    "ÖPNV.Freiburg", "ÖPNV.Saarbrücken",
+]
+
+# Neue eigene Blitzer-Ziele 15.12.2026, Stunden-Update regional.
+NEUE_BLITZER_ZIELE_2026_12_15 = {
+    "Blitzer.Paderborn": "Paderborn & Umland, A33/A44, B1/B64/B68, NRW",
+    "Blitzer.Schwerin": "Schwerin & Umland, A14/A24, B104/B106/B321, MV",
+    "Blitzer.Trier": "Trier & Umland, Rheinland-Pfalz",
+    "Blitzer.Main-Taunus-Kreis": "Main-Taunus-Kreis: Hofheim, Eschborn, Bad Soden, Hattersheim, Flörsheim, Kelkheim, Kriftel, Liederbach, Schwalbach, Sulzbach, Eppstein, Hochheim; A66/A3/A671 B8/B40/B455",
+    "Blitzer.Rheingau-Taunus-Kreis": "Rheingau-Taunus-Kreis: Bad Schwalbach, Eltville, Geisenheim, Idstein, Lorch, Oestrich-Winkel, Rüdesheim, Taunusstein, Walluf; A3/A66 B42/B54/B260/B417",
+    "Blitzer.Rhein-Sieg-Kreis": "Rhein-Sieg-Kreis: Siegburg, Troisdorf, Sankt Augustin, Hennef, Bornheim, Königswinter, Bad Honnef, Lohmar, Niederkassel, Rheinbach, Meckenheim; A3/A59/A560/A565 B8/B42/B56/B266",
+    "Blitzer.Rhein-Erft-Kreis": "Rhein-Erft-Kreis: Bergheim, Brühl, Erftstadt, Frechen, Hürth, Kerpen, Pulheim, Wesseling, Bedburg, Elsdorf; A1/A4/A61/A553 B51/B55/B59/B264/B265",
+    "Blitzer.Kreis Mettmann": "Kreis Mettmann: Mettmann, Ratingen, Velbert, Hilden, Erkrath, Haan, Heiligenhaus, Langenfeld, Monheim, Wülfrath; A3/A44/A46/A52/A57/A59/A535 B7/B224/B227",
+    "Blitzer.Mülheim an der Ruhr": "Mülheim an der Ruhr & Umland; A40/A52/A516 B1/B223/B231",
+    "Blitzer.Fürth": "Fürth & Umland; A73/A3 B8/B14",
+    "Blitzer.Pforzheim": "Pforzheim & Umland; A8 B10/B294/B463",
+    "Blitzer.Bremerhaven": "Bremerhaven & Umland; A27 B6/B71/B212",
+    "Blitzer.Cottbus": "Cottbus & Umland; A15/A13 B97/B168/B169",
+    "Blitzer.Kaiserslautern": "Kaiserslautern & Umland; A6/A63 B37/B39/B48/B270",
+    "Blitzer.Fulda": "Fulda & Landkreis Fulda; A7/A66, Hessen",
+    "Blitzer.Neuss": "Neuss & Rhein-Kreis Neuss; A46/A52/A57/A540, NRW",
+    "Blitzer.Moers": "Moers & Kreis Wesel; A40/A42/A57/A59, NRW",
+    "Blitzer.Bergisch Gladbach": "Bergisch Gladbach & Rheinisch-Bergischer Kreis; A1/A3/A4, NRW",
+    "Blitzer.Hildesheim": "Hildesheim & Landkreis Hildesheim; A7, Niedersachsen",
+    "Blitzer.Remscheid": "Remscheid & Umgebung; A1, NRW (Wuppertal/Solingen eigene Kanaele)",
+    "Blitzer.Erlangen": "Erlangen & Landkreis Erlangen-Hoechstadt; A3/A73, Bayern",
+    "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
+    "Blitzer.Bayreuth": "Bayreuth & Landkreis Bayreuth (Pegnitz, Hollfeld, Weidenberg, Creussen, Gefrees, Bad Berneck); A9/A70 B2/B22/B85/B303, Bayern",
+    "Blitzer.Rosenheim": "Rosenheim & Landkreis Rosenheim (Bad Aibling, Kolbermoor, Wasserburg am Inn, Prien am Chiemsee, Raubling, Stephanskirchen); A8/A93 B15/B304/B307, Bayern",
+    "Blitzer.Witten": "Witten & Ennepe-Ruhr-Kreis (Hattingen, Sprockhoevel, Wetter, Herdecke, Schwelm, Gevelsberg, Ennepetal, Breckerfeld); A43/A44/A45 B226/B234, NRW",
+    "Blitzer.Esslingen": "Esslingen am Neckar & Landkreis Esslingen (Ostfildern, Filderstadt, Leinfelden-Echterdingen, Nuertingen, Kirchheim unter Teck, Plochingen, Wernau, Wendlingen); A8 B10/B27/B313/B465, Baden-Wuerttemberg",
+}
+
+# Feste Gebiets-Korrekturen: Ort -> erlaubte Bundesland-/Europa-Ziele.
+# Verboten ist die jeweils andere Zuordnung (Fehler 13.12.2026 20:30).
+FESTE_ZUORDNUNG = {
+    "mainz": {"erlaubt": ["rheinland-pfalz", "mainz", "rhein-main"],
+              "verboten": ["hessen"]},
+    "elsass": {"erlaubt": ["europa"], "verboten": ["wien", "stadt", "region"]},
+    "holland": {"erlaubt": ["europa"], "verboten": ["wien", "stadt", "region"]},
+    "niederlande": {"erlaubt": ["europa"], "verboten": ["wien", "stadt", "region"]},
+    "wien": {"erlaubt": ["wien", "oesterreich", "europa"],
+             "verboten": ["elsass", "holland", "niederlande"]},
+}
+
+# Alle Quellen/APIs, die vor jedem :55-Stunden-Update faellig geprueft
+# werden (Klaus, 13.12.2026 20:48 CET: "Inkl den anderen API?").
+# takt = Prueftakt laut Monitor-Anweisungen; beweis = Pflichtangaben
+# im Laufbericht; oeffentlich = Quellenname im Post ja/nein.
+QUELLEN_APIS = [
+    {"name": "Rock Antenne", "typ": "web", "takt": "10/30/60 Min. nach Tageszeit",
+     "gebiet": "bundesweit, alle Regionen", "oeffentlich": "ja",
+     "beweis": "Crawl-Zeit, neueste Meldung, neu/Bestand je Region"},
+    {"name": "ANTENNE BAYERN", "typ": "web antenne.de Service Verkehr/Blitzer",
+     "takt": "stuendlich Fallback wie Rock Antenne",
+     "gebiet": "bundesweit Autobahn, Bayern Blitzer-Beschreibung ohne Liste",
+     "oeffentlich": "ja",
+     "beweis": "Abrufzeit, nur neue Meldungen vs Autobahn-API/Rock, Dedup 60/120"},
+    {"name": "radio ffn", "typ": "web ffn.de aktuelle-verkehrsmeldungen",
+     "takt": "stuendlich wie Rock Antenne",
+     "gebiet": "Niedersachsen Blitzer + Autobahnen, Stand-Zeit",
+     "oeffentlich": "ja",
+     "beweis": "Stand-Zeit, Blitzer neu/Bestand, Dedup 60/120"},
+    {"name": "Radio Brocken", "typ": "web radiobrocken.de/verkehr",
+     "takt": "stuendlich Fallback wie Rock Antenne",
+     "gebiet": "Sachsen-Anhalt Autobahn/Ausserorts, keine Blitzerliste",
+     "oeffentlich": "ja",
+     "beweis": "Abrufzeit, nur Neu-Diff vs Vorabruf/Autobahn-API, Dedup 60/120"},
+    {"name": "blitzer.de", "typ": "helper blitzer_de.py, Buckets A-D",
+     "takt": "10/30/60 Min., schonend, 429=Stopp",
+     "gebiet": "alle Gruppen-Zentren, alle Kontrolltypen",
+     "oeffentlich": "NEIN, nie nennen",
+     "beweis": "Abrufzeit, Zentren/Buckets, gesamt/frisch/neu IDs"},
+    {"name": "Autobahn-API", "typ": "helper autobahn_api.py + autobahn_lifetime.py",
+     "takt": "jeder Monitor-Lauf, 60-km-Kern + bundesweit stündlich",
+     "gebiet": "alle Autobahnen: Sperrung/Unfall/Gefahr/Geisterfahrer/Stau>=+10",
+     "oeffentlich": "ja", "beweis": "gepruefte Meldungen, neue IDs, Geisterfahrer x/y"},
+    {"name": "ADAC Verkehr", "typ": "web adac.de/verkehr",
+     "takt": "stuendlich Kern/Berlin/Autobahn, Regionen mind. 3-stuendlich",
+     "gebiet": "bundesweit", "oeffentlich": "ja",
+     "beweis": "Abrufzeit, neue Sperrungen/Unfaelle/Staus"},
+    {"name": "NINA/KATWARN/BIWAPP", "typ": "helper nina_api.py",
+     "takt": "stuendlich", "gebiet": "Rhein-Main-Kreise + Berlin + Warnlagen",
+     "oeffentlich": "ja", "beweis": "Regionen lesbar/Timeout, Warnungen neu"},
+    {"name": "DWD Warnungen", "typ": "helper dwd_warnungen.py",
+     "takt": "stuendlich, Stufe>=2 verkehrsrelevant",
+     "gebiet": "Rhein-Main + Berlin + betroffene Regionen",
+     "oeffentlich": "ja", "beweis": "Warnstufe/Gebiet/Gueltigkeit"},
+    {"name": "UWZ Unwetterzentrale", "typ": "helper uwz_warnungen.py",
+     "takt": "stuendlich, orange/rot", "gebiet": "wie DWD",
+     "oeffentlich": "ja", "beweis": "Stufe/Gebiet/Gueltigkeit"},
+    {"name": "Bright Sky Wetter + Feldberg-Schnee",
+     "typ": "helper wetter_brightsky.py + feldberg_schnee.py",
+     "takt": "stuendlich", "gebiet": "Rhein-Main/Taunus, Feldberg",
+     "oeffentlich": "ja", "beweis": "Messzeit, Niederschlag/Temperatur/Sicht"},
+    {"name": "LBM Rheinland-Pfalz", "typ": "helper lbm_rlp_baustellen.py",
+     "takt": "stuendlich", "gebiet": "RLP Baustellen/Sperrungen",
+     "oeffentlich": "ja", "beweis": "Eintraege gesamt/neu"},
+    {"name": "planet radio / FFH-Austausch", "typ": "web planetradio.de Blitzer+Traffic",
+     "takt": "stuendlich", "gebiet": "Hessen/FFH-Gebiet",
+     "oeffentlich": "NEIN, kein Quellenvermerk (Klaus-Regel)",
+     "beweis": "Abrufzeit, Meldungen; Melden erst Laptop-Formular"},
+    {"name": "Bahn-Verspaetungen Transitous/MOTIS",
+     "typ": "helper bahn_verspaetungen.py", "takt": "alle 5 Min.",
+     "gebiet": "30 Knotenbahnhoefe, Fernverkehr >30 Min., Vollliste",
+     "oeffentlich": "ja, nur Bahn.Ticker/OePNV, nicht Blitzer-Gruppen",
+     "beweis": "Knoten x/30, Zuege >30 vollstaendig, keine Kuerzung"},
+    {"name": "Mobilithek offen / DATEX-II", "typ": "helper mobilithek_offen.py",
+     "takt": "stuendlich + taeglich statisch",
+     "gebiet": "Berlin VIZ, Koeln/Rheinland, Hannover, InfraNode-Proxy",
+     "oeffentlich": "ja, Lizenz nennen", "beweis": "Feeds, neue IDs, All-clear"},
+    {"name": "Offene Verkehrsdaten", "typ": "helper offene_verkehrsdaten.py",
+     "takt": "stuendlich, Hamburg nachts 15 Min.",
+     "gebiet": "Hamburg, MobiData BW, Bremen, Muenchen, LBV.SH, Stuttgart",
+     "oeffentlich": "ja, Lizenz/CC-BY nennen",
+     "beweis": "Quellen lesbar, neue Sperrungen/Unfaelle"},
+    {"name": "RSS Polizei/Feuerwehr/Stadt", "typ": "helper rss_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Frankfurt/Mainz/Hessen/Hamburg/Berlin u. a.",
+     "oeffentlich": "ja, mit Link", "beweis": "Feeds, Treffer <=3 Std."},
+    {"name": "Polizei Brandenburg RSS", "typ": "rss polizei.brandenburg.de",
+     "takt": "stuendlich", "gebiet": "Berlin/A10-Umfeld + Brandenburg",
+     "oeffentlich": "ja, mit Link", "beweis": "Meldungen, relevante Treffer"},
+    {"name": "InfraNode", "typ": "helper infranode_api.py",
+     "takt": "stuendlich, Koeln Fluss nachts 15 Min. Schatten",
+     "gebiet": "abgedeckte Staedte, Sperrungen; Fluss nur Schatten",
+     "oeffentlich": "ja bei Sperrung, Fluss nie als Kontrolle",
+     "beweis": "Staedte/no_data, neue Ereignisse"},
+    {"name": "Bonn Verkehrslage", "typ": "helper bonn_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Bonn", "oeffentlich": "ja",
+     "beweis": "Abrufzeit, neue Ereignisse"},
+    {"name": "AT/CH Transit", "typ": "helper at_ch_transit.py + schweiz_verkehr.py",
+     "takt": "stuendlich", "gebiet": "Oesterreich/Schweiz Transit, Gotthard, Wien-Umfeld",
+     "oeffentlich": "ja, Attribution", "beweis": "Feeds lesbar, neue Sperrungen"},
+    {"name": "Europa-Quellen DK/PL/CZ/FR/BE/NL/LU/IT/SI/HR/SE/NO",
+     "typ": "API/Feed/Browser laut Monitor", "takt": "stuendlich/Check-Takt",
+     "gebiet": "nur Blitzer.Europa + geografisch passend",
+     "oeffentlich": "ja", "beweis": "Land/Quelle, neue Meldungen"},
+    {"name": "RMV/Feuerwehr", "typ": "helper rmv_feuerwehr.py",
+     "takt": "stuendlich", "gebiet": "nur Unfall/Strassenbeeintraechtigung",
+     "oeffentlich": "ja", "beweis": "Treffer, keine reine OePNV-Stoerung"},
+    {"name": "Verkehrskameras", "typ": "helper verkehrskameras.py",
+     "takt": "nachts 15 Min., tags stuendlich, schonend",
+     "gebiet": "Luxemburg CITA, DWD-Berge, Autobahn-Webcams",
+     "oeffentlich": "NEIN, nur Schatten-Verdacht, nie allein posten",
+     "beweis": "Kameras geprueft, Kandidaten nur intern"},
+    {"name": "openblitzer Festblitzer", "typ": "helper openblitzer.py",
+     "takt": "taeglich ca. 06:53, Schatten bis 3 saubere Laeufe",
+     "gebiet": "Festblitzer DE, OSM/ODbL-Attribution",
+     "oeffentlich": "nur Live-Regel, nie Auto-Repeat",
+     "beweis": "Abgleich Bestand, Kandidaten/unterdrueckt"},
+    {"name": "Hashtag-Suche #blitzer/#kontrolle u. a.",
+     "typ": "IG/Threads/X/Bluesky-Suche", "takt": "stuendlich",
+     "gebiet": "bundesweit, Ort nie raten", "oeffentlich": "Quelle nennen",
+     "beweis": "Treffer, Sichtungen neu/Dublette"},
+    {"name": "IG/FB/Telegram-Quellen + Stories",
+     "typ": "Connectoren + oeffentliche Vorschau",
+     "takt": "IG-DM 15 Min., FB stuendlich, Telegram 5 Min.",
+     "gebiet": "alle eigenen + Quellen-Gruppen/-Accounts",
+     "oeffentlich": "Quelle nennen, Kennzeichen verpixeln",
+     "beweis": "neue Sichtungen, Alter <=3 Std. (Anhaenger-Story <=24)"},
+    {"name": "Polizei-/Stadt-Presse Ankuendigungen",
+     "typ": "Web/RSS, Mo+Fr 09:00 + Tagesmeldung 07:30",
+     "takt": "alle Regionen, Kern jeder Lauf",
+     "gebiet": "Mess-/Kontroll-Ankuendigungen je Gebiet",
+     "oeffentlich": "ja, mit Link + Planungs-Hinweis",
+     "beweis": "Regionen geprueft, neue Ankuendigungen"},
+    {"name": "Blitzeranhaenger-Register",
+     "typ": "blitzeranhaenger-standorte.json",
+     "takt": "jeder Lauf ergaenzen, Sammelpost taeglich 07:00",
+     "gebiet": "alle gemeldeten Anhaenger je Region",
+     "oeffentlich": "ja", "beweis": "neue Standorte, Dedup Datum+Ort"},
+    {"name": "Nachtbaustellen/Dauerbaustellen",
+     "typ": "Presse/ADAC/Autobahn-API/Hessen Mobil/LBM",
+     "takt": "abendlich 1 Std. vor Beginn, Hessen Mo ca. 07:24",
+     "gebiet": "je Baustelle regional", "oeffentlich": "ja, mit Zeit/Richtung",
+     "beweis": "Quelle + Nacht/Zeit geprueft"},
+]
+
+# Kernquellen, ohne die "keine Meldung" fuer ein Gebiet nie erlaubt ist.
+KERNQUELLEN = ["Rock Antenne", "blitzer.de"]
+
+
+def quellen_checkliste() -> dict:
+    """Alle Quellen/APIs mit Takt und Beweis-Pflicht ausgeben."""
+    return {"anzahl": len(QUELLEN_APIS),
+            "kernquellen": KERNQUELLEN,
+            "quellen": QUELLEN_APIS,
+            "regel": "Vor jedem :55-Update alle faelligen Quellen frisch "
+                     "pruefen, Beweis je Quelle, Watermark nur bei "
+                     "Erfolg, Luecke ehrlich nennen."}
+
+
+def keine_meldung_erlaubt_voll(geprueft_frisch: list[str],
+                               faellig: list[str]) -> dict:
+    """'Keine Meldung' nur, wenn alle faelligen Quellen frisch geprueft."""
+    fehlend = sorted(set(faellig) - set(geprueft_frisch))
+    kern_fehlt = sorted(set(KERNQUELLEN) - set(geprueft_frisch))
+    ok = not fehlend and not kern_fehlt
+    return {"keine_meldung_erlaubt": ok, "fehlend": fehlend,
+            "kern_fehlt": kern_fehlt,
+            "hinweis": "alle faelligen Quellen frisch" if ok else
+                       "Luecke ehrlich nennen, keine Ruhe behaupten"}
+
+
+def pruefe_zuordnung(ort: str, ziel_gebiet: str) -> dict:
+    """Prueft eine Ort->Ziel-Zuordnung gegen die festen Korrekturen."""
+    o, z = ort.strip().lower(), ziel_gebiet.strip().lower()
+    regel = FESTE_ZUORDNUNG.get(o)
+    if regel is None:
+        return {"ort": ort, "ziel": ziel_gebiet, "ok": None,
+                "hinweis": "keine feste Regel - geografisch pruefen, nie raten"}
+    if z in regel["verboten"]:
+        return {"ort": ort, "ziel": ziel_gebiet, "ok": False,
+                "hinweis": f"VERBOTEN: {ort} gehoert nicht nach {ziel_gebiet} "
+                           f"(erlaubt: {', '.join(regel['erlaubt'])})"}
+    if z in regel["erlaubt"]:
+        return {"ort": ort, "ziel": ziel_gebiet, "ok": True, "hinweis": "ok"}
+    return {"ort": ort, "ziel": ziel_gebiet, "ok": None,
+            "hinweis": "nicht in erlaubter Liste - geografisch pruefen"}
+
+
+def keine_meldung_erlaubt(rock_frisch: bool, blitzer_frisch: bool) -> dict:
+    """'Keine Meldung' nur nach frischem Check beider Quellen."""
+    ok = bool(rock_frisch and blitzer_frisch)
+    return {"keine_meldung_erlaubt": ok,
+            "hinweis": "beide Quellen frisch geprueft" if ok else
+                       "Luecke ehrlich nennen, keine Ruhe behaupten"}
+
+
+def soll_abgleich(soll: list[str], ist: list[str]) -> dict:
+    """Community-/Gesamtpaket-Soll gegen tatsaechlich bediente Ziele."""
+    fehlend = sorted(set(soll) - set(ist))
+    extra = sorted(set(ist) - set(soll))
+    return {"soll": len(soll), "ist": len(ist),
+            "fehlend": fehlend, "extra": extra, "ok": not fehlend}
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--regeln", action="store_true", help="Regeln ausgeben")
+    p.add_argument("--pruefe", nargs=2, metavar=("ORT", "ZIEL"),
+                   help="Zuordnung pruefen, z. B. --pruefe Mainz Hessen")
+    p.add_argument("--keine-meldung", nargs=2, metavar=("ROCK", "BLITZER"),
+                   help="frisch=1/0 fuer Rock Antenne und blitzer.de")
+    p.add_argument("--quellen", action="store_true",
+                   help="alle Quellen/APIs mit Takt+Beweis ausgeben")
+    args = p.parse_args()
+    if args.quellen:
+        print(json.dumps(quellen_checkliste(), ensure_ascii=False, indent=2))
+        return 0
+    if args.pruefe:
+        print(json.dumps(pruefe_zuordnung(*args.pruefe), ensure_ascii=False))
+        return 0
+    if args.keine_meldung:
+        rock, blitzer = (v == "1" for v in args.keine_meldung)
+        print(json.dumps(keine_meldung_erlaubt(rock, blitzer),
+                         ensure_ascii=False))
+        return 0
+    # Standard: Regeln + Selbsttest der festen Korrekturen.
+    tests = [pruefe_zuordnung("Mainz", "Hessen"),
+             pruefe_zuordnung("Mainz", "Rheinland-Pfalz"),
+             pruefe_zuordnung("Elsass", "Wien"),
+             pruefe_zuordnung("Holland", "Europa"),
+             pruefe_zuordnung("Wien", "Wien")]
+    assert tests[0]["ok"] is False and tests[2]["ok"] is False
+    assert tests[1]["ok"] is True and tests[3]["ok"] is True
+    print(__doc__)
+    print("Selbsttest feste Korrekturen:", json.dumps(tests, ensure_ascii=False))
+    print("Nicht verfehlen:", ", ".join(NICHT_VERFEHLEN))
+    print("Quellen/APIs:", len(QUELLEN_APIS),
+          "-", ", ".join(q["name"] for q in QUELLEN_APIS))
+    assert keine_meldung_erlaubt_voll(
+        KERNQUELLEN + ["Autobahn-API"], KERNQUELLEN + ["Autobahn-API"]
+    )["keine_meldung_erlaubt"] is True
+    assert keine_meldung_erlaubt_voll(
+        KERNQUELLEN, KERNQUELLEN + ["NINA/KATWARN/BIWAPP"]
+    )["keine_meldung_erlaubt"] is False
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
