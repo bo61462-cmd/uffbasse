@@ -151,7 +151,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Düsseldorf-Neuss": "Duesseldorf, Neuss & Rhein-Kreis Neuss (Meerbusch, Kaarst, Dormagen, Grevenbroich); A44/A46/A52/A57/A59/A540, NRW",
     "Blitzer.Duisburg-Moers": "Duisburg, Moers & Kreis Wesel (Kamp-Lintfort, Rheinberg, Dinslaken, Wesel); A3/A40/A42/A57/A59, NRW",
     "Blitzer.Köln-Rhein-Erft-Bergisch Gladbach": "Koeln, Rhein-Erft-Kreis & Bergisch Gladbach/Rheinisch-Bergischer Kreis (Overath, Roesrath, Burscheid, Leichlingen); A1/A3/A4/A57/A59/A61, NRW",
-    "Blitzer.Hannover-Hildesheim": "Hannover + Region Hannover inkl. Langenhagen, Hildesheim, Celle, Schaumburg, Hameln-Pyrmont & Nienburg/Weser; A2/A7/A37/A352 B1/B3/B6/B65/B83/B214/B217/B442, Niedersachsen. Peine/Gifhorn bei Braunschweig-Wolfsburg-Salzgitter, Grenzorte uebergreifend; Verden bei Bremen-Umland",
+    "Blitzer.Hannover-Hildesheim": "Hannover + Region Hannover inkl. Langenhagen, Hildesheim, Celle, Schaumburg, Hameln-Pyrmont & Nienburg/Weser; A2/A7/A37/A352 B1/B3/B6/B65/B83/B214/B217/B442, Niedersachsen. Peine/Landkreis Peine BEIDE Ziele Hannover + Braunschweig-Wolfsburg-Salzgitter, Landkreis Gifhorn komplett Braunschweig; Verden bei Bremen-Umland",
     "Blitzer.Bergisches Städtedreieck": "Wuppertal, Remscheid & Solingen; A1/A43/A46, NRW (Bergisch Gladbach laeuft ueber Koeln-Rhein-Erft-Bergisch Gladbach)",
     "Blitzer.Nürnberg-Fürth-Erlangen": "Nuernberg, Fuerth & Erlangen inkl. Landkreise Fuerth/Erlangen-Hoechstadt; A3/A6/A9/A73, Bayern",
     "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
@@ -168,7 +168,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Herne-Recklinghausen": "Herne, Recklinghausen & Kreis Recklinghausen (Castrop-Rauxel, Marl, Dorsten, Gladbeck, Herten, Datteln, Waltrop); A2/A42/A43/A52, NRW",
     "Blitzer.Bochum-Gelsenkirchen": "Bochum & Gelsenkirchen inkl. Wattenscheid; A2/A40/A42/A43/A52, NRW",
     "Blitzer.Oberhausen-Bottrop-Mülheim": "Oberhausen, Bottrop & Muelheim an der Ruhr; A2/A3/A40/A42/A516, NRW",
-    "Blitzer.Braunschweig-Wolfsburg-Salzgitter": "Braunschweig, Wolfsburg & Salzgitter inkl. Gifhorn, Helmstedt, Peine, Wolfenbuettel; A2/A39/A391/A395, Niedersachsen",
+    "Blitzer.Braunschweig-Wolfsburg-Salzgitter": "Braunschweig, Wolfsburg, Salzgitter, Landkreis Gifhorn komplett & Peine (Peine-Meldungen BEIDE Ziele hier + Hannover-Hildesheim); A2/A39/A391/A395, Niedersachsen",
     "Blitzer.Würzburg-Schweinfurt": "Wuerzburg & Schweinfurt inkl. Landkreise (Kitzingen, Karlstadt, Bad Kissingen, Gerolzhofen, Werneck); A3/A7/A70/A71/A81, Bayern",
     "Blitzer.Kempten-Allgäu": "Kempten, Allgaeu/Oberallgaeu & Kleinwalsertal AT (Immenstadt, Sonthofen, Oberstdorf, Mittelberg/Riezlern/Hirschegg/Baad AT); A7 B12/B19/B309 L201, Bayern/Oesterreich",
     "Blitzer.Landshut": "Landshut & Landkreis Landshut (Ergolding, Altdorf, Essenbach, Vilsbiburg); A92 B11/B15/B299, Bayern",
@@ -216,6 +216,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Bremen-Umland": "Bremen & angrenzende Landkreise Osterholz, Verden, Diepholz, Oldenburg, Wesermarsch; A1/A27/A28/A281 B6/B51/B75/B212, Bremen/Niedersachsen. Bremerhaven eigenes Ziel",
     "Blitzer.Bremerhaven-Cuxhaven-Bremervörde": "Bremerhaven, Landkreis Cuxhaven & Bremervoerde/Rotenburg-Nord (Cuxhaven, Otterndorf, Dorum, Langen, Geestland, Hemmoor); A27 B6/B71/B73/B74/B437, Bremen/Niedersachsen. Stade bei Hamburg-Umland",
     "Blitzer.Wilhelmshaven-Ostfriesland": "Wilhelmshaven, Friesland, Wittmund, Aurich/Ostfriesland, Emden & Leer links der Weser (Jever, Schortens, Varel, Aurich, Norden, Emden, Leer); A28/A29/A31 B72/B210/B436, Niedersachsen. Wesermarsch bei Bremen-Umland (Grenzorte uebergreifend), Emsland bei Osnabrueck-Emsland",
+    "Blitzer.Magdeburg-Altmark": "Magdeburg, Altmark (Salzwedel, Stendal, Gardelegen, Tangermuende, Havelberg), Boerde & Jerichower Land (Haldensleben, Wolmirstedt, Burg, Genthin); A2/A14 B1/B71/B81/B184/B188/B189/B246, Sachsen-Anhalt",
     "Blitzer.Göppingen": "Goeppingen & Landkreis Goeppingen (Geislingen/Steige, Eislingen, Uhingen, Ebersbach, Donzdorf); A8 B10/B297/B466, Baden-Wuerttemberg",
 }
 
