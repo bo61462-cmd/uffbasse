@@ -104,7 +104,7 @@ NICHT_VERFEHLEN = [
     "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
     "Fulda", "Neuss", "Moers", "Bergisch Gladbach", "Hildesheim",
     "Remscheid", "Erlangen", "Gütersloh",
-    "Witten", "Bayreuth", "Rosenheim",
+    "Bayreuth", "Rosenheim",  # Witten fehlt wieder (naechster Platzhalter); RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
 ]
 
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
@@ -146,7 +146,6 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Remscheid": "Remscheid & Umgebung; A1, NRW (Wuppertal/Solingen eigene Kanaele)",
     "Blitzer.Erlangen": "Erlangen & Landkreis Erlangen-Hoechstadt; A3/A73, Bayern",
     "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
-    "Blitzer.Witten": "Witten & Ennepe-Ruhr-Kreis (Hattingen, Sprockhoevel, Wetter, Herdecke, Schwelm, Gevelsberg, Ennepetal, Breckerfeld); A43/A44/A45 B226/B234, NRW; Stunden-Update nur dieses Gebiet, KEIN Wiesbaden/Mainz/Rhein-Main",
     "Blitzer.Bayreuth": "Bayreuth & Landkreis Bayreuth (Pegnitz, Hollfeld, Weidenberg, Creussen, Gefrees, Bad Berneck); A9/A70 B2/B22/B85/B303, Bayern",
     "Blitzer.Rosenheim": "Rosenheim & Landkreis Rosenheim (Bad Aibling, Kolbermoor, Wasserburg am Inn, Prien am Chiemsee, Raubling, Stephanskirchen); A8/A93 B15/B304/B307, Bayern",
 }
