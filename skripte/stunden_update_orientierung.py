@@ -104,7 +104,11 @@ NICHT_VERFEHLEN = [
     "Fürth", "Pforzheim", "Bremerhaven", "Cottbus", "Kaiserslautern",
     "Fulda", "Neuss", "Moers", "Bergisch Gladbach", "Hildesheim",
     "Remscheid", "Erlangen", "Gütersloh",
-    "Bayreuth", "Rosenheim", "Witten", "Esslingen",  # RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
+    "Bayreuth", "Rosenheim", "Witten-Hagen", "Esslingen",  # RheinMain.Aktuell KEIN Stunden-Update (nur Grosslagen)
+    # Zusammenlegungen 16.12.2026 00:16/00:17 CET: Kassel->Nordhessen, Hagen->Witten-Hagen,
+    # Rhein-Sieg->Bonn-Rhein-Sieg, Rhein-Erft->Koeln-Rhein-Erft; frei gewordene Ziele neu:
+    "Ludwigsburg", "Villingen-Schwenningen", "Minden", "Neumünster",
+    "Nordhessen", "Bonn-Rhein-Sieg", "Köln-Rhein-Erft",
 ]
 
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
@@ -148,7 +152,14 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Gütersloh": "Gütersloh & Kreis Gütersloh; A2, NRW",
     "Blitzer.Bayreuth": "Bayreuth & Landkreis Bayreuth (Pegnitz, Hollfeld, Weidenberg, Creussen, Gefrees, Bad Berneck); A9/A70 B2/B22/B85/B303, Bayern",
     "Blitzer.Rosenheim": "Rosenheim & Landkreis Rosenheim (Bad Aibling, Kolbermoor, Wasserburg am Inn, Prien am Chiemsee, Raubling, Stephanskirchen); A8/A93 B15/B304/B307, Bayern",
-    "Blitzer.Witten": "Witten & Ennepe-Ruhr-Kreis (Hattingen, Sprockhoevel, Wetter, Herdecke, Schwelm, Gevelsberg, Ennepetal, Breckerfeld); A43/A44/A45 B226/B234, NRW",
+    "Blitzer.Witten-Hagen": "Witten, Hagen & Ennepe-Ruhr-Kreis (Hattingen, Sprockhoevel, Wetter, Herdecke, Schwelm, Gevelsberg, Ennepetal, Breckerfeld, Iserlohn, Schwerte); A1/A43/A44/A45/A46/A445 B226/B234, NRW",
+    "Blitzer.Nordhessen": "Nordhessen inkl. Kassel Stadt+Landkreis, Waldeck-Frankenberg, Schwalm-Eder, Werra-Meissner, Hersfeld-Rotenburg; A7/A44/A49/A569, Hessen (Kassel kein eigenes Ziel mehr, 16.12.2026)",
+    "Blitzer.Bonn-Rhein-Sieg": "Bonn & Rhein-Sieg-Kreis (Siegburg, Troisdorf, Sankt Augustin, Hennef, Bornheim, Koenigswinter, Bad Honnef, Lohmar, Niederkassel, Rheinbach, Meckenheim); A3/A59/A61/A555/A560/A565, NRW",
+    "Blitzer.Köln-Rhein-Erft": "Koeln & Rhein-Erft-Kreis (Bergheim, Bruehl, Erftstadt, Frechen, Huerth, Kerpen, Pulheim, Wesseling, Bedburg, Elsdorf); A1/A3/A4/A57/A59/A61/A553/A555, NRW",
+    "Blitzer.Ludwigsburg": "Ludwigsburg & Landkreis Ludwigsburg (Bietigheim-Bissingen, Kornwestheim, Ditzingen, Gerlingen, Vaihingen an der Enz, Marbach, Besigheim); A81 B10/B27, Baden-Wuerttemberg",
+    "Blitzer.Villingen-Schwenningen": "Villingen-Schwenningen & Schwarzwald-Baar-Kreis (Donaueschingen, Bad Duerrheim, St. Georgen, Koenigsfeld, Blumberg, Huefingen); A81 B27/B33/B523, Baden-Wuerttemberg",
+    "Blitzer.Minden": "Minden & Kreis Minden-Luebbecke (Porta Westfalica, Bad Oeynhausen, Luebbecke, Espelkamp, Petershagen, Rahden); A2/A30 B61/B65/B239, NRW",
+    "Blitzer.Neumünster": "Neumuenster & Umgebung (Bordesholm, Nortorf, Bad Bramstedt, Boostedt, Wasbek, Rickling); A7/A215 B205/B430, Schleswig-Holstein",
     "Blitzer.Esslingen": "Esslingen am Neckar & Landkreis Esslingen (Ostfildern, Filderstadt, Leinfelden-Echterdingen, Nuertingen, Kirchheim unter Teck, Plochingen, Wernau, Wendlingen); A8 B10/B27/B313/B465, Baden-Wuerttemberg",
 }
 
@@ -185,6 +196,22 @@ QUELLEN_APIS = [
     {"name": "Radio Brocken", "typ": "web radiobrocken.de/verkehr",
      "takt": "stuendlich Fallback wie Rock Antenne",
      "gebiet": "Sachsen-Anhalt Autobahn/Ausserorts, keine Blitzerliste",
+     "oeffentlich": "ja",
+     "beweis": "Abrufzeit, nur Neu-Diff vs Vorabruf/Autobahn-API, Dedup 60/120"},
+    {"name": "CLASSIC ROCK RADIO Saarland",
+     "typ": "web classicrock-radio.de/stausblitzer",
+     "takt": "stuendlich wie Rock Antenne",
+     "gebiet": "Saarland Verkehr + Blitzer mit Zeitstempel, Grenzorte RLP",
+     "oeffentlich": "ja",
+     "beweis": "neueste Meldung, nur <=3 Std., Dedup 60/120 vs SAARTEXT/Rock"},
+    {"name": "SR SAARTEXT 599", "typ": "web saartext.de/599/01 (+/02,/03)",
+     "takt": "stuendlich wie Rock Antenne",
+     "gebiet": "Saarland Verkehr + Blitzer, Stand-Zeit auf der Seite",
+     "oeffentlich": "ja",
+     "beweis": "Stand-Zeit <=3 Std., nur Neu-Diff, Dedup 60/120"},
+    {"name": "89.0 RTL", "typ": "web 89.0rtl.de/verkehr",
+     "takt": "stuendlich Fallback wie Radio Brocken",
+     "gebiet": "Sachsen-Anhalt/Sachsen Autobahn/Ausserorts, keine Blitzerliste",
      "oeffentlich": "ja",
      "beweis": "Abrufzeit, nur Neu-Diff vs Vorabruf/Autobahn-API, Dedup 60/120"},
     {"name": "blitzer.de", "typ": "helper blitzer_de.py, Buckets A-D",
