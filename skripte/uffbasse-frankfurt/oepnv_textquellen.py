@@ -92,6 +92,9 @@ def rec(region, agency, source, key_id, text, when):
             "delay_min": 0, "cancelled": bool(
                 re.search(r"ausfall|fällt aus|eingestellt|entfällt", text, re.I)),
             "agency": agency, "reason": text, "source": source,
+            # Textquellen: Planabfahrt/Linienweg nur, wenn im Text selbst
+            # genannt (steht dann woertlich in der Zeile), nie erfinden.
+            "from": None, "to": None, "station": None, "planned": None,
             "published_at": when.isoformat(),
             "kategorie_rang": 60, "kategorie": "Störungsmeldung",
             "kategorie_emoji": "⚠️",

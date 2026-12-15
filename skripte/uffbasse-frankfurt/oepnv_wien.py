@@ -78,7 +78,11 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
             zeile += f" {station} → {to}"
         elif station:
             zeile += f" {station}"
-        if planned:
+        if planned and station:
+            # Planabfahrt mit Halt benennen (Klaus 22:59 CET); die API
+            # liefert keine Ausfaelle/Startbahnhof-Zeiten, nichts erfinden.
+            zeile += f", plan {planned} ab {station}"
+        elif planned:
             zeile += f", plan {planned}"
         zeile += f": {title}"
     zeile += " (Wiener Linien)"
@@ -87,7 +91,7 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
     return {"key": key, "region": REGION, "line": line, "mode": mode,
             "date": datetime.now(BERLIN).date().isoformat(),
             "delay_min": delay, "cancelled": False,
-            "station": station, "to": to, "planned": planned,
+            "station": station, "from": None, "to": to, "planned": planned,
             "agency": "Wiener Linien", "reason": reason,
             "source": "Wiener Linien Echtzeit-API (Open Data, CC BY 4.0)",
             "kategorie_rang": rang, "kategorie": label,

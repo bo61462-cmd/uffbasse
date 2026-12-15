@@ -141,14 +141,21 @@ def zeile(rec):
         # RE14a 17675 wurde faelschlich als Komplettausfall gepostet).
         route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
         if route: txt += f" {route}"
-        txt += f"{plan}: Halt {rec.get('station')} entfällt"
+        if rec.get("planned") and rec.get("station"):
+            txt += f", plan {rec['planned']} ab {rec['station']}"
+        txt += f": Halt {rec.get('station')} entfällt"
     elif rec.get("cancelled"):
-        # Ausfall-Zeilen bleiben wie bisher (Klaus 15.12.2026 22:25 CET)
-        route = rec.get("station") or rec.get("from") or ""
-        if rec.get("to"):
-            route = f"{route} → {rec['to']}" if route else f"→ {rec['to']}"
+        # Ausfall (Klaus 15.12.2026 22:59 CET): Linienweg + Planabfahrt
+        # ab Startbahnhof, sonst ist nicht erkennbar, welche Fahrt
+        # ausfaellt. planned/station zeigen bei trip_cancelled auf den
+        # Start (aus /v6/trip), Fallback ehrlich der Knoten-Halt.
+        route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
+        if not route and rec.get("to"):
+            route = f"→ {rec['to']}"
         if route: txt += f" {route}"
-        txt += f"{plan}: fällt aus"
+        if rec.get("planned") and rec.get("station"):
+            txt += f", plan {rec['planned']} ab {rec['station']}"
+        txt += ": fällt aus"
     else:
         # Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
         # von -> nach (Liniennummern kommen im Verbund mehrfach vor) +
@@ -196,6 +203,32 @@ def _portion_artefakt_uncached(st):
     except Exception:
         pass
     return False
+
+_TRIP_ORIGIN_CACHE = {}
+def trip_origin(st):
+    """Planabfahrt ab Startbahnhof einer ausgefallenen Fahrt aus
+    /v6/trip (leg.from.scheduledDeparture / scheduledStartTime).
+    (name, 'HH:MM') oder (None, None), nie erfinden. Cache je tripId,
+    dieselbe Fahrt wird an mehreren Knoten gesehen."""
+    tid = st.get("tripId")
+    if not tid:
+        return None, None
+    if tid in _TRIP_ORIGIN_CACHE:
+        return _TRIP_ORIGIN_CACHE[tid]
+    result = (None, None)
+    try:
+        trip = get("/v6/trip", {"tripId": tid})
+        leg = (trip.get("legs") or [{}])[0]
+        frm = leg.get("from") or {}
+        sched = parse_ts(frm.get("scheduledDeparture")
+                         or leg.get("scheduledStartTime"))
+        if frm.get("name") and sched:
+            result = (frm["name"],
+                      sched.astimezone(BERLIN).strftime("%H:%M"))
+    except Exception:
+        pass
+    _TRIP_ORIGIN_CACHE[tid] = result
+    return result
 
 def sort_key(rec):
     return (kategorie(rec.get("mode"), rec)[0], not rec.get("cancelled"),
@@ -249,6 +282,8 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, regions = [], {}
+    seen_trip_ids = {(v.get("region"), v.get("trip_id"))
+                     for v in seen.values() if v.get("trip_id")}
     region_items = [(r, st) for r, st in REGIONS.items()
                     if not args.regions or any(x.strip().lower() in r.lower()
                                                for x in args.regions.split(","))]
@@ -311,25 +346,45 @@ def main():
                 # derselbe Zug -> ohne Planzeit deduppen; sonst Planzeit dazu
                 uniq = "" if "(" in line else (sched.astimezone(BERLIN).strftime("%H:%M") if sched else "")
                 key = f"{region}|{line}|{to}|{date}|{uniq}"
+                # Ausfall: Planabfahrt ab Startbahnhof statt Knoten-Zeit
+                station_name, planned_hm = p.get("name") or name, \
+                    sched.astimezone(BERLIN).strftime("%H:%M") if sched else None
+                if trip_cancelled and key not in seen \
+                        and (region, tid) not in seen_trip_ids \
+                        and not any(v.get("trip_id") == tid
+                                    for v in found.values()):
+                    o_name, o_hm = trip_origin(st)
+                    if o_name and o_hm:
+                        station_name, planned_hm = o_name, o_hm
                 rec = {"key": key, "region": region, "line": line, "mode": mode,
+                       "trip_id": tid or None,
                        "date": date, "delay_min": delay, "cancelled": cancelled,
                        "trip_cancelled": trip_cancelled,
                        "stop_cancelled": stop_cancelled,
-                       "station": p.get("name") or name,
+                       "station": station_name,
                        "from": (st.get("tripFrom") or {}).get("name"), "to": to,
-                       "planned": sched.astimezone(BERLIN).strftime("%H:%M") if sched else None,
+                       "planned": planned_hm,
                        "agency": st.get("agencyName"),
                        "route_long_name": st.get("routeLongName") or None,
                        "reason": clean_text("; ".join(alerts_of(st))) or None,
                        "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
                 zeile(rec)
-                if key not in found or delay > found[key]["delay_min"]:
+                # Dieselbe Fahrt an mehreren Knoten = eine Meldung
+                # (sonst S4 dreimal / falsches "x3 Fahrten").
+                same_trip = next((k for k, v in found.items()
+                                  if tid and v.get("trip_id") == tid
+                                  and v.get("cancelled") == cancelled), None)
+                if same_trip:
+                    if delay > found[same_trip]["delay_min"]:
+                        found[same_trip] = rec
+                elif key not in found or delay > found[key]["delay_min"]:
                     found[key] = rec
             time.sleep(0.3)
         now = datetime.now(timezone.utc).isoformat()
         candidates, suppressed = [], []
         for key, rec in sorted(found.items(), key=lambda kv: sort_key(kv[1])):
-            if key in seen:
+            if key in seen or (rec.get("trip_id")
+                               and (region, rec["trip_id"]) in seen_trip_ids):
                 suppressed.append({**rec, "suppressed_reason": "Kennung bereits gepostet"})
             else:
                 candidates.append(rec)

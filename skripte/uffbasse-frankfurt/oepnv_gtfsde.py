@@ -19,7 +19,10 @@ Verspaetung (keine Planzeit, kein Ziel); Linienweg (erster/letzter Halt)
 und Planabfahrt am Halt mit der groessten Verspaetung kommen aus der
 Statik (stop_times.txt/stops.txt, ZIP lokal gecacht, woechentlich
 erneuert). Fehlt die Statik-Zuordnung, ehrlich nur Linie + Verspaetung.
-Ausfall-Zeilen wie bisher, plus Linienweg wo ableitbar.
+Ausfall-Zeilen (Klaus 15.12.2026 22:59 CET) wie Verspaetungen mit
+Linienweg + Unternehmen + Planabfahrt ab Startbahnhof (erster Halt,
+Statik stop_times), sonst ist nicht erkennbar, welche Fahrten ausfallen
+("U2 x2 Fahrten" ohne Zeiten). Ohne Statik-Treffer ehrlich ohne Zeit.
 """
 import argparse, csv, html, io, json, os, re, subprocess, sys, time
 import urllib.request, zipfile
@@ -87,6 +90,8 @@ def build_zeile(r):
     if route:
         txt += f" {route}"
     if r["cancelled"]:
+        if r.get("planned") and r.get("station"):
+            txt += f", plan {r['planned']} ab {r['station']}"
         txt += ": fällt aus (alle Halte entfallen)"
     else:
         if r.get("planned") and r.get("station"):
@@ -315,7 +320,9 @@ def enrich(found, errors):
     """Linienweg + Planabfahrt aus Statik ergaenzen (Klaus 22:25 CET).
     Ohne Treffer bleibt die Zeile ehrlich Linie + Verspaetung."""
     trips = {r["trip_id"]: r for r in found.values() if r.get("trip_id")}
-    stats = {"trips": len(trips), "mit_linienweg": 0, "mit_plan": 0}
+    stats = {"trips": len(trips), "mit_linienweg": 0, "mit_plan": 0,
+             "ausfaelle": sum(1 for r in trips.values() if r["cancelled"]),
+             "ausfaelle_mit_plan": 0}
     if not trips:
         return stats
     zip_path = ensure_static_zip(errors)
@@ -358,6 +365,18 @@ def enrich(found, errors):
                     stats["mit_linienweg"] += 1
                 else:
                     r["from"] = r["to"] = None
+            if r["cancelled"] and stops:
+                # Planabfahrt ab Startbahnhof (Klaus 22:59 CET): erster
+                # Halt der Statik, Abfahrt (Ersatz Ankunft).
+                first = stops[0]
+                r["station"] = names.get(first[1]) or r.get("from")
+                t = first[3] or first[2]
+                if r["station"] and t and len(t) >= 5:
+                    hh, mm = int(t[:2]) % 24, t[3:5]
+                    r["planned"] = f"{hh:02d}:{mm}"
+                    r["planned_arrival"] = False
+                    stats["mit_plan"] += 1
+                    stats["ausfaelle_mit_plan"] += 1
             ref = r.get("_ref_stop") or {}
             if ref and stops:
                 hit = next((s for s in stops if s[0] == ref.get("seq")

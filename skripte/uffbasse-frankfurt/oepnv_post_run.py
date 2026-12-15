@@ -7,9 +7,14 @@ oepnv_textquellen, oepnv_gtfsde), mischt Kandidaten je Region,
 dedupliziert quellenuebergreifend (gleiche Region+Linie+Kategorie+
 Ausfall bzw. Verspaetung +-5 Min. = dieselbe Meldung, reichere Zeile
 gewinnt, unterdrueckte Kennungen werden ausgewiesen), postet je Region
-einen Sammelpost (Teil 1/2 usw. ab >15 Zeilen, nichts gekuerzt,
-identische gtfs.de-Zeilen als "xN Fahrten" gebuendelt mit vollstaendiger
-Zahl) und markiert Kennungen erst nach erfolgreichem Post als gesehen
+einen Sammelpost (Teil 1/2 usw. ab >15 Zeilen, nichts gekuerzt) und
+markiert Kennungen erst nach erfolgreichem Post als gesehen.
+Ausfall-Buendelung (Klaus 15.12.2026 22:59 CET): gleiche Linie/Linienweg
+nur mit den einzelnen Planabfahrten ab Startbahnhof gebuendelt
+("plan 22:57 und 23:12 ab F Suedbahnhof: fallen aus"), nie blank
+"xN Fahrten" ohne Zeiten; ohne Planzeit in der Quelle ehrlich je Fahrt
+eine Zeile mit Vermerk. Identische Zeile inkl. Planzeit = dieselbe
+Fahrt (Dedup, kein xN).
 (State-Dateien der Helper). Wien zusaetzlich gegen
 oepnv-wien-web-seen.json (alte Web-Check-Kennungen) abgeglichen.
 Kein Post bei fatal/State-Fehler der jeweiligen Quelle. Bericht JSON
@@ -84,6 +89,11 @@ def same_event(a, b):
     ra, rb = norm_route(a), norm_route(b)
     if ra and rb and ra != rb:
         return False
+    # Unterschiedliche Planabfahrt = andere Fahrt (Klaus 22:59 CET),
+    # auch bei gleicher Linie/Linienweg/Ausfall.
+    if a.get("planned") and b.get("planned") \
+            and a["planned"] != b["planned"]:
+        return False
     if bool(a.get("cancelled")) and bool(b.get("cancelled")):
         return True
     if a.get("cancelled") or b.get("cancelled"):
@@ -117,6 +127,63 @@ def post(chat_id, text):
     if not out.get("ok"):
         raise RuntimeError(str(out)[:300])
     return out["result"]["message_id"]
+
+
+def bundle_lines(cands):
+    """Zeilen eines Sammelposts. Ausfaelle gleicher Linie/Linienweg
+    nur mit einzelnen Planabfahrten buendeln (Klaus 22:59 CET)."""
+    lines, groups, order = [], {}, []
+    for c in cands:
+        zeile = c["zeile"]
+        if c.get("cancelled") and c.get("planned") and c.get("station") \
+                and f", plan {c['planned']} ab {c['station']}: fällt aus" in zeile:
+            base = zeile.replace(
+                f", plan {c['planned']} ab {c['station']}: fällt aus",
+                ": fällt aus", 1)
+            gkey = (base, c["station"])
+            if gkey not in groups:
+                groups[gkey] = {"base": base, "station": c["station"],
+                                "times": []}
+                order.append(("group", gkey))
+            if c["planned"] not in groups[gkey]["times"]:
+                groups[gkey]["times"].append(c["planned"])
+        elif c.get("cancelled") and "fällt aus" in zeile \
+                and not c.get("planned"):
+            # Keine Planzeit in Quelle: je Fahrt eigene Zeile, ehrlich.
+            order.append(("line", zeile + " (Planabfahrt nicht in Quelle)"))
+        else:
+            order.append(("line", zeile))
+    counts = collections.Counter(v for kind, v in order if kind == "line")
+    done = set()
+    for kind, v in order:
+        if kind == "group":
+            if v in done:
+                continue
+            done.add(v)
+            g = groups[v]
+            times = sorted(g["times"])
+            if len(times) == 1:
+                lines.append(g["base"].replace(
+                    ": fällt aus",
+                    f", plan {times[0]} ab {g['station']}: fällt aus", 1))
+            else:
+                joined = ", ".join(times[:-1]) + f" und {times[-1]}"
+                lines.append(g["base"].replace(
+                    ": fällt aus",
+                    f", plan {joined} ab {g['station']}: fallen aus", 1))
+        else:
+            if v in done:
+                continue
+            done.add(v)
+            n = counts[v]
+            # Identische Ausfall-Zeile ohne Zeit: nicht als xN buendeln,
+            # sondern je Fahrt wiederholen (order enthaelt sie n-mal,
+            # done wuerde sie schlucken) -> hier n Zeilen ausgeben.
+            if "Planabfahrt nicht in Quelle" in v:
+                lines.extend([v] * n)
+            else:
+                lines.append(v + (f" ×{n} Fahrten" if n > 1 else ""))
+    return ["• " + ln for ln in lines]
 
 
 def main():
@@ -200,16 +267,7 @@ def main():
             entry["error"] = "keine Chat-ID verdrahtet, Kandidaten nicht gepostet"
             report["errors"].append(f"{region}: keine Chat-ID")
             continue
-        # Identische Zeilen bündeln (vollständige Zahl, keine Kürzung)
-        counts = collections.Counter(c["zeile"] for c in cands)
-        lines, done = [], set()
-        for c in cands:
-            if c["zeile"] in done:
-                continue
-            done.add(c["zeile"])
-            n = counts[c["zeile"]]
-            lines.append(f"• {c['zeile']}" + (f" ×{n} Fahrten" if n > 1
-                                              else ""))
+        lines = bundle_lines(cands)
         entry["lines"] = len(lines)
         src_labels = [label for src, _s, _f, label in SOURCES
                       if src in entry["sources"]]
