@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AT/CH Grenz- und Transitachsen fuer Transit-Gruppe + Autobahn-Gruppe D/A/CH.
+"""AT/CH Grenz- und Transitachsen fuer geheime Gruppe + Autobahn-Gruppe D/A/CH.
 AT: ASFINAG Public RSS (frei, kein Key) statt verkehrjetzt.at (Test 5 Tage, dann Tarif).
 CH: opentransportdata.swiss DATEX II, kostenloser Key noetig (Env OPENTRANSPORTDATA_API_KEY);
 ohne Key freier Gotthard-Fallback gotthard.jubr.app (ASTRA-Daten, Attribution Pflicht),

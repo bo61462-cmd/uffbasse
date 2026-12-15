@@ -5,12 +5,12 @@ Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Echtzeitdaten,
 u. a. DELFI/RMV/VBB/HVV/MVV/VRS/VVS/GVH/VRR). Abgefragt werden Knoten je
 Region; Modi REGIONAL_RAIL/SUBURBAN/SUBWAY/TRAM/BUS. Treffer: Verspaetung
 >=15 Min. (Bus >=20) oder Ausfall (cancelled). Dedup Region+Linie+Ziel+
-Betriebstag im State; Kandidat nur neu, Verschlechterung >=10 Min. oder
-neu ausgefallen. Begruendung nur aus API-Alerts, nie erfinden.
+Betriebstag im State; Kandidat nur neu; bereits gepostete Kennung wird unterdrückt
+und in suppressed[] ausgewiesen (Betreiber/Idea 15.12.2026, genau einmal je Ticker). Begruendung nur aus API-Alerts, nie erfinden.
 Wien: Transitous liefert dort (Stand 14.12.2026) keine Echtzeit -> ehrlich
 0 Treffer, Wiener Linien/OeBB bleiben Web-/RSS-Pruefung im Job.
 Ausgabe JSON: regions{<name>:{stations_ok,found,candidates[]}}, errors[].
-Sortierung/Labels (Klaus 14.12.2026 22:54 CET): candidates nach Kategorie
+Sortierung/Labels (Betreiber 14.12.2026 22:54 CET): candidates nach Kategorie
 Regionalzug -> S-Bahn -> U-Bahn -> Strassenbahn -> Bus, je Kategorie Ausfaelle
 vor Verspaetungen, dann Verspaetung absteigend/Planzeit. Jeder Kandidat hat
 kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
@@ -24,7 +24,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
 UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
 MODES = "REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS"
-# Region -> Knoten (Hauptbahnhof + zentrale U-Bahn/Tram/Bus-Knoten, Klaus 14.12.2026 22:26: Bus+U-Bahn inkludiert)
+# Region -> Knoten (Hauptbahnhof + zentrale U-Bahn/Tram/Bus-Knoten, Betreiber 14.12.2026 22:26: Bus+U-Bahn inkludiert)
 REGIONS = {
     "ÖPNV.Rhein-Main": ["Frankfurt (Main) Hbf", "Wiesbaden Hbf", "Mainz Hbf",
                         "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf",
@@ -46,16 +46,37 @@ REGIONS = {
     "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof",
                       "Hannover Kröpcke", "Hannover Aegidientorplatz"],
     "ÖPNV.Wien": ["Wien Hbf", "Wien Meidling", "Wien Floridsdorf"],
-    # Stadtverkehr bundesweit: nur Staedte ohne eigenen Regionalticker,
-    # nur U-Bahn/Tram/Bus (Schiene laeuft ueber Bahn.Ticker/Regionalticker)
-    "Stadtverkehr.Ticker": ["Leipzig Hbf", "Dresden Hbf", "Nürnberg Hbf",
-                            "Bremen Hbf", "Düsseldorf Hbf",
-                            "Leipzig Augustusplatz", "Dresden Postplatz",
-                            "Nürnberg Plärrer", "Bremen Domsheide",
-                            "Düsseldorf Heinrich-Heine-Allee"],
+    # Rhein-Neckar (Betreiber 15.12.2026: Stadtverkehr.Ticker war zu allgemein,
+    # Dresden+Duesseldorf gemischt verwirrt -> umgewidmet auf Region ohne Ticker)
+    "ÖPNV.Rhein-Neckar": ["Mannheim Hbf", "Heidelberg Hbf", "Ludwigshafen (Rhein) Hbf",
+                          "Mannheim Paradeplatz", "Heidelberg Bismarckplatz",
+                          "Ludwigshafen Berliner Platz"],
+    # Betreiber 15.12.2026: Platzhalter 222/2222 selbst benennen -> fehlende
+    # Grossstadt-OePNV-Ticker (Kanaele <chat-id>/<chat-id>/
+    # <chat-id>/<chat-id>/<chat-id>)
+    "ÖPNV.Düsseldorf": ["Düsseldorf Hbf", "Düsseldorf-Bilk",
+                        "Düsseldorf Heinrich-Heine-Allee", "Düsseldorf Wehrhahn"],
+    "ÖPNV.Nürnberg": ["Nürnberg Hbf", "Fürth (Bayern) Hbf", "Erlangen",
+                      "Nürnberg Plärrer", "Nürnberg Lorenzkirche"],
+    "ÖPNV.Leipzig": ["Leipzig Hbf", "Leipzig Wilhelm-Leuschner-Platz",
+                     "Leipzig Markt", "Leipzig-Connewitz"],
+    "ÖPNV.Dresden": ["Dresden Hbf", "Dresden-Neustadt",
+                     "Dresden Pirnaischer Platz", "Dresden Postplatz"],
+    "ÖPNV.Bremen": ["Bremen Hbf", "Bremen Hauptbahnhof",
+                    "Bremen Domsheide", "Bremerhaven Hbf"],
+    # Betreiber 15.12.2026 12:40: Doppler-Korrektur - neue Blitzer.Chemnitz/
+    # Rostock/Muenster-Kanaele doppelten Bestand, umgewidmet auf fehlende
+    # OePNV-Grossstaedte; dazu OePNV.Karlsruhe aus weiterem Platzhalter.
+    "ÖPNV.Karlsruhe": ["Karlsruhe Hbf", "Karlsruhe Marktplatz",
+                       "Karlsruhe Europaplatz"],
+    "ÖPNV.Aachen": ["Aachen Hbf", "Aachen Bushof", "Aachen Elisenbrunnen"],
+    "ÖPNV.Bielefeld": ["Bielefeld Hbf", "Bielefeld Jahnplatz",
+                       "Bielefeld Rathaus"],
+    "ÖPNV.Kassel": ["Kassel Hbf", "Kassel-Wilhelmshöhe",
+                    "Kassel Königsplatz"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
-# Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
+# Betreiber 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
 KATEGORIEN = {
     "REGIONAL_RAIL": (10, "Regionalzug", "🚆"),
     "RAIL": (10, "Regionalzug", "🚆"),
@@ -71,7 +92,7 @@ SORTIERUNG = ("Kategorie Regionalzug -> S-Bahn -> U-Bahn -> Straßenbahn -> "
               "je Kategorie Ausfälle vor Verspätungen, dann Verspätung absteigend, dann Planzeit")
 
 def kategorie(mode, rec=None):
-    # Stadt-/Regionalbus nur bei ausdruecklicher Quellenangabe (Klaus 22:55),
+    # Stadt-/Regionalbus nur bei ausdruecklicher Quellenangabe (Betreiber 22:55),
     # sonst ehrlich "Bus" - Liniennummer/Agency allein beweist nichts.
     if mode == "BUS" and rec:
         txt = " ".join(str(rec.get(k) or "") for k in
@@ -137,7 +158,12 @@ def main():
     state = {}
     if os.path.exists(args.state):
         try: state = json.load(open(args.state))
-        except Exception: state = {}
+        except Exception as e:
+            # Fail closed: Kennungsstand nicht lesbar -> nichts posten.
+            print(json.dumps({"checked_at": datetime.now(timezone.utc).isoformat(),
+                              "fatal": f"Kennungsstand nicht lesbar, Meldungen zurückgehalten: {e}",
+                              "errors": [str(e)], "regions": {}}, ensure_ascii=False, indent=1))
+            return
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, regions = [], {}
@@ -161,8 +187,6 @@ def main():
                 continue
             for st in data.get("stopTimes", []):
                 mode = st.get("mode")
-                if region == "Stadtverkehr.Ticker" and mode not in STADT_MODES:
-                    continue
                 cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
                 if not st.get("realTime") and not cancelled:
                     continue
@@ -175,6 +199,8 @@ def main():
                 delay = round(max(delays)) if delays else 0
                 thr = 20 if mode == "BUS" else args.threshold
                 if not cancelled and delay < thr:
+                    continue
+                if delay > 720:  # Vortags-Artefakte (+1300/+1400 Min.) nie posten
                     continue
                 line = st.get("displayName") or st.get("tripShortName") or "Linie"
                 sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
@@ -200,15 +226,17 @@ def main():
                     found[key] = rec
             time.sleep(0.3)
         now = datetime.now(timezone.utc).isoformat()
-        candidates = []
+        candidates, suppressed = [], []
         for key, rec in sorted(found.items(), key=lambda kv: sort_key(kv[1])):
-            prev = seen.get(key)
-            if args.dry_run or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 10 \
-                    or (rec["cancelled"] and not prev.get("cancelled")):
+            if key in seen:
+                suppressed.append({**rec, "suppressed_reason": "Kennung bereits gepostet"})
+            else:
                 candidates.append(rec)
-            seen[key] = {**rec, "last_seen": now}
+                if not args.dry_run:
+                    seen[key] = {**rec, "last_seen": now, "posted_key": key}
         regions[region] = {"stations_ok": ok, "stations_total": len(stations),
-                           "found_total": len(found), "candidates": candidates}
+                           "found_total": len(found), "candidates": candidates,
+                           "suppressed": suppressed}
     cutoff = datetime.now(BERLIN).date().toordinal() - 2
     for k in list(seen):
         try:

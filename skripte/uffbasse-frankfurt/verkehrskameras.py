@@ -42,7 +42,7 @@ from pathlib import Path
 
 SEEN = Path.home() / "workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/verkehrskameras-seen.json"
 UA = {"User-Agent": "Uffbasse-Monitor/1.0 (offene Verkehrskameras, Schattenbetrieb)"}
-MAX_FETCHES = 24
+MAX_FETCHES = 28
 CITA_KML = "https://www.cita.lu/kml/cameras.kml"
 CITA_IMG = "https://www.cita.lu/info_trafic/cameras/images/cccam_{}.jpg"
 CITA_CORE_ROADS = ("A1", "A3", "A6", "A13")
@@ -99,14 +99,20 @@ def cita_cameras():
                      "image_url": CITA_IMG.format(m.group(1)),
                      "source": "CITA Luxemburg (CC0)"})
     core = [c for c in cams if c["road"] in CITA_CORE_ROADS]
-    # gleichmaessig ueber Kernstrassen verteilen, max 12
     picked, by_road = [], {}
     for c in core:
         by_road.setdefault(c["road"], []).append(c)
-    while len(picked) < 12 and any(by_road.values()):
+    while len(picked) < 8 and any(by_road.values()):
         for road in CITA_CORE_ROADS:
-            if by_road.get(road) and len(picked) < 12:
+            if by_road.get(road) and len(picked) < 8:
                 picked.append(by_road[road].pop(0))
+    # Erweiterung 13.12.2026 01:39: alle uebrigen CITA-Strassen (A4/A7/N-Strassen)
+    # in Rotation, 4 je Lauf, Offset aus Viertelstunde -> ganze Liste zyklisch.
+    others = [c for c in cams if c not in picked]
+    if others:
+        slot = int(datetime.now(timezone.utc).timestamp() // 900)
+        start = (slot * 4) % len(others)
+        picked += [others[(start + i) % len(others)] for i in range(min(4, len(others)))]
     return cams, picked
 
 
@@ -131,6 +137,34 @@ def autobahn_cameras():
             found.append({"road": road, "error": str(e)[:120]})
     return found
 
+
+DWD_CAMS = ["Wasserkuppe-SW", "Hohenpeissenberg-S", ]
+MANUAL_SOURCES = [
+ {"name":"Koeln Verkehrskameras (koeln.de)","note":"9 Standorte Aachener Str./Ebertplatz/Deutzer Bruecke/Hansaring/Muelheimer Bruecke u.a., Live-Bilder nur Portal/Stadtplan, kein offener Bild-Feed - manuell HOCH"},
+ {"name":"DIR-Est Grand Est (webcam.dir-est.fr)","note":"A31/A30/A35/N52 Webcams oeffentlich, kein dokumentierter Feed/Lizenz - manuell HOCH"},
+ {"name":"NDIC Tschechien (dopravniinfo.gov.cz)","note":"D1/D5/D8 Kameras, DTI-Nutzung frei mit Quellenangabe, Maschineninterface mobilitydata.rsd.cz Registrierung - manuell bis Zugang"},
+ {"name":"GDDKiA Polen (drogi.gddkia.gov.pl)","note":"A2/A4/S7/S8 Kameras Portal, KPD/DATEX Registrierung - manuell"},
+ {"name":"Rijkswaterstaat NL","note":"26 oeffentliche Kameras nur Stream auf rwsverkeersinfo.nl, Wiederverwendung ohne Erlaubnis ausgeschlossen - manuell"},
+ {"name":"Belgien PEREX/Verkeerscentrum","note":"E40/E42/E25 + Flandern Kameras Portal/DATEX Ereignisse, kein offener Bild-Feed verifiziert - manuell"},
+ {"name":"Daenemark Vejdirektoratet","note":"oeffentlicher Kamera-Zugang 2024 aus IT-Sicherheit abgeschaltet"},
+ {"name":"BayernInfo","note":"ca. 500 Webcams, Bilder duerfen nicht veroeffentlicht/kommerziell weitergegeben werden - nicht automatisiert"},
+ {"name":"ASFINAG/ASTRA-AFBN","note":"oeffentliche Portale, Bildzugang Viewer/Token bzw. Registrierung - manuell HOCH, keine Umgehung"},
+]
+
+def dwd_camera():
+    # DWD Open Data Wetter-Webcams (entgeltfrei, Quellenangabe DWD), 1 Rotation/Lauf.
+    # Nur Wetter/Sicht (Schnee/Nebel) als Schatten, keine Verkehrskamera.
+    name = DWD_CAMS[int(datetime.now(timezone.utc).timestamp() // 900) % len(DWD_CAMS)]
+    try:
+        body, _ = fetch(f"https://opendata.dwd.de/weather/webcam/{name}/")
+        files = re.findall(r'href="([^"]+_1200\.jpg)"', body.decode("utf-8", "ignore"))
+        if not files:
+            return {"name": f"DWD {name}", "error": "kein Bild im Index"}
+        return {"id": f"dwd-{name}", "name": f"DWD Wetter {name}", "road": "Wetter",
+                "image_url": f"https://opendata.dwd.de/weather/webcam/{name}/{files[-1]}",
+                "source": "DWD Open Data"}
+    except Exception as e:
+        return {"name": f"DWD {name}", "error": str(e)[:120]}
 
 def main():
     ap = argparse.ArgumentParser()
@@ -166,7 +200,12 @@ def main():
     except Exception as e:
         all_cita, core_cita = [], []
         out["sources"].append({"name": "CITA Luxemburg CC0", "error": str(e)[:160]})
-    targets = (ab_cams[:12] + core_cita)[:MAX_FETCHES - fetches] if fetches < MAX_FETCHES else []
+    dwd = dwd_camera()
+    out["sources"].append({"name": "DWD Open Data Webcam", "camera": dwd.get("name"),
+                           "error": dwd.get("error")})
+    out["manual_sources"] = MANUAL_SOURCES
+    extra = [dwd] if dwd.get("image_url") else []
+    targets = (ab_cams[:12] + core_cita + extra)[:MAX_FETCHES - fetches] if fetches < MAX_FETCHES else []
     for cam in targets:
         prev = cams_state.get(cam["id"], {})
         last = prev.get("checked_at_ts", 0)

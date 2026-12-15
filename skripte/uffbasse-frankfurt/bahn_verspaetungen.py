@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den Bahn.Ticker.
 
-Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine S-Bahn/U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker)
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
@@ -15,10 +15,10 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
@@ -44,7 +44,7 @@ FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -69,7 +69,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())

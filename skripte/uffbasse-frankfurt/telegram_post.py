@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post Uffbasse sightings to Klaus's Telegram group via @Uffbasse_bot.
+"""Post Uffbasse sightings to Betreiber's Telegram group via @Uffbasse_bot.
 
 Prepared 2026-12-11, before the bot token was connected. The token must
 live in the registered custom connector (expected name: custom.telegram,
@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after Klaus adds @Uffbasse_bot to the group
+Group chat_id discovery: after Betreiber adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -159,7 +159,7 @@ def set_my_profile_photo(photo: Path) -> dict:
 
 def get_updates(offset: int) -> dict:
     # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
-    # Blitzer.Broadcast, Klaus 12.12.2026) entdeckt werden, statt dass
+    # Blitzer.Broadcast, Betreiber 12.12.2026) entdeckt werden, statt dass
     # ihre Updates durch den Offset ungenutzt bestätigt werden.
     payload = {"allowed_updates": ["message", "edited_message", "poll",
                                    "channel_post", "my_chat_member",

@@ -20,7 +20,7 @@ import argparse, json, os, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 CENTER = "50.1109,8.6821"  # Frankfurt am Main
-UA = {"User-Agent": "Uffbasse-EventPrep/1.0"}
+UA = {"User-Agent": "FahrdienstRedner-EventPrep/1.0"}
 
 
 def main():

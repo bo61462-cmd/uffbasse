@@ -3,7 +3,7 @@
 
 Token never appears here; registered connection custom.telegram-testbot
 supplies a surrogate placed raw in the path (URL-quoting breaks egress swap).
-No production routing: only the private log chat with Klaus.
+No production routing: only the private log chat with the operator.
 """
 import argparse
 import json
