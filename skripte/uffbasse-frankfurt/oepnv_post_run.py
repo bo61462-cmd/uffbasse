@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Produktiv-Lauf OePNV-Ticker (Klaus 15.12.2026 21:36 CET: Wien-API +
+Textquellen + gtfs.de produktiv, Transitous bleibt Ergaenzung/Fallback).
+
+Fuehrt die vier Helper im Dry-Run aus (oepnv_regional, oepnv_wien,
+oepnv_textquellen, oepnv_gtfsde), mischt Kandidaten je Region,
+dedupliziert quellenuebergreifend (gleiche Region+Linie+Kategorie+
+Ausfall bzw. Verspaetung +-5 Min. = dieselbe Meldung, reichere Zeile
+gewinnt, unterdrueckte Kennungen werden ausgewiesen), postet je Region
+einen Sammelpost (Teil 1/2 usw. ab >15 Zeilen, nichts gekuerzt,
+identische gtfs.de-Zeilen als "xN Fahrten" gebuendelt mit vollstaendiger
+Zahl) und markiert Kennungen erst nach erfolgreichem Post als gesehen
+(State-Dateien der Helper). Wien zusaetzlich gegen
+oepnv-wien-web-seen.json (alte Web-Check-Kennungen) abgeglichen.
+Kein Post bei fatal/State-Fehler der jeweiligen Quelle. Bericht JSON
+mit Msg-IDs je Region, geposteten/unterdrueckten Kennungen, Fehlern.
+"""
+import argparse, collections, json, os, re, subprocess, sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+BERLIN = ZoneInfo("Europe/Berlin")
+HERE = os.path.dirname(os.path.abspath(__file__))
+HIDDEN = os.path.expanduser(
+    "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/"
+    "hidden_files/uffbasse")
+# Reihenfolge = Zeilen-Reichtum (Station/Ziel/Planzeit zuerst)
+SOURCES = [
+    ("transitous", "oepnv_regional.py", "oepnv-regional-state.json",
+     "offene Echtzeitdaten der Verkehrsverbünde (Transitous/MOTIS)"),
+    ("wien", "oepnv_wien.py", "oepnv-wien-state.json",
+     "Wiener Linien Echtzeit-API (Open Data, CC BY 4.0)"),
+    ("text", "oepnv_textquellen.py", "oepnv-textquellen-state.json",
+     "Textmeldungen der Verkehrsunternehmen (Bluesky/RSS)"),
+    ("gtfsde", "oepnv_gtfsde.py", "oepnv-gtfsde-state.json",
+     "DELFI e.V. via gtfs.de (CC BY-SA 4.0)"),
+]
+# Ziel-Chat-IDs stehen bewusst NICHT im oeffentlichen Repo (keine
+# Chat-IDs publizieren). Lokal als JSON-Datei oepnv_chats.json neben
+# diesem Skript ablegen, z. B. {"OePNV.Berlin": -100..., ...}, oder
+# Pfad per Umgebungsvariable OEPNV_CHATS setzen.
+def _load_chats():
+    path = os.environ.get("OEPNV_CHATS") or os.path.join(HERE, "oepnv_chats.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {k: int(v) for k, v in json.load(f).items()}
+    except Exception:
+        return {}
+
+CHATS = _load_chats()
+
+
+def run_helper(script):
+    p = subprocess.run([sys.executable, os.path.join(HERE, script),
+                        "--dry-run"], capture_output=True, text=True,
+                       timeout=600)
+    if p.returncode != 0:
+        return {"fatal": f"{script} exit {p.returncode}: {p.stderr[-300:]}",
+                "regions": {}}
+    try:
+        return json.loads(p.stdout)
+    except Exception as e:
+        return {"fatal": f"{script} Ausgabe unlesbar: {e}", "regions": {}}
+
+
+def norm_line(line):
+    s = re.sub(r"\(.*?\)", "", str(line or "")).upper()
+    s = re.sub(r"^(RNV|STR|BUS)\s*", "", s.strip())
+    return re.sub(r"[^A-Z0-9]", "", s)
+
+
+def same_event(a, b):
+    if a["region"] != b["region"] or not a.get("line") or not b.get("line"):
+        return False
+    if norm_line(a["line"]) != norm_line(b["line"]):
+        return False
+    if a.get("kategorie_rang") != b.get("kategorie_rang"):
+        return False
+    if bool(a.get("cancelled")) and bool(b.get("cancelled")):
+        return True
+    if a.get("cancelled") or b.get("cancelled"):
+        return False
+    return abs(int(a.get("delay_min") or 0)
+               - int(b.get("delay_min") or 0)) <= 5
+
+
+def mark_seen(state_file, records):
+    path = os.path.join(HIDDEN, state_file)
+    state = {}
+    if os.path.exists(path):
+        state = json.load(open(path))
+    seen = state.setdefault("seen", {})
+    now = datetime.now(timezone.utc).isoformat()
+    for r in records:
+        seen[r["key"]] = {**{k: v for k, v in r.items()
+                             if k != "_source"}, "last_seen": now}
+    state["last_check"] = now
+    os.makedirs(HIDDEN, exist_ok=True)
+    json.dump(state, open(path, "w"), ensure_ascii=False, indent=1)
+
+
+def post(chat_id, text):
+    p = subprocess.run([sys.executable,
+                        os.path.join(HERE, "telegram_post.py"),
+                        "send-message", "--chat-id", str(chat_id),
+                        "--text", text], capture_output=True, text=True,
+                       timeout=120)
+    out = json.loads(p.stdout)
+    if not out.get("ok"):
+        raise RuntimeError(str(out)[:300])
+    return out["result"]["message_id"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true",
+                    help="nur mischen/prüfen, nichts posten/markieren")
+    ap.add_argument("--report", default=None)
+    args = ap.parse_args()
+    now = datetime.now(BERLIN)
+    report = {"checked_at": now.isoformat(), "dry_run": args.dry_run,
+              "sources": {}, "regions": {}, "errors": []}
+    # Alte Wien-Web-Kennungen (Doppel-Dedup)
+    wien_web_seen = {}
+    try:
+        wien_web_seen = json.load(open(os.path.join(
+            HIDDEN, "oepnv-wien-web-seen.json"))).get("seen", {})
+    except Exception as e:
+        report["errors"].append(f"oepnv-wien-web-seen.json unlesbar: {e}")
+    accepted, suppressed_cross = [], []
+    per_source_records = collections.defaultdict(list)
+    for src, script, state_file, label in SOURCES:
+        data = run_helper(script)
+        info = {"label": label, "errors": data.get("errors", []),
+                "fatal": data.get("fatal"), "candidates": 0,
+                "suppressed": 0}
+        if data.get("stats"):
+            info["stats"] = data["stats"]
+        report["sources"][src] = info
+        if data.get("fatal"):
+            report["errors"].append(f"{src}: {data['fatal']}")
+            continue
+        for region, reg in data.get("regions", {}).items():
+            info["suppressed"] += len(reg.get("suppressed", []))
+            for cand in reg.get("candidates", []):
+                cand = {**cand, "_source": src}
+                info["candidates"] += 1
+                # Wien: alte Web-Check-Kennung zur selben Linie/Störung
+                if src == "wien" and wien_web_seen:
+                    wl_id = cand["key"].split("|")[2].lower() \
+                        if cand["key"].count("|") >= 2 else ""
+                    hit = [k for k, v in wien_web_seen.items()
+                           if wl_id and wl_id in k.lower()
+                           and str(v.get("line")) == str(cand.get("line"))]
+                    # Nur Störungsmeldungen (keine Verspätungs-Fahrten)
+                    if hit and "|WL|" in cand["key"]:
+                        suppressed_cross.append(
+                            {"key": cand["key"], "region": region,
+                             "grund": f"Wien-Web-Kennung {hit[0]} bereits "
+                                      f"gepostet"})
+                        per_source_records[src].append(cand)
+                        continue
+                dup = next((a for a in accepted
+                            if a["_source"] != src
+                            and same_event(a, cand)), None)
+                if dup:
+                    suppressed_cross.append(
+                        {"key": cand["key"], "region": region,
+                         "grund": f"quellenübergreifend doppelt zu "
+                                  f"{dup['key']}"})
+                    per_source_records[src].append(cand)
+                else:
+                    accepted.append(cand)
+                    per_source_records[src].append(cand)
+    report["suppressed_cross"] = suppressed_cross
+    by_region = collections.defaultdict(list)
+    for cand in accepted:
+        by_region[cand["region"]].append(cand)
+    posted_records = collections.defaultdict(list)
+    for region in sorted(by_region):
+        cands = sorted(by_region[region],
+                       key=lambda r: (r.get("kategorie_rang", 90),
+                                      not r.get("cancelled"),
+                                      -int(r.get("delay_min") or 0),
+                                      r.get("line") or ""))
+        chat_id = CHATS.get(region)
+        entry = {"chat_id": chat_id, "candidates": len(cands),
+                 "keys": [c["key"] for c in cands], "msg_ids": [],
+                 "sources": sorted({c["_source"] for c in cands})}
+        report["regions"][region] = entry
+        if not chat_id:
+            entry["error"] = "keine Chat-ID verdrahtet, Kandidaten nicht gepostet"
+            report["errors"].append(f"{region}: keine Chat-ID")
+            continue
+        # Identische Zeilen bündeln (vollständige Zahl, keine Kürzung)
+        counts = collections.Counter(c["zeile"] for c in cands)
+        lines, done = [], set()
+        for c in cands:
+            if c["zeile"] in done:
+                continue
+            done.add(c["zeile"])
+            n = counts[c["zeile"]]
+            lines.append(f"• {c['zeile']}" + (f" ×{n} Fahrten" if n > 1
+                                              else ""))
+        entry["lines"] = len(lines)
+        src_labels = [label for src, _s, _f, label in SOURCES
+                      if src in entry["sources"]]
+        chunks = [lines[i:i + 15] for i in range(0, len(lines), 15)]
+        if args.dry_run:
+            entry["preview"] = chunks[0][:5] if chunks else []
+            continue
+        try:
+            for idx, chunk in enumerate(chunks, 1):
+                teil = (f" Teil {idx}/{len(chunks)}"
+                        if len(chunks) > 1 else "")
+                text = (f"🚇 {region} – Störungen "
+                        f"{now:%H:%M} Uhr{teil}\n\n"
+                        + "\n".join(chunk)
+                        + "\n\nQuelle: " + "; ".join(src_labels))
+                entry["msg_ids"].append(post(chat_id, text))
+            for c in cands:
+                posted_records[c["_source"]].append(c)
+        except Exception as e:
+            entry["error"] = str(e)
+            report["errors"].append(f"{region}: Post-Fehler {e}")
+    if not args.dry_run:
+        # Kennungen erst nach Erfolg markieren; quellenübergreifend
+        # unterdrückte ebenfalls (sonst kämen sie jeden Lauf wieder).
+        state_files = {src: f for src, _s, f, _l in SOURCES}
+        posted_keys = {c["key"] for recs in posted_records.values()
+                       for c in recs}
+        for src, records in per_source_records.items():
+            ok = [r for r in records
+                  if r["key"] in posted_keys
+                  or any(s["key"] == r["key"] for s in suppressed_cross)]
+            if ok:
+                mark_seen(state_files[src], ok)
+    out = json.dumps(report, ensure_ascii=False, indent=1)
+    if args.report:
+        with open(args.report, "w") as f:
+            f.write(out + "\n")
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

@@ -114,17 +114,56 @@ def kategorie(mode, rec=None):
 def zeile(rec):
     rang, label, emoji = kategorie(rec.get("mode"), rec)
     rec["kategorie_rang"], rec["kategorie"], rec["kategorie_emoji"] = rang, label, emoji
-    route = rec.get("station") or rec.get("from") or ""
-    if rec.get("to"):
-        route = f"{route} → {rec['to']}" if route else f"→ {rec['to']}"
     plan = f", plan {rec['planned']}" if rec.get("planned") else ""
-    status = "fällt aus" if rec.get("cancelled") else f"+{rec.get('delay_min', 0)} Min."
     txt = f"{emoji} {label} {rec.get('line') or 'Linie'}"
-    if route: txt += f" {route}"
-    txt += f"{plan}: {status}"
+    if rec.get("stop_cancelled") and not rec.get("trip_cancelled"):
+        # MOTIS: cancelled = Halt entfaellt ODER Fahrt faellt aus;
+        # tripCancelled = ganze Fahrt. Nie verwechseln (Klaus 15.12.2026:
+        # RE14a 17675 wurde faelschlich als Komplettausfall gepostet).
+        route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
+        if route: txt += f" {route}"
+        txt += f"{plan}: Halt {rec.get('station')} entfällt"
+    else:
+        route = rec.get("station") or rec.get("from") or ""
+        if rec.get("to"):
+            route = f"{route} → {rec['to']}" if route else f"→ {rec['to']}"
+        status = "fällt aus" if rec.get("cancelled") else f"+{rec.get('delay_min', 0)} Min."
+        if route: txt += f" {route}"
+        txt += f"{plan}: {status}"
+    if rec.get("agency"): txt += f" ({rec['agency']})"
     if rec.get("reason"): txt += f" – {rec['reason']}"
     rec["zeile"] = txt
     return txt
+
+_PORTION_CACHE = {}
+def portion_artefakt(st):
+    """Gekuppelte Zugteile (Fluegelung): MOTIS meldet einen Halt vor dem
+    tripFrom des Teilzugs als cancelled, obwohl der Zug dort planmaessig
+    haelt (RE14a 17675 Stuttgart, tripFrom Eutingen, 15.12.2026).
+    Reihenfolge der Halte aus /trip pruefen; Halt vor tripFrom = Artefakt.
+    Nur Schienenverkehr (Fluegelung), mit Cache gegen Laufzeit."""
+    if st.get("mode") not in ("REGIONAL_RAIL", "SUBURBAN", "RAIL"):
+        return False
+    cache_key = (st.get("tripId"), (st.get("place") or {}).get("name"))
+    if cache_key in _PORTION_CACHE:
+        return _PORTION_CACHE[cache_key]
+    result = _portion_artefakt_uncached(st)
+    _PORTION_CACHE[cache_key] = result
+    return result
+
+def _portion_artefakt_uncached(st):
+    try:
+        trip = get("/v6/trip", {"tripId": st.get("tripId")})
+        leg = (trip.get("legs") or [{}])[0]
+        stops = [leg.get("from") or {}] + list(leg.get("intermediateStops") or []) + [leg.get("to") or {}]
+        names = [s.get("name") for s in stops]
+        station = (st.get("place") or {}).get("name")
+        origin = (st.get("tripFrom") or {}).get("name")
+        if station in names and origin in names:
+            return names.index(station) < names.index(origin)
+    except Exception:
+        pass
+    return False
 
 def sort_key(rec):
     return (kategorie(rec.get("mode"), rec)[0], not rec.get("cancelled"),
@@ -163,6 +202,8 @@ def main():
         "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/oepnv-regional-state.json")))
     ap.add_argument("--threshold", type=int, default=15)
     ap.add_argument("--dry-run", action="store_true", help="State nicht schreiben")
+    ap.add_argument("--regions", default=None,
+                    help="Komma-Liste von Regionen (Teilstring), Default alle")
     args = ap.parse_args()
     state = {}
     if os.path.exists(args.state):
@@ -176,7 +217,10 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, regions = [], {}
-    for region, stations in REGIONS.items():
+    region_items = [(r, st) for r, st in REGIONS.items()
+                    if not args.regions or any(x.strip().lower() in r.lower()
+                                               for x in args.regions.split(","))]
+    for region, stations in region_items:
         ok, found = 0, {}
         for name in stations:
             try:
@@ -196,7 +240,11 @@ def main():
                 continue
             for st in data.get("stopTimes", []):
                 mode = st.get("mode")
-                cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
+                trip_cancelled = bool(st.get("tripCancelled"))
+                stop_cancelled = bool(st.get("cancelled")) and not trip_cancelled
+                cancelled = trip_cancelled or stop_cancelled
+                if stop_cancelled and portion_artefakt(st):
+                    continue
                 if not st.get("realTime") and not cancelled:
                     continue
                 p = st.get("place") or {}
@@ -211,6 +259,16 @@ def main():
                     continue
                 if delay > 720:  # Vortags-Artefakte (+1300/+1400 Min.) nie posten
                     continue
+                # Datenartefakte (Kiel X60 +633/+186, 15.12.2026): Stadtverkehr
+                # mit >180 Min. Verspaetung oder Planzeit >90 Min. vorbei ist
+                # keine echte Meldung mehr; Schiene grosszuegiger (Fernwirkung).
+                sched0 = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
+                alter_min = ((datetime.now(timezone.utc) - sched0).total_seconds() / 60
+                             if sched0 else 0)
+                if mode in ("BUS", "TRAM", "SUBWAY") and (delay > 180 or alter_min > 90):
+                    continue
+                if mode in ("REGIONAL_RAIL", "SUBURBAN", "RAIL") and delay > 360:
+                    continue
                 line = st.get("displayName") or st.get("tripShortName") or "Linie"
                 sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
                 tid = str(st.get("tripId") or "")
@@ -223,6 +281,8 @@ def main():
                 key = f"{region}|{line}|{to}|{date}|{uniq}"
                 rec = {"key": key, "region": region, "line": line, "mode": mode,
                        "date": date, "delay_min": delay, "cancelled": cancelled,
+                       "trip_cancelled": trip_cancelled,
+                       "stop_cancelled": stop_cancelled,
                        "station": p.get("name") or name,
                        "from": (st.get("tripFrom") or {}).get("name"), "to": to,
                        "planned": sched.astimezone(BERLIN).strftime("%H:%M") if sched else None,
