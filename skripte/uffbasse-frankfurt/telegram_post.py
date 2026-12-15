@@ -449,7 +449,16 @@ def main() -> int:
     elif args.command == "chat-member":
         out = call("getChatMember", {"chat_id": args.chat_id, "user_id": args.user_id})
     elif args.command == "set-description":
-        out = call("setChatDescription", {"chat_id": args.chat_id, "description": args.description[:255]})
+        # Klaus 16.12.2026: Beschreibung max. 255 Zeichen, Botname muss
+        # vollständig sichtbar bleiben. Nie still abschneiden (das hat
+        # @Uffbasse_bot am Ende gekappt) – zu langen Text ablehnen.
+        if len(args.description) > 255:
+            parser.error(
+                f"description too long: {len(args.description)} chars "
+                "(Telegram max 255). Shorten it, keep @Uffbasse_bot "
+                "complete at the end; never truncate silently."
+            )
+        out = call("setChatDescription", {"chat_id": args.chat_id, "description": args.description})
     elif args.command == "set-title":
         out = call("setChatTitle", {"chat_id": args.chat_id, "title": args.title[:128]})
     elif args.command == "set-admin-title":
