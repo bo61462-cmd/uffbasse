@@ -18,6 +18,9 @@ Quelle/Lizenz: Daten Wiener Linien, CC BY 4.0 (Stadt Wien Open Data).
 import argparse, csv, html, io, json, os, re, time, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_operator import enrich as _operator_enrich
 
 BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://www.wienerlinien.at/ogd_realtime"
@@ -85,10 +88,7 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
         elif planned:
             zeile += f", plan {planned}"
         zeile += f": {title}"
-    zeile += " (Wiener Linien)"
-    if reason and reason != title:
-        zeile += f" – {reason}"
-    return {"key": key, "region": REGION, "line": line, "mode": mode,
+    _r = {"key": key, "region": REGION, "line": line, "mode": mode,
             "date": datetime.now(BERLIN).date().isoformat(),
             "delay_min": delay, "cancelled": False,
             "station": station, "from": None, "to": to, "planned": planned,
@@ -96,6 +96,11 @@ def make_rec(key, line, mode, title, reason, delay=0, planned=None,
             "source": "Wiener Linien Echtzeit-API (Open Data, CC BY 4.0)",
             "kategorie_rang": rang, "kategorie": label,
             "kategorie_emoji": emoji, "zeile": zeile}
+    _sfx = _operator_enrich(_r)
+    if _sfx: _r["zeile"] += f" {_sfx}"
+    if reason and reason != title:
+        _r["zeile"] += f" – {reason}"
+    return _r
 
 
 def clean_text(text):

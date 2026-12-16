@@ -23,6 +23,8 @@ mit Msg-IDs je Region, geposteten/unterdrueckten Kennungen, Fehlern.
 import argparse, collections, json, os, re, subprocess, sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_operator import merge_operator as _merge_operator
 
 BERLIN = ZoneInfo("Europe/Berlin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,8 +44,7 @@ SOURCES = [
 ]
 # Ziel-Chat-IDs stehen bewusst NICHT im oeffentlichen Repo (keine
 # Chat-IDs publizieren). Lokal als JSON-Datei oepnv_chats.json neben
-# diesem Skript ablegen, z. B. {"OePNV.Berlin": -100..., ...}, oder
-# Pfad per Umgebungsvariable OEPNV_CHATS setzen.
+# diesem Skript ablegen oder Pfad per OEPNV_CHATS setzen.
 def _load_chats():
     path = os.environ.get("OEPNV_CHATS") or os.path.join(HERE, "oepnv_chats.json")
     try:
@@ -239,6 +240,7 @@ def main():
                             if a["_source"] != src
                             and same_event(a, cand)), None)
                 if dup:
+                    _merge_operator(dup, cand)
                     suppressed_cross.append(
                         {"key": cand["key"], "region": region,
                          "grund": f"quellenübergreifend doppelt zu "

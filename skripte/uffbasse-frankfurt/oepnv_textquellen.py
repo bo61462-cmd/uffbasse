@@ -21,6 +21,9 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_operator import enrich as _operator_enrich
 
 BERLIN = ZoneInfo("Europe/Berlin")
 UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
@@ -86,7 +89,7 @@ def rec(region, agency, source, key_id, text, when):
         text = (cut[:m[-1].start() + 1] + " …" if m
                 and m[-1].start() > 600
                 else cut.rsplit(" ", 1)[0].rstrip(" ,;:") + " …")
-    return {"key": f"{region}|text|{key_id}", "region": region,
+    _r = {"key": f"{region}|text|{key_id}", "region": region,
             "line": None, "mode": None,
             "date": when.astimezone(BERLIN).date().isoformat(),
             "delay_min": 0, "cancelled": bool(
@@ -98,7 +101,10 @@ def rec(region, agency, source, key_id, text, when):
             "published_at": when.isoformat(),
             "kategorie_rang": 60, "kategorie": "Störungsmeldung",
             "kategorie_emoji": "⚠️",
-            "zeile": f"⚠️ {text} ({agency}, Quelle: {source})"}
+            "zeile": f"⚠️ {text}"}
+    _sfx = _operator_enrich(_r)
+    _r["zeile"] += f" {_sfx[:-1]}, Quelle: {source})" if _sfx else f" (Quelle: {source})"
+    return _r
 
 
 def fresh(when, now):

@@ -19,6 +19,9 @@ kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
 import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_operator import enrich as _operator_enrich
 
 BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
@@ -169,7 +172,8 @@ def zeile(rec):
         elif rec.get("station"):
             txt += f", ab {rec['station']}"
         txt += f": +{rec.get('delay_min', 0)} Min."
-    if rec.get("agency"): txt += f" ({rec['agency']})"
+    _sfx = _operator_enrich(rec)
+    if _sfx: txt += f" {_sfx}"
     if rec.get("reason"): txt += f" – {rec['reason']}"
     rec["zeile"] = txt
     return txt

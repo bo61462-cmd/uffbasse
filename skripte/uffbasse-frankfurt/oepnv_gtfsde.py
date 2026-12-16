@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_operator import enrich as _operator_enrich
 from gtfsde_abdeckung import (fields, signed, load_static, region_of,
                               ROUTE_TYPE_MODE, UA, RT_URL, STATIC_URL)
 
@@ -71,14 +72,18 @@ def rec(key, region, line, mode, delay, cancelled, agency, date,
     if zeile is None:
         status = ("fällt aus (alle Halte entfallen)" if cancelled
                   else f"+{delay} Min.")
-        zeile = f"{emoji} {label} {line}: {status} ({agency})"
-    return {"key": key, "region": region, "line": line, "mode": mode,
+        zeile = f"{emoji} {label} {line}: {status}"
+    _r = {"key": key, "region": region, "line": line, "mode": mode,
             "date": date, "delay_min": delay, "cancelled": cancelled,
             "agency": agency, "reason": reason, "source": SOURCE,
             "trip_id": trip_id, "_ref_stop": ref_stop,
             "from": None, "to": None, "station": None, "planned": None,
             "kategorie_rang": rang, "kategorie": label,
             "kategorie_emoji": emoji, "zeile": zeile}
+    _sfx = _operator_enrich(_r)
+    if _sfx:
+        _r["zeile"] += f" {_sfx}"
+    return _r
 
 
 def build_zeile(r):
@@ -100,7 +105,8 @@ def build_zeile(r):
         elif r.get("station"):
             txt += f", ab {r['station']}"
         txt += f": +{r['delay_min']} Min."
-    txt += f" ({r['agency']})"
+    _sfx = _operator_enrich(r)
+    if _sfx: txt += f" {_sfx}"
     r["zeile"] = txt
     return txt
 
@@ -258,7 +264,7 @@ def parse(data, routes, trips_map, now):
                 continue
             for region, agency in regions.items():
                 key = f"{region}|gtfsde-alert|{eid}"
-                zeile = f"⚠️ {text} ({agency})"
+                zeile = f"⚠️ {text}"
                 found[key] = rec(key, region, None, "Bus", 0, False,
                                  agency, now.date().isoformat(),
                                  zeile=zeile, reason=text)
