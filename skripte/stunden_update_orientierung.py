@@ -112,7 +112,7 @@ NICHT_VERFEHLEN = [
     "Düsseldorf-Neuss-Mettmann", "Duisburg-Moers-Kleve", "Oberhausen-Bottrop",
     "Nürnberg-Fürth-Erlangen", "Braunschweig-Wolfsburg-Salzgitter",
     "Hannover-Hildesheim", "Würzburg-Schweinfurt-Main-Tauber", "Kempten-Allgäu",
-    "Landshut-Niederbayern", "Passau-Niederbayern-Braunau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl-Strassburg", "Göttingen-Nordhessen", "Thüringen-Kyffhäuser", "Chemnitz-Plauen-Vogtland-Erzgebirge", "Koblenz-Mayen-Koblenz-Neuwied", "Trier-Eifel-Mosel-Hunsrück-Luxemburg", "Mittelhessen", "Fulda-Vogelsberg", "Siegen-Wittgenstein-Olpe", "Bonn-Rhein-Sieg-Ahrweiler", "Osnabrück-Emsland", "Oldenburger Münsterland",  "Sangerhausen-Südharz", "Neuruppin-Prignitz", "Paderborn-Hochstift-Lippe", "Grafschaft Bentheim", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach-Basel-Colmar-Mulhouse", "Coburg-Oberfranken-Südthüringen", "Burghausen-Mühldorf-Altötting", "Lüneburg-Heide", "Saarbrücken-Saarland-Metz", "Rheine", "Biberach-Oberschwaben",
+    "Landshut-Niederbayern", "Passau-Niederbayern-Braunau", "Dortmund-Kreis Unna", "Offenburg-Ortenau-Kehl-Strassburg", "Göttingen-Nordhessen", "Thüringen-Kyffhäuser", "Chemnitz-Plauen-Vogtland-Erzgebirge", "Koblenz-Mayen-Koblenz-Neuwied", "Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien", "Mittelhessen", "Fulda-Vogelsberg", "Siegen-Wittgenstein-Olpe", "Bonn-Rhein-Sieg-Ahrweiler", "Osnabrück-Emsland", "Oldenburger Münsterland",  "Sangerhausen-Südharz", "Neuruppin-Prignitz", "Paderborn-Hochstift-Lippe", "Grafschaft Bentheim", "Bielefeld-Gütersloh", "Schwarzwald-Freudenstadt", "Harz", "Freiburg-Lörrach-Basel-Colmar-Mulhouse", "Coburg-Oberfranken-Südthüringen", "Burghausen-Mühldorf-Altötting", "Lüneburg-Heide", "Saarbrücken-Saarland-Metz", "Rheine", "Biberach-Oberschwaben",
     "Arnsberg-Hochsauerland-Winterberg", "Aalen", "Göppingen",
     # Ost/RLP/Bayern 16.12.2026 00:43-00:52 CET
     "Berlin-Potsdam-Umland", "Frankfurt (Oder)-Oderland-Slubice", "Neubrandenburg-Mecklenburgische Seenplatte",
@@ -175,7 +175,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Herne-Recklinghausen": "Herne, Recklinghausen & Kreis Recklinghausen (Castrop-Rauxel, Marl, Dorsten, Gladbeck, Herten, Datteln, Waltrop); A2/A42/A43/A52, NRW",
     "Blitzer.Bochum-Gelsenkirchen": "Bochum & Gelsenkirchen inkl. Wattenscheid; A2/A40/A42/A43/A52, NRW",
     "Blitzer.Oberhausen-Bottrop-Mülheim": "Oberhausen, Bottrop & Muelheim an der Ruhr; A2/A3/A40/A42/A516, NRW",
-    "Blitzer.Braunschweig-Wolfsburg-Salzgitter": "Braunschweig, Wolfsburg, Salzgitter, Landkreis Gifhorn komplett & Peine (Peine-Meldungen BEIDE Ziele hier + Hannover-Hildesheim); A2/A39/A391/A395, Niedersachsen",
+    "Blitzer.Braunschweig-Wolfsburg-Salzgitter": "Braunschweig, Wolfsburg, Salzgitter, Landkreis Gifhorn komplett, Peine, Helmstedt, Landkreis Wolfenbuettel & Landkreis Goslar (Goslar, Bad Harzburg, Clausthal-Zellerfeld, Langelsheim, Liebenburg, Seesen; Goslar/Harz-Grenzorte uebergreifend Blitzer.Harz; Peine BEIDE Ziele hier + Hannover-Hildesheim); A2/A36/A39/A391/A395 B4/B6/B82/B188/B248, Niedersachsen",
     "Blitzer.Würzburg-Schweinfurt-Main-Tauber": "Wuerzburg, Schweinfurt, Main-Tauber-Kreis (Tauberbischofsheim, Wertheim, Bad Mergentheim) & Neckar-Odenwald-Kreis (Mosbach, Buchen, Wallduern, Osterburken); Heilbronn Grenzorte uebergreifend; A3/A7/A70/A71/A81, Bayern/BW",
     "Blitzer.Kempten-Allgäu": "Kempten, Allgaeu/Oberallgaeu & Kleinwalsertal AT (Immenstadt, Sonthofen, Oberstdorf, Mittelberg/Riezlern/Hirschegg/Baad AT); A7 B12/B19/B309 L201, Bayern/Oesterreich",
     "Blitzer.Landshut": "Landshut & Landkreis Landshut (Ergolding, Altdorf, Essenbach, Vilsbiburg); A92 B11/B15/B299, Bayern",
@@ -206,7 +206,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Mannheim-Heidelberg-Rhein-Neckar": "Mannheim, Heidelberg, Rhein-Neckar-Kreis; Spiegel Ludwigshafen<->Mannheim",
     "Blitzer.Rhein-Nahe-Rheinhessen": "Worms Stadt, Landkreis Alzey-Worms, Mainz-Bingen, Bad Kreuznach, Idar-Oberstein, Birkenfeld; Spiegel Worms<->Frankenthal, Worms bleibt Rheinhessen",
     "Blitzer.Koblenz-Mayen-Koblenz-Neuwied": "Koblenz, Mayen-Koblenz, Cochem-Zell, Neuwied, Linz, Bad Hoenningen, Dierdorf, Puderbach; fliessender Uebergang",
-    "Blitzer.Trier-Eifel-Mosel-Hunsrueck-Luxemburg": "Trier, Trier-Saarburg, Eifelkreis, Vulkaneifel, Bernkastel-Wittlich, Rhein-Hunsrueck + Luxemburg LU Grenzraum",
+    "Blitzer.Trier-Eifel-Mosel-Hunsrueck-Luxemburg-Belgien": "Trier, Trier-Saarburg, Eifelkreis, Vulkaneifel, Bernkastel-Wittlich, Rhein-Hunsrueck + Luxemburg LU + belgischer Grenzraum BE Ostbelgien/Deutschsprachige Gemeinschaft (Eupen, St. Vith, Malmedy, Buellingen, Buetgenbach, Amel, Burg-Reuland) und Arlon/Provinz Luxemburg Grenzorte; belgisch DE/FR bzw NL nach Ort, Eupen/noerdliches Ostbelgien Grenzorte auch Aachen-Eifel-Maastricht-Luettich, Luettich/Maastricht primaer Aachen",
     "Blitzer.Aachen-Eifel-Maastricht-Lüttich": "Aachen, Staedteregion inkl. Monschau, Eifel, West-Kreis Dueren + Maastricht NL/Lüttich BE Grenzraum; Ost-Dueren zu Koeln",
     "Blitzer.Bonn-Rhein-Sieg-Ahrweiler-Euskirchen": "Bonn, Rhein-Sieg, Ahrweiler, Kreis Euskirchen; Zuelpich/Weilerswist Grenzorte Aachen/Koeln",
     "Blitzer.Regensburg-Oberpfalz-Cham": "Regensburg, Oberpfalz Amberg/Weiden/Schwandorf/Neumarkt & Landkreis Cham aufgeteilt West/Cham/Roding hier, Ost/Furth im Wald/Waldmuenchen CZ-Grenzraum zweisprachig DE/CS; Passau Abgrenzung",
@@ -227,7 +227,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Grafschaft Bentheim": "Nordhorn & Landkreis Grafschaft Bentheim (Bad Bentheim, Schuettorf, Neuenhaus, Emlichheim, Uelsen); A30/A31 B213/B403/B481, Niedersachsen",
     "Blitzer.Bielefeld-Gütersloh": "Bielefeld, Guetersloh & Kreis Guetersloh (Rheda-Wiedenbrueck, Rietberg, Verl, Harsewinkel); A2/A33 B61/B68, NRW",
     "Blitzer.Schwarzwald-Freudenstadt": "Freudenstadt & Landkreis Freudenstadt/Nordschwarzwald (Baiersbronn, Horb, Dornstetten, Alpirsbach); B28/B294/B462/B500, Baden-Wuerttemberg",
-    "Blitzer.Harz": "Harz Ober/West/Ost/Nord (Goslar, Clausthal-Zellerfeld, Osterode, Bad Harzburg, Wernigerode, Quedlinburg, Blankenburg, Thale, Braunlage, St. Andreasberg, Hahnenklee, Torfhaus/Brocken); B4/B6/B27/B81/B242, Niedersachsen/Sachsen-Anhalt/Thueringen",
+    "Blitzer.Harz": "Harz Ober/West/Ost/Nord (Goslar, Clausthal-Zellerfeld, Osterode, Bad Harzburg, Wernigerode, Quedlinburg, Blankenburg, Thale, Braunlage, St. Andreasberg, Hahnenklee, Torfhaus/Brocken); Landkreis Goslar primaer Braunschweig-Wolfsburg-Salzgitter, Goslar/Harz-Grenzorte uebergreifend hier; B4/B6/B27/B81/B242, Niedersachsen/Sachsen-Anhalt/Thueringen",
     "Blitzer.Freiburg-Lörrach-Basel-Colmar-Mulhouse": "Freiburg, Breisgau-Hochschwarzwald, Landkreis Loerrach, Waldshut-West + Basel-Stadt/Basel-Landschaft CH + Grand Est Colmar/Mulhouse/Haut-Rhin-Sued FR zweisprachig DE/FR; Haguenau bei Karlsruhe, Strassburg bei Offenburg, Waldshut-Ost bei Bodensee",
     "Blitzer.Thüringen-Kyffhäuser": "Thueringen inkl. Kyffhaeuser, Muehlhausen/Thueringen & Unstrut-Hainich-Kreis + Gera; Eichsfeld-Grenzorte uebergreifend Goettingen-Nordhessen, Suedthueringen bei Coburg, Altenburger Land bei Leipzig",
     "Blitzer.Chemnitz-Plauen-Vogtland-Erzgebirge": "Chemnitz, Plauen, Vogtland, Zwickau, Erzgebirge & Mittelsachsen-West (Doebeln, Mittweida, Hainichen, Frankenberg); Freiberg bei Dresden, Grenzorte uebergreifend",
@@ -263,7 +263,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Tübingen-Reutlingen-Zollernalb": "Tuebingen, Reutlingen, Zollernalbkreis (Balingen, Albstadt, Hechingen) & Landkreis Sigmaringen; Bodensee Grenzorte uebergreifend, Stuttgart-Umland noerdlich",
     "Blitzer.Karlsruhe-Baden-Baden-Haguenau": "Karlsruhe, Landkreis Karlsruhe, Baden-Baden, Rastatt-Grenzorte + Grand Est Haguenau/Bas-Rhin-Nord FR (Wissembourg/Lauterbourg Grenzorte Vorderpfalz) zweisprachig DE/FR; Spiegel Landkreis Suedliche Weinstrasse (Landau, Bad Bergzabern, Edenkoben, Annweiler, Herxheim, Kandel primaer Vorderpfalz) hierher und Karlsruhe/Baden-Baden-Grenzorte Vorderpfalz, Dedup je Ziel; Strassburg bei Offenburg, Colmar/Mulhouse bei Freiburg-Basel",
     "Blitzer.Offenburg-Ortenau-Kehl-Strassburg": "Offenburg, Ortenaukreis, Kehl + Grand Est Strassburg/Bas-Rhin-Sued FR zweisprachig DE/FR; Haguenau bei Karlsruhe, Colmar/Mulhouse bei Freiburg-Basel",
-    "Blitzer.Trier-Eifel-Mosel-Hunsrueck-Luxemburg": "Trier, Eifel, Mosel, Hunsrueck + Luxemburg LU; Grand Est Nancy/Meurthe-et-Moselle Grenzorte uebergreifend Saarbruecken-Saarland-Metz FR zweisprachig DE/FR, Metz primaer Saarland",
+    "Blitzer.Trier-Eifel-Mosel-Hunsrueck-Luxemburg-Belgien": "Trier, Eifel, Mosel, Hunsrueck + Luxemburg LU + Ostbelgien/Arlon BE; Grand Est Nancy/Meurthe-et-Moselle Grenzorte uebergreifend Saarbruecken-Saarland-Metz FR zweisprachig DE/FR, Metz primaer Saarland; belgisch DE/FR bzw NL nach Ort",
 }
 
 # Feste Gebiets-Korrekturen: Ort -> erlaubte Bundesland-/Europa-Ziele.
