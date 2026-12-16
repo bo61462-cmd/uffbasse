@@ -324,8 +324,18 @@ def list_chats() -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--bot", choices=("uffbasse", "floeckchen"), default="uffbasse",
+        help="uffbasse = @Uffbasse_bot (custom.telegram), "
+             "floeckchen = @uffbasse069_testbot (custom.telegram-testbot)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("get-me")
+    sub.add_parser("get-my-description")
+    smd = sub.add_parser("set-my-description")
+    smd.add_argument("--description", required=True)
+    sub.add_parser("get-my-short-description")
+    smsd = sub.add_parser("set-my-short-description")
+    smsd.add_argument("--description", required=True)
     smp = sub.add_parser("set-my-profile-photo")
     smp.add_argument("--photo", required=True, type=Path)
     gupp = sub.add_parser("get-user-profile-photos")
@@ -425,9 +435,24 @@ def main() -> int:
     poll.add_argument("--not-anonymous", action="store_true",
                       help="show who voted (default: anonymous)")
     args = parser.parse_args()
+    global CREDENTIAL
+    CREDENTIAL = ("custom.telegram-testbot" if args.bot == "floeckchen"
+                  else "custom.telegram")
 
     if args.command == "get-me":
         out = call("getMe")
+    elif args.command == "get-my-description":
+        out = call("getMyDescription")
+    elif args.command == "set-my-description":
+        if len(args.description) > 512:
+            parser.error(f"bot description too long: {len(args.description)} chars (Telegram max 512)")
+        out = call("setMyDescription", {"description": args.description})
+    elif args.command == "get-my-short-description":
+        out = call("getMyShortDescription")
+    elif args.command == "set-my-short-description":
+        if len(args.description) > 120:
+            parser.error(f"bot short description too long: {len(args.description)} chars (Telegram max 120)")
+        out = call("setMyShortDescription", {"short_description": args.description})
     elif args.command == "set-my-profile-photo":
         if not args.photo.is_file():
             parser.error(f"photo not found: {args.photo}")
