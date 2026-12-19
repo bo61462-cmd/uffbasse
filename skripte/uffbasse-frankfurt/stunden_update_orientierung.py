@@ -7,14 +7,25 @@ aber NIEMALS generisch und NIEMALS mit fremden Regionen.
 
 Orientierung, damit der Fehler nicht wieder passiert:
 1. Soll-Liste = Community-/Gesamtpaket-Liste aller eigenen Ziele.
-   Keine Gruppe / keinen Kanal verfehlen (Stand 16.12.2026
-   00:55 CET: 143 Stunden-Ziele = 142 oeffentlich + 1 intern;
-   Gesamtpaket/Website 169 oeffentliche t.me-Links, 0 Duplikate).
+   Keine Gruppe / keinen Kanal verfehlen (Stand 19.12.2026,
+   Fix Routing: 189 oeffentliche Stunden-Ziele + 1 intern;
+   143 bisher + 46 Blitzer-Regionalziele der Batches 16.12.2026).
+   Soll-Liste IMMER frisch aus dem State-Inventar erzeugen
+   (telegram_city_groups + telegram_own_channels), NIEMALS aus
+   einem alten Snapshot/einer Vorlauf-Soll-Liste kopieren.
    Ausnahmen nur: Hauptquartier (reines Verzeichnis),
-   OePNV-/Bahn-Ticker (eigener 5-Minuten-Takt), Plauder-Info (nur Promo),
-   internes Ziel (eigenes internes Stunden-Update, nie oeffentlich
-   nennen/verlinken, kein Uffbasse-Branding), fremde/Phase-out-Gruppen,
-   verknuepfte Kanaele (zaehlen ueber Auto-Forward, keine Doppelposts).
+   OePNV-Ticker (28 Regionalticker inkl. OePNV.Muenster +
+   OePNV.Zentrale, eigener Takt), Bahn.Ticker (eigener
+   5-Minuten-Takt), FlixBus.Ticker, RheinMain.Aktuell (nur
+   Grosslagen-Kopplung), Talk with the Bot (Austausch, keine
+   Sichtungen), Plauder-Info (nur Promo), internes Ziel
+   (eigenes internes Stunden-Update, nie oeffentlich nennen/
+   verlinken, kein Uffbasse-Branding), fremde/Phase-out-Gruppen.
+   KEINE Ausnahme verknuepfte Kanaele (Klaus 14.12.2026 21:52):
+   BlitzerBerlin und Uffbasse.Wiesbaden/Mainz bekommen ihr
+   eigenes regionales Stunden-Update direkt in den Kanal;
+   Auto-Forward in die verknuepfte Gruppe ist dort Kanal-Kopie,
+   kein Grund, den Kanal leer zu lassen.
    Neue eigene Chats ab Einrichtung automatisch aufnehmen.
    Dresden, Karlsruhe, Freiburg, Magdeburg, Rostock, Muenster und
    Chemnitz gehoeren ausdruecklich dazu (wurden am 13.12. vergessen).
@@ -106,7 +117,12 @@ AUSNAHMEN = {
     "plauder_info": "nur Promo",
     "ukraine_geheim": "eigenes internes Stunden-Update, nie oeffentlich nennen/verlinken, kein Uffbasse-Branding",
     "fremd_phaseout": "fremde/Phase-out-Gruppe",
-    "verknuepfter_kanal": "zaehlt ueber Auto-Forward, kein Doppelpost",
+    "flixbus_ticker": "eigener Ticker, kein Stunden-Update",
+    "rheinmain_aktuell": "nur Grosslagen-Kopplung, kein Stunden-Update",
+    "talk_with_the_bot": "Austausch, keine Sichtungen, kein Stunden-Update",
+    # KEINE Ausnahme: verknuepfte Kanaele BlitzerBerlin und
+    # Uffbasse.Wiesbaden/Mainz bekommen eigenes Stunden-Update
+    # direkt in den Kanal (Klaus 14.12.2026 21:52).
 }
 
 # Am 13.12.2026 vergessene eigene Ziele - ausdruecklich Soll.
@@ -145,7 +161,8 @@ NICHT_VERFEHLEN = [
 ]
 
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
-# oepnv_regional.py REGIONS). Stand 15.12.2026 inkl. neuer Ticker.
+# oepnv_regional.py REGIONS). Stand 19.12.2026: 28 Regionalticker
+# inkl. OePNV.Muenster (16.12.2026) + Zentrale + Bahn + FlixBus.
 OEPNV_TICKER = [
     "ÖPNV.Zentrale", "Bahn.Ticker", "ÖPNV.Rhein-Neckar",
     "ÖPNV.Rhein-Main", "ÖPNV.Berlin", "ÖPNV.Ruhrgebiet",
@@ -156,7 +173,7 @@ OEPNV_TICKER = [
     "ÖPNV.Bielefeld", "ÖPNV.Kassel", "ÖPNV.Karlsruhe",
     "ÖPNV.Augsburg", "ÖPNV.Braunschweig", "ÖPNV.Chemnitz",
     "ÖPNV.Kiel", "ÖPNV.Halle", "ÖPNV.Magdeburg",
-    "ÖPNV.Freiburg", "ÖPNV.Saarbrücken", "FlixBus.Ticker",
+    "ÖPNV.Freiburg", "ÖPNV.Saarbrücken", "ÖPNV.Münster", "FlixBus.Ticker",
 ]
 
 # Neue eigene Blitzer-Ziele 15.12.2026, Stunden-Update regional.
@@ -189,7 +206,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Bodensee-Vorarlberg": "Konstanz, Friedrichshafen, Ravensburg/Bodenseekreis, Lindau, Singen, Waldshut-Ost (Waldshut-Tiengen, Jestetten, Klettgau, Stuehlingen, Bonndorf) + Vorarlberg AT (Bregenz, Dornbirn, Hohenems, Feldkirch, Bludenz, Bregenzerwald, Montafon, Arlberg-West), Liechtenstein LI, St. Gallen CH, Schaffhausen CH; Waldshut-West bei Freiburg",
     "Blitzer.Nordfriesland-Dithmarschen": "Husum, Sylt, Föhr, Amrum, Heide, Brunsbüttel, Itzehoe/Steinburg; A23 B5/B199/B200/B203/B204",
     "Blitzer.Rheine-Steinfurt-Enschede": "Rheine & Kreis Steinfurt (Emsdetten, Neuenkirchen, Wettringen, Hoerstel, Salzbergen, Ochtrup) + Enschede/Oldenzaal NL Grenzraum zweisprachig DE/NL; A1/A30/A31 B54/B70/B481, NRW/NL",
-    "Blitzer.Berlin-Potsdam-Umland": "NUR Berlin, Potsdam und direkt angrenzende Gemeinden/A10-Umfeld (Klaus 16.12.2026: Berlin nur Berlin); KEINE Brandenburg-/Uckermark-Meldungen (Prenzlau, Schwedt, Angermuende, Templin, A11 Kreuz Uckermark) in Berlin-Ziele, die nur Brandenburg-Uckermark; Cottbus/Frankfurt Oder/Neuruppin eigene Ziele",
+    "Blitzer.Berlin-Potsdam-Umland": "NUR Berlin, Potsdam und direkt angrenzende Gemeinden/A10-Umfeld (Klaus 16.12.2026: Berlin nur Berlin); Oranienburg/Oberhavel NICHT hierher (noerdlich A10, lokal Blitzer.Oranienburg + Brandenburg-Uckermark), nur A10-Abschnitt/Grenzorte mit Berlin-Bezug; KEINE Brandenburg-/Uckermark-Meldungen (Prenzlau, Schwedt, Angermuende, Templin, A11 Kreuz Uckermark) in Berlin-Ziele, die nur Brandenburg-Uckermark; Cottbus/Frankfurt Oder/Neuruppin eigene Ziele",
     "Blitzer.Frankfurt (Oder)-Oderland-Slubice": "Frankfurt Oder, Maerkisch-Oderland-Ost, Oder-Spree-Ost, Eisenhuettenstadt, Seelow, Schwedt-Grenzorte + Slubice PL Grenzraum zweisprachig DE/PL; A12 B1/B5/B87/B112, PL A2/DK31",
     "Blitzer.Cottbus-Lausitz": "Cottbus, Spree-Neisse, Oberspreewald-Lausitz, Elbe-Elster, Dahme-Spreewald-Sued; A13/A15",
     "Blitzer.Neubrandenburg-Mecklenburgische Seenplatte": "Neubrandenburg, Seenplatte, Waren, Neustrelitz, Demmin; A19/A20",
@@ -213,13 +230,13 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Stuttgart-Umland-Esslingen": "Stuttgart, Rems-Murr, Boeblingen, Esslingen/Landkreis Esslingen; Ludwigsburg eigenes Ziel",
     "Blitzer.Muenchen-Umland": "Muenchen, Landkreis Muenchen, Freising, Erding, Ebersberg, Starnberg, Fuerstenfeldbruck, Dachau, Bad Toelz",
     "Blitzer.Ingolstadt-Altmuehl": "Ingolstadt, Eichstaett, Neuburg-Schrobenhausen, Pfaffenhofen, Altmuehltal; Donau-Ries-Grenzorte uebergreifend, primaer Augsburg",
-    "Blitzer.Passau-Niederbayern-Braunau-Mühlviertel": "Passau, Pocking, Vilshofen, Freyung-Grafenau, Deggendorf, Regen + Bezirk Braunau/Innviertel AT (Braunau, Ried, Schaerding, Simbach Grenzorte) + Muehlviertel-Grenzachse AT (Rohrbach, Aigen-Schlaegl, Kollerschlag, Julbach); Waldviertel Transit Europa; A3/A8-AT B8/B12/B85/B388, Bayern/AT",
+    "Blitzer.Passau-Niederbayern-Braunau-Mühlviertel": "Passau, Pocking, Vilshofen, Freyung-Grafenau-Grenzorte, Regen-Grenzorte + Deggendorf nur regional zusaetzlich (lokal Blitzer.Deggendorf, Waldorte Blitzer.Bayerischer Wald) + Bezirk Braunau/Innviertel AT (Braunau, Ried, Schaerding, Simbach Grenzorte) + Muehlviertel-Grenzachse AT (Rohrbach, Aigen-Schlaegl, Kollerschlag, Julbach); Waldviertel Transit Europa; A3/A8-AT B8/B12/B85/B388, Bayern/AT",
     "Blitzer.Landshut-Niederbayern": "Landshut, Dingolfing-Landau, Rottal-Inn; West-Niederbayern",
     "Blitzer.Rosenheim-Chiemgau-Kufstein": "Rosenheim, Chiemgau, Traunstein + Bezirk Kufstein AT (Kufstein, Woergl, Kitzbuehel-/Saalfelden-Pinzgau-Grenzorte) primaer hier; Garmisch-Tirol westlich, Freilassing-Salzburg oestlich",
     "Blitzer.Coburg-Oberfranken-Südthüringen": "Coburg, Kronach, Lichtenfels & Suedthueringen (Suhl, Sonneberg, Hildburghausen, Schmalkalden-Meiningen); Bayreuth-Bamberg-Hof Abgrenzung",
     "Blitzer.Biberach-Oberschwaben": "Landkreis Biberach/Oberschwaben (Biberach an der Riss, Laupheim, Riedlingen, Ochsenhausen, Bad Buchau, Bad Schussenried, Erolzheim) + Memmingen/Unterallgaeu-Grenzorte uebergreifend; A7/A96 B30/B312/B465, BW; Dorsten bei Herne-Recklinghausen",
     "Blitzer.Arnsberg-Hochsauerland-Winterberg": "Arnsberg, Hochsauerlandkreis & Winterberg (Meschede, Brilon, Sundern, Schmallenberg, Marsberg); A46 B7/B55/B229/B236/B480, NRW. Grenz-Sonderfall Winterberg: Meldungen rundum zusaetzlich in angrenzende Gebiete (Waldeck/Goettingen-Nordhessen, Siegen-Wittgenstein-Olpe) und umgekehrt",
-    "Blitzer.Aalen": "Aalen & Ostalbkreis (Schwaebisch Gmuend, Ellwangen, Bopfingen, Lorch, Neresheim); A7 B19/B29/B466, Baden-Wuerttemberg",
+    "Blitzer.Aalen": "Aalen & Ostalbkreis-Ost (Ellwangen, Bopfingen, Lorch, Neresheim); Schwaebisch Gmuend lokal eigenes Ziel, hier nur regional zusaetzlich; A7 B19/B29/B466, Baden-Wuerttemberg",
     "Blitzer.Limburg-Weilburg/Westerwald-Altenkirchen": "Limburg-Weilburg, Westerwald & Landkreis Altenkirchen (Altenkirchen, Betzdorf, Wissen, Kirchen/Sieg, Herdorf, Daaden, Hamm/Sieg, Flammersfeld, Horhausen, Weyerbusch); A3 B8/B49/B54/B62/B255/B414, Hessen/Rheinland-Pfalz",
     "Blitzer.Göttingen-Nordhessen": "Goettingen, Northeim, Eichsfeld, Warburg & Nordhessen/Kassel; Muehlhausen/Unstrut-Hainich primaer Thueringen-Kyffhaeuser, Eichsfeld-Grenzorte uebergreifend hier; A7/A38/A44/A49/A569",
     "Blitzer.Paderborn-Hochstift-Lippe": "Paderborn, Hochstift/Kreis Hoexter & Kreis Lippe (Detmold, Lemgo, Bad Salzuflen, Lage, Blomberg, Horn-Bad Meinberg) OHNE Warburg (Warburg bei Goettingen-Nordhessen); A2/A33/A44 B1/B64/B66/B68/B83/B239, NRW",
@@ -264,6 +281,112 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Wien": "Wien, Niederoesterreich-Umland, Weinviertel-Sued, Burgenland-Nord Grenzorte AT, Deutsch mit Flagge; Steiermark/Kaernten/Burgenland-Sued nur Europa/Wien-Transit, nie Elsass/Holland/fremde Transitmeldungen",
 }
 
+# Neue eigene Blitzer-Regionalziele 16.12.2026 (Batches 13:47/14:02/
+# 14:17/21:36/21:44), Stunden-Update regional, Einzelrouting
+# lokal + regional (Eltern/Nachbarn) + Bundesland-Ziel.
+# Fix 19.12.2026: diese 46 fehlten in der Stunden-Soll-Liste.
+NEUE_BLITZER_ZIELE_2026_12_16 = {
+    "Blitzer.Schwerin-Wismar": "Schwerin, Wismar, Nordwestmecklenburg, Ludwigslust-Parchim; Bundesland Mecklenburg-Vorpommern. Eltern Blitzer.Mecklenburg-Vorpommern; Nachbarn Schwerin-Westmecklenburg-Parchim, Rostock-Mittleres Mecklenburg, Lübeck-Ostholstein. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Konstanz-Hegau-Schaffhausen 🇨🇭": "Konstanz, Singen, Hegau, Landkreis Konstanz + Schaffhausen CH (DE/CH, Deutsch mit Flagge); Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Bodensee-Vorarlberg, Friedrichshafen, Waldshut-Hochrhein, Tuttlingen-Rottweil. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Wilhelmshaven-Friesland": "Wilhelmshaven, Landkreis Friesland, Jever, Varel; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Emden-Ostfriesland, Oldenburg-Ammerland, Wilhelmshaven-Ostfriesland-Groningen (Regional). Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Stade-Elbe-Weser": "Stade, Buxtehude, Landkreis Stade, Elbe-Weser-Dreieck; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Hamburg-Umland, Bremerhaven-Cuxhaven-Bremervörde, Bremen-Umland-Rotenburg. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Dessau-Wittenberg": "Dessau-Roßlau, Lutherstadt Wittenberg, Landkreis Wittenberg; Bundesland Sachsen-Anhalt. Eltern Blitzer.Sachsen-Anhalt; Nachbarn Dessau-Anhalt-Wittenberg (Regional), Halle-Saalekreis-Burgenland, Leipzig-Borna-Torgau-Altenburg. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Gera-Ostthüringen": "Gera, Greiz, Altenburger Land, Ostthüringen; Bundesland Thüringen. Eltern Thüringen-Kyffhäuser; Nachbarn Erfurt-Weimar-Jena, Zwickau-Plauen-Vogtland, Leipzig-Borna-Torgau-Altenburg (Altenburg-Grenzorte). Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Zwickau-Plauen-Vogtland": "Zwickau, Landkreis Zwickau, Plauen, Vogtlandkreis, Werdau, Crimmitschau, Reichenbach, Auerbach; Bundesland Sachsen. Eltern Blitzer.Sachsen; Nachbarn Chemnitz-Plauen-Vogtland-Erzgebirge (Regional), Gera-Ostthüringen, Bayreuth-Bamberg-Hof; CZ-Grenzorte DE/CS. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Emden-Ostfriesland": "Emden, Aurich, Leer, Ostfriesland; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Wilhelmshaven-Friesland, Osnabrück-Emsland-Emmen-Groningen, Wilhelmshaven-Ostfriesland-Groningen (Regional, NL DE/NL). Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Hameln-Weserbergland": "Hameln, Holzminden, Weserbergland; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Hannover-Hildesheim, Paderborn-Hochstift-Lippe, Göttingen-Nordhessen, Bielefeld-Gütersloh. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Gummersbach-Oberberg": "Gummersbach, Oberbergischer Kreis, Waldbröl, Wiehl; Bundesland Nordrhein-Westfalen. Eltern passende NRW-Regionalziele; Nachbarn Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen, Bergisches Städtedreieck, Siegen-Wittgenstein-Olpe, Bonn-Rhein-Sieg-Ahrweiler-Euskirchen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Waldshut-Hochrhein 🇨🇭": "Waldshut-Tiengen, Hochrhein, Bad Säckingen + Schaffhausen CH (DE/CH); Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Konstanz-Hegau-Schaffhausen, Freiburg-Lörrach-Basel-Colmar-Mulhouse, Lörrach-Basel-Mulhouse, Bodensee-Vorarlberg. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Brandenburg-Havel": "Brandenburg an der Havel, Potsdam-Mittelmark, Havelland; Bundesland Brandenburg. Eltern Brandenburg-Uckermark (Land/Regional); Nachbarn Berlin-Potsdam-Umland/Blitzer030 nur A10/Grenzorte, Neuruppin-Prignitz, Magdeburg-Altmark-Salzland. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Eisenach-Wartburg": "Eisenach, Wartburgkreis, Bad Salzungen; Gotha ist eigenes Ziel, Grenzorte zusätzlich; Bundesland Thüringen. Eltern Thüringen-Kyffhäuser; Nachbarn Gotha, Suhl-Südthüringen, Göttingen-Nordhessen, Bad Hersfeld. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Suhl-Südthüringen": "Suhl, Südthüringen, Sonneberg, Hildburghausen; Bundesland Thüringen. Eltern Thüringen-Kyffhäuser; Nachbarn Coburg-Oberfranken-Südthüringen (Regional), Eisenach-Wartburg, Erfurt-Weimar-Jena, Bad Kissingen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Ravensburg": "Ravensburg, Weingarten, Landkreis Ravensburg, Wangen, Leutkirch, Bad Waldsee; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Friedrichshafen, Bodensee-Vorarlberg, Biberach-Oberschwaben, Memmingen-Unterallgäu. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Ansbach": "Ansbach, Landkreis Ansbach, Rothenburg ob der Tauber, Dinkelsbühl, Feuchtwangen; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Nord; Nachbarn Nürnberg-Fürth-Erlangen, Würzburg-Schweinfurt-Main-Tauber, Augsburg-Bayerisch-Schwaben-Donau-Ries, Heilbronn-Hohenlohe. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Straubing": "Straubing, Landkreis Straubing-Bogen, Bogen, Mallersdorf-Pfaffenberg; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Süd; Nachbarn Deggendorf, Bayerischer Wald, Landshut-Niederbayern, Regensburg-Oberpfalz-Cham. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Bayerischer Wald": "Bayerischer Wald: Regen, Freyung-Grafenau, Zwiesel, Viechtach, Grafenau. Abgrenzung: Deggendorf Stadt/Landkreis primär Blitzer.Deggendorf, hier nur Grenz-/Waldorte zusätzlich; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Süd; Nachbarn Deggendorf, Passau-Niederbayern-Braunau-Mühlviertel, Straubing, Regensburg-Oberpfalz-Cham; CZ-Grenzorte DE/CS. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Weiden": "Weiden in der Oberpfalz, Neustadt an der Waldnaab, Landkreis Tirschenreuth; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Nord; Nachbarn Amberg, Bayreuth-Bamberg-Hof, Regensburg-Oberpfalz-Cham; CZ-Grenzorte DE/CS. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Traunstein": "Traunstein, Landkreis Traunstein, Traunreut, Trostberg, Übersee am Chiemsee; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Süd; Nachbarn Rosenheim-Chiemgau-Kufstein, Freilassing-Salzburg, Burghausen-Mühldorf-Altötting-Hochburg-Ach. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Bautzen-Görlitz-Zittau": "Bautzen, Görlitz, Zittau, Oberlausitz, Hoyerswerda, Kamenz, Löbau; Görlitz/Zittau Spiegel Görlitz-Oberlausitz-Zgorzelec; Bundesland Sachsen. Eltern Blitzer.Sachsen; Nachbarn Görlitz-Oberlausitz-Zgorzelec (Regional/Spiegel, PL DE/PL), Dresden-Sächsische Schweiz-Freiberg, Cottbus-Lausitz, Pirna. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Amberg": "Amberg, Landkreis Amberg-Sulzbach, Sulzbach-Rosenberg; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Nord; Nachbarn Weiden, Regensburg-Oberpfalz-Cham, Nürnberg-Fürth-Erlangen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Bad Kissingen": "Bad Kissingen, Landkreis Bad Kissingen, Bad Brückenau, Hammelburg; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Nord; Nachbarn Würzburg-Schweinfurt-Main-Tauber, Suhl-Südthüringen, Fulda-Vogelsberg, Coburg-Oberfranken-Südthüringen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Schwäbisch Hall": "Schwäbisch Hall, Landkreis Schwäbisch Hall, Crailsheim, Gaildorf; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Heilbronn-Hohenlohe, Schwäbisch Gmünd, Waiblingen-Rems-Murr, Aalen, Ansbach. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Anklam-Usedom-Świnoujście 🇵🇱": "Anklam, Insel Usedom, Wolgast, Heringsdorf, Ahlbeck, Zinnowitz + Świnoujście PL (DE/PL); Bundesland Mecklenburg-Vorpommern. Eltern Blitzer.Mecklenburg-Vorpommern; Nachbarn Greifswald-Vorpommern-Rügen, Neubrandenburg-Mecklenburgische Seenplatte. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Pirna": "Pirna, Heidenau, Dohna, Sebnitz, Bad Schandau; Bundesland Sachsen. Eltern Blitzer.Sachsen; Nachbarn Dresden-Sächsische Schweiz-Freiberg (Regional), Bautzen-Görlitz-Zittau; CZ-Grenzorte DE/CS. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Lörrach-Basel-Mulhouse 🇨🇭🇫🇷": "Lörrach, Weil am Rhein, Landkreis Lörrach + Basel CH + Mulhouse/Haut-Rhin-Süd FR; A5/A35/A36/A98 B3/B317/B518; FR DE/FR, CH Deutsch mit Flagge; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Freiburg-Lörrach-Basel-Colmar-Mulhouse (Regional), Waldshut-Hochrhein. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Memmingen-Unterallgäu": "Memmingen, Unterallgäu, Mindelheim, Bad Wörishofen, Ottobeuren, Babenhausen; A7/A96 B16/B300/B312; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Süd; Nachbarn Kempten-Allgäu-Kleinwalsertal, Biberach-Oberschwaben, Ravensburg, Augsburg-Bayerisch-Schwaben-Donau-Ries, Ulm-Alb-Donau. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Neustadt-Landau-Südliche Weinstraße": "Neustadt an der Weinstraße, Landau, Südliche Weinstraße, Edenkoben, Bad Bergzabern, Germersheim-West; A65 B10/B38/B48/B272. Südliche Weinstraße primär hier lokal + Vorderpfalz regional + Karlsruhe Spiegel; Bundesland Rheinland-Pfalz. Eltern Blitzer.Rheinland-Pfalz; Nachbarn Speyer-Frankenthal-Ludwigshafen (Vorderpfalz), Karlsruhe-Baden-Baden-Haguenau (Spiegel), Kaiserslautern-Westpfalz. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Saarlouis-Dillingen-Merzig": "Saarlouis, Dillingen/Saar, Merzig-Wadern, Lebach, Beckingen, Losheim am See; A620/A8 B51/B268/B269; Bundesland Saarland. Eltern Saarbrücken-Saarland-Metz; Nachbarn Neunkirchen-Homburg, Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien; FR-Grenzorte DE/FR. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Böblingen-Sindelfingen": "Böblingen, Sindelfingen, Landkreis Böblingen, Leonberg, Herrenberg; A8/A81 B14/B295/B464; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Stuttgart-Umland-Esslingen, Tübingen-Reutlingen-Zollernalb, Pforzheim-Nordschwarzwald, Waiblingen-Rems-Murr. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Friedrichshafen": "Friedrichshafen, Tettnang, Markdorf, Immenstaad, Meckenbeuren; B30/B31/B33/B467; Bodensee insgesamt Bodensee-Vorarlberg; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Bodensee-Vorarlberg (Regional), Ravensburg, Konstanz-Hegau-Schaffhausen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Pirmasens-Zweibrücken": "Pirmasens, Zweibrücken, Südwestpfalz, Dahn, Rodalben; A8 B10/B270; Bundesland Rheinland-Pfalz. Eltern Blitzer.Rheinland-Pfalz; Nachbarn Kaiserslautern-Westpfalz (Regional), Neustadt-Landau-Südliche Weinstraße, Neunkirchen-Homburg. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Neunkirchen-Homburg": "Neunkirchen/Saar, Homburg, Saarpfalz-Kreis, St. Ingbert, Ottweiler, Illingen; A6/A8 B41/B269/B420; Bundesland Saarland. Eltern Saarbrücken-Saarland-Metz; Nachbarn Saarlouis-Dillingen-Merzig, Pirmasens-Zweibrücken, Kaiserslautern-Westpfalz. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Tuttlingen-Rottweil": "Tuttlingen, Rottweil, Landkreis Tuttlingen, Landkreis Rottweil, Spaichingen, Schramberg; A81 B14/B27/B311/B462; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Villingen-Schwenningen, Schwarzwald-Freudenstadt, Bodensee-Vorarlberg, Konstanz-Hegau-Schaffhausen, Biberach-Oberschwaben. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Waiblingen-Rems-Murr": "Waiblingen, Rems-Murr-Kreis, Fellbach, Schorndorf, Backnang, Winnenden; B14/B29/B295; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Stuttgart-Umland-Esslingen, Schwäbisch Gmünd, Schwäbisch Hall, Ludwigsburg, Göppingen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Delmenhorst": "Delmenhorst + Umgebung; A1/A28 B75/B213/B322; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Bremen-Umland-Rotenburg (Regional), Oldenburg-Ammerland, Oldenburger Münsterland. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Gotha": "Gotha + Landkreis Gotha; A4/A71 B7/B247; Bundesland Thüringen. Eltern Thüringen-Kyffhäuser; Nachbarn Eisenach-Wartburg, Erfurt-Weimar-Jena, Nordhausen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Verden": "Verden (Aller) + Landkreis Verden; A1/A27 B215/B443; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Bremen-Umland-Rotenburg (Regional), Delmenhorst, Hannover-Hildesheim, Stade-Elbe-Weser. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Uelzen": "Uelzen + Landkreis Uelzen; B4/B71/B191/B493; Bundesland Niedersachsen. Eltern Blitzer.Niedersachsen/Bremen; Nachbarn Lüneburg-Heide (Regional), Braunschweig-Wolfsburg-Salzgitter, Schwerin-Wismar, Hamburg-Umland. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Eberswalde": "Eberswalde + Landkreis Barnim; B167/B168; Bundesland Brandenburg. Eltern Brandenburg-Uckermark; Nachbarn Blitzer030/BlitzerBerlin (Süd, A10 nur Grenzorte), Neuruppin-Prignitz, Frankfurt (Oder)-Oderland-Słubice, Greifswald-Vorpommern-Rügen. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Nordhausen": "Nordhausen + Landkreis Nordhausen/Südharz; A38/B4/B243; Bundesland Thüringen. Eltern Thüringen-Kyffhäuser; Nachbarn Harz, Göttingen-Nordhessen, Sangerhausen-Südharz, Gotha. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Deggendorf": "Deggendorf + Landkreis Deggendorf; A3/A92 B8/B11. Deggendorf Stadt/Landkreis primär hier; Bayerischer Wald (Regen/Freyung-Grafenau) abgrenzen, nur Grenz-/Waldorte zusätzlich dorthin; Bundesland Bayern. Eltern Blitzer.Bayern/Bayern-Süd; Nachbarn Bayerischer Wald, Passau-Niederbayern-Braunau-Mühlviertel (Regional), Landshut-Niederbayern, Straubing. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Schwäbisch Gmünd": "Schwäbisch Gmünd + Ostalbkreis; B29; Bundesland Baden-Württemberg. Eltern Blitzer.Baden-Württemberg; Nachbarn Aalen (Ostalb-Ost/Regional), Göppingen, Waiblingen-Rems-Murr, Heidenheim, Schwäbisch Hall. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Bad Hersfeld": "Bad Hersfeld + Hersfeld-Rotenburg; A4/A5/A7; Bundesland Hessen. Eltern Blitzer.Hessen; Nachbarn Fulda-Vogelsberg (Regional), Mittelhessen, Göttingen-Nordhessen, Eisenach-Wartburg, Thüringen-Kyffhäuser. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+    "Blitzer.Oranienburg": "Oranienburg + Landkreis Oberhavel; A10/B96. NICHT Blitzer030/BlitzerBerlin: Berlin nur Berlin, Oranienburg liegt nördlich der A10; Berlin-Ziele nur bei A10-Abschnitt/Grenzort mit Berlin-Bezug; Bundesland Brandenburg. Eltern Brandenburg-Uckermark; Nachbarn Neuruppin-Prignitz, Eberswalde, Blitzer030/BlitzerBerlin nur A10/Grenzorte. Einzelrouting: lokal hier + regional Eltern/Nachbarn + Bundesland-Ziel, Dedup je Ziel",
+}
+
+# Alle neuen Blitzer-Ziele 15.+16.12.2026 zusammen.
+NEUE_BLITZER_ZIELE = {**NEUE_BLITZER_ZIELE_2026_12_15,
+                     **NEUE_BLITZER_ZIELE_2026_12_16}
+
+# Die 46 Ziele vom 16.12.2026 ausdruecklich nicht verfehlen.
+NICHT_VERFEHLEN += [
+    "Schwerin-Wismar",
+    "Konstanz-Hegau-Schaffhausen 🇨🇭",
+    "Wilhelmshaven-Friesland",
+    "Stade-Elbe-Weser",
+    "Dessau-Wittenberg",
+    "Gera-Ostthüringen",
+    "Zwickau-Plauen-Vogtland",
+    "Emden-Ostfriesland",
+    "Hameln-Weserbergland",
+    "Gummersbach-Oberberg",
+    "Waldshut-Hochrhein 🇨🇭",
+    "Brandenburg-Havel",
+    "Eisenach-Wartburg",
+    "Suhl-Südthüringen",
+    "Ravensburg",
+    "Ansbach",
+    "Straubing",
+    "Bayerischer Wald",
+    "Weiden",
+    "Traunstein",
+    "Bautzen-Görlitz-Zittau",
+    "Amberg",
+    "Bad Kissingen",
+    "Schwäbisch Hall",
+    "Anklam-Usedom-Świnoujście 🇵🇱",
+    "Pirna",
+    "Lörrach-Basel-Mulhouse 🇨🇭🇫🇷",
+    "Memmingen-Unterallgäu",
+    "Neustadt-Landau-Südliche Weinstraße",
+    "Saarlouis-Dillingen-Merzig",
+    "Böblingen-Sindelfingen",
+    "Friedrichshafen",
+    "Pirmasens-Zweibrücken",
+    "Neunkirchen-Homburg",
+    "Tuttlingen-Rottweil",
+    "Waiblingen-Rems-Murr",
+    "Delmenhorst",
+    "Gotha",
+    "Verden",
+    "Uelzen",
+    "Eberswalde",
+    "Nordhausen",
+    "Deggendorf",
+    "Schwäbisch Gmünd",
+    "Bad Hersfeld",
+    "Oranienburg",
+]
 # Feste Gebiets-Korrekturen: Ort -> erlaubte Bundesland-/Europa-Ziele.
 # Verboten ist die jeweils andere Zuordnung (Fehler 13.12.2026 20:30).
 FESTE_ZUORDNUNG = {
@@ -597,6 +720,14 @@ def main() -> int:
     print(__doc__)
     print("Selbsttest feste Korrekturen:", json.dumps(tests, ensure_ascii=False))
     print("Nicht verfehlen:", ", ".join(NICHT_VERFEHLEN))
+    print("Neue Blitzer-Ziele 16.12.2026:", len(NEUE_BLITZER_ZIELE_2026_12_16),
+          "-", ", ".join(NEUE_BLITZER_ZIELE_2026_12_16))
+    print("OePNV-Ticker (Ausnahme):", len(OEPNV_TICKER),
+          "-", ", ".join(OEPNV_TICKER))
+    print("Soll Stunden-Update: 189 oeffentlich + 1 intern")
+    assert len(NEUE_BLITZER_ZIELE_2026_12_16) == 46
+    assert "ÖPNV.Münster" in OEPNV_TICKER
+    assert "verknuepfter_kanal" not in AUSNAHMEN
     print("Quellen/APIs:", len(QUELLEN_APIS),
           "-", ", ".join(q["name"] for q in QUELLEN_APIS))
     assert keine_meldung_erlaubt_voll(

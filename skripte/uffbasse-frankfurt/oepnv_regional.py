@@ -86,6 +86,9 @@ REGIONS = {
     "ÖPNV.Magdeburg": ["Magdeburg Hbf", "Magdeburg Alter Markt", "Magdeburg Hasselbachplatz"],
     "ÖPNV.Freiburg": ["Freiburg (Breisgau) Hbf", "Freiburg Bertoldsbrunnen", "Freiburg Stadttheater"],
     "ÖPNV.Saarbrücken": ["Saarbrücken Hbf", "Saarbrücken Hauptbahnhof", "Saarbrücken Rathaus"],
+    # Klaus 16.12.2026 / Fix 19.12.2026: 28. Regionalticker
+    "ÖPNV.Münster": ["Münster (Westf) Hbf", "Münster Hauptbahnhof",
+                     "Münster Ludgeriplatz"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
 # Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
