@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OePNV-Kandidaten aus gtfs.de-Realtime (Klaus 15.12.2026 21:36 CET,
+"""OePNV-Kandidaten aus gtfs.de-Realtime (Betreiber 15.12.2026 21:36 CET,
 produktiv). Feed realtime-free.pb (TripUpdates + ServiceAlerts, minuetlich,
 CC BY-SA 4.0, DELFI-Daten via gtfs.de), Statik nv_free (CC BY 4.0,
 DELFI e.V.). Schwellen Verspaetung >=15 Min., Bus >=20; Ausfall =
@@ -12,14 +12,14 @@ JSON wie oepnv_regional.py (regions/candidates/suppressed).
 Luecken ehrlich: Kassel keine RT-Treffer (Transitous bleibt), Leipzig
 nur Bus. Attribution: DELFI e.V. via gtfs.de, CC BY-SA 4.0.
 
-Zeilenformat Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
+Zeilenformat Verspaetung (Betreiber 15.12.2026 22:25/22:26 CET): Linienweg
 von -> nach + Haltestelle mit Planabfahrt, weil Liniennummern im Verbund
 mehrfach vorkommen. Der RT-Feed liefert je Halt nur stop_id/Sequenz/
 Verspaetung (keine Planzeit, kein Ziel); Linienweg (erster/letzter Halt)
 und Planabfahrt am Halt mit der groessten Verspaetung kommen aus der
 Statik (stop_times.txt/stops.txt, ZIP lokal gecacht, woechentlich
 erneuert). Fehlt die Statik-Zuordnung, ehrlich nur Linie + Verspaetung.
-Ausfall-Zeilen (Klaus 15.12.2026 22:59 CET) wie Verspaetungen mit
+Ausfall-Zeilen (Betreiber 15.12.2026 22:59 CET) wie Verspaetungen mit
 Linienweg + Unternehmen + Planabfahrt ab Startbahnhof (erster Halt,
 Statik stop_times), sonst ist nicht erkennbar, welche Fahrten ausfallen
 ("U2 x2 Fahrten" ohne Zeiten). Ohne Statik-Treffer ehrlich ohne Zeit.
@@ -57,6 +57,91 @@ ATTRIBUT = re.compile(
     r"fahrplanwechsel|behindertengerecht|komfort check|stadtbahn$|"
     r"echtzeitdaten aufbereitet|teilstrecke nur", re.I)
 
+# Betreiber 20.12.2026 02:10 CET: Baustellenmeldungen aus falschen Regionen.
+# Ursache live verifiziert: Die kurzen RT-trip_ids/stop_ids des
+# realtime-free-Feeds matchen die gecachte Statik (nv_free) praktisch
+# nie (Stop-ID-Abgleich 20.12.: 1 von 9632 Fahrten voll deckungsgleich);
+# trips_map loeste sie per Zufallskollision auf fremde Agencies auf
+# (z. B. Zuffenhausen-Schwabstr. in 10 Regionen). Deshalb:
+# - ServiceAlerts nur noch, wenn der Meldungstext selbst die Region
+#   nennt (Stadt/Verbund/Unternehmen unten), sonst unterdrueckt.
+# - TripUpdates nur noch, wenn RT-stop_ids mit den Statik-stop_times
+#   derselben trip_id ueberlappen (enrich), sonst verworfen.
+REGION_TEXT = {
+    "ÖPNV.Berlin": ["berlin", "bvg", "vbb", "s-bahn berlin"],
+    "ÖPNV.Hamburg": ["hamburg", "hvv", "hochbahn"],
+    "ÖPNV.München": ["münchen", "muenchen", "mvg", "stadtwerke münchen"],
+    "ÖPNV.Köln-Bonn": ["köln", "koeln", "bonn", "kvb", "vrs",
+                        "rhein-sieg"],
+    "ÖPNV.Stuttgart": ["stuttgart", "stuttgarter", "kraftwerk münster",
+                        "zuffenhausen", "schwabstraße",
+                        "schwabstrasse", "vvs", "ssb", "vaihingen",
+                        "filderstadt", "schorndorf", "waiblingen",
+                        "büsnau", "buesnau"],
+    "ÖPNV.Hannover": ["hannover", "üstra", "uestra", "regiobus hannover"],
+    "ÖPNV.Rhein-Main": ["frankfurt", "wiesbaden", "mainz", "darmstadt",
+                         "offenbach", "hanau", "rmv", "traffiq", "eswe",
+                         "heag", "mainzer mobilität"],
+    "ÖPNV.Rhein-Neckar": ["mannheim", "heidelberg", "ludwigshafen",
+                           "rhein-neckar", "rnv", "weinheim", "speyer",
+                           "worms", "frankenthal"],
+    "ÖPNV.Düsseldorf": ["düsseldorf", "duesseldorf", "rheinbahn",
+                         "neuss", "meerbusch"],
+    "ÖPNV.Nürnberg": ["nürnberg", "nuernberg", "vgn", "verkehrsag",
+                       "fürth", "fuerth", "erlangen"],
+    "ÖPNV.Leipzig": ["leipzig", "lvb", "leipziger verkehrsbetriebe"],
+    "ÖPNV.Dresden": ["dresden", "dvb", "verkehrsverbund oberelbe",
+                      "dresdner verkehrsbetriebe"],
+    "ÖPNV.Bremen": ["bremen", "bremerhaven", "bsag", "vbn"],
+    "ÖPNV.Karlsruhe": ["karlsruhe", "kvv", "albtal", "verkehrsbetriebe "
+                        "karlsruhe", "karlsruher verkehrsverbund"],
+    "ÖPNV.Aachen": ["aachen", "aseag", "rurtalbus", "düren", "dueren"],
+    "ÖPNV.Bielefeld": ["bielefeld", "mobiel", "ostwestfalen-lippe",
+                        "gütersloh", "guetersloh", "herford"],
+    "ÖPNV.Kassel": ["kassel", "nvv", "regiotram", "kasseler verkehrs"],
+    "ÖPNV.Augsburg": ["augsburg", "augsburger verkehrs"],
+    "ÖPNV.Braunschweig": ["braunschweig", "braunschweiger verkehrs",
+                           "regionalbus braunschweig", "wolfsburg",
+                           "salzgitter"],
+    "ÖPNV.Chemnitz": ["chemnitz", "chemnitzer verkehrs", "cvag", "chemnitzer verkehrs",
+                       "mittelsachsen"],
+    "ÖPNV.Kiel": ["kiel", "nah.sh", "autokraft", "kieler verkehrs"],
+    "ÖPNV.Halle": ["halle (saale)", "halle saale", "havag",
+                    "hallesche verkehrs"],
+    "ÖPNV.Magdeburg": ["magdeburg", "magdeburger verkehrsbetriebe"],
+    "ÖPNV.Freiburg": ["freiburg", "freiburger verkehrs", "vag freiburg"],
+    "ÖPNV.Saarbrücken": ["saarbrücken", "saarbruecken", "saarbahn",
+                          "saarvv"],
+    "ÖPNV.Ruhrgebiet": ["bochum", "gelsenkirchen", "dortmund", "essen",
+                         "duisburg", "oberhausen", "hagen", "ruhrgebiet",
+                         "bogestra", "vestische", "vrr", "dsw21",
+                         "ruhrbahn"],
+    "ÖPNV.Münster": ["münster", "muenster", "stadtwerke münster"],
+}
+
+
+def text_regions(text):
+    """Regionen, die der Meldungstext selbst nennt (Wortgrenzen fuer
+    kurze Verbund-Kuerzel, sonst Teilstring)."""
+    t = (text or "").lower()
+    out = []
+    for region, kws in REGION_TEXT.items():
+        for kw in kws:
+            # Wortgrenzen immer: "essen" steckt in "muessen",
+            # "hagen" in Ortsnamen fremder Regionen usw.
+            if re.search(r"(?<![a-zäöüß0-9])" + re.escape(kw) +
+                         r"(?![a-zäöüß])", t):
+                out.append(region)
+                break
+    # "Kraftwerk Münster" ist ein Stuttgarter Stadtteil (U14), nicht
+    # die Stadt Münster: bei Stuttgart-Bezug ohne ausdruecklichen
+    # Münster/Westfalen-Bezug keine Doppelzuordnung.
+    if "ÖPNV.Münster" in out and "ÖPNV.Stuttgart" in out:
+        if not re.search(r"stadtwerke münster|münster hbf|"
+                         r"münster \(westf|münsterland", t):
+            out.remove("ÖPNV.Münster")
+    return out
+
 
 def mode_label(info):
     mode = ROUTE_TYPE_MODE.get(info["type"], "Bus")
@@ -87,7 +172,7 @@ def rec(key, region, line, mode, delay, cancelled, agency, date,
 
 
 def build_zeile(r):
-    """Zeile mit Linienweg + Planabfahrt (Klaus 22:25 CET), Ausfall wie
+    """Zeile mit Linienweg + Planabfahrt (Betreiber 22:25 CET), Ausfall wie
     bisher plus Linienweg wo ableitbar."""
     rang, label, emoji = KAT.get(r["mode"], (90, "ÖPNV", "🚇"))
     txt = f"{emoji} {label} {r['line']}"
@@ -112,7 +197,7 @@ def build_zeile(r):
 
 
 def clean_alert_text(text, limit=1200):
-    """HTML aus ServiceAlerts lesbar machen (Klaus 15.12.2026 22:40 CET):
+    """HTML aus ServiceAlerts lesbar machen (Betreiber 15.12.2026 22:40 CET):
     Tags strippen, Entities dekodieren, Listen als Text, keine
     abgeschnittenen Saetze (Grenze + ehrliches …)."""
     t = html.unescape(text or "")
@@ -222,6 +307,8 @@ def parse(data, routes, trips_map, now):
                              0 if cancelled else delay, cancelled,
                              info["agency"], date,
                              trip_id=td.get(1), ref_stop=ref)
+            found[key]["_rt_stop_ids"] = [s["stop_id"] for s in stops
+                                          if s.get("stop_id")]
         elif kind == "alert":
             stats["alerts"] += 1
             head = desc = ""
@@ -259,10 +346,16 @@ def parse(data, routes, trips_map, now):
                     reg = region_of(info["agency"])
                     if reg:
                         regions[reg] = info["agency"]
-            if not regions:
+            # Betreiber 20.12.2026: route/trip-Aufloesung ist per
+            # ID-Kollision unzuverlaessig; nur Text-Region zaehlt.
+            tregs = text_regions(text)
+            if not tregs:
                 stats["alerts_filtered"] += 1
+                stats["alerts_ohne_text_region"] = \
+                    stats.get("alerts_ohne_text_region", 0) + 1
                 continue
-            for region, agency in regions.items():
+            for region in tregs:
+                agency = regions.get(region) or ""
                 key = f"{region}|gtfsde-alert|{eid}"
                 zeile = f"⚠️ {text}"
                 found[key] = rec(key, region, None, "Bus", 0, False,
@@ -323,7 +416,7 @@ def stop_time_rows(zip_path, trip_ids):
 
 
 def enrich(found, errors):
-    """Linienweg + Planabfahrt aus Statik ergaenzen (Klaus 22:25 CET).
+    """Linienweg + Planabfahrt aus Statik ergaenzen (Betreiber 22:25 CET).
     Ohne Treffer bleibt die Zeile ehrlich Linie + Verspaetung."""
     trips = {r["trip_id"]: r for r in found.values() if r.get("trip_id")}
     stats = {"trips": len(trips), "mit_linienweg": 0, "mit_plan": 0,
@@ -333,6 +426,11 @@ def enrich(found, errors):
         return stats
     zip_path = ensure_static_zip(errors)
     if not zip_path:
+        # Ohne Statik keine Stop-ID-Validierung -> Trip-Kandidaten
+        # unverifiziert verwerfen (Betreiber 20.12.2026, ID-Kollision).
+        for key in [k for k, r in found.items() if r.get("trip_id")]:
+            del found[key]
+        stats["trips_verworfen_ohne_stop_match"] = len(trips)
         return stats
     try:
         per_trip = {}
@@ -346,12 +444,27 @@ def enrich(found, errors):
                 continue
             per_trip.setdefault(p[0], []).append(
                 (seq, p[3], p[1], p[2]))  # seq, stop_id, arr, dep
+        # Betreiber 20.12.2026: Nur Fahrten behalten, deren RT-stop_ids
+        # mit den Statik-stop_times derselben trip_id ueberlappen;
+        # sonst ist die Regionszuordnung eine ID-Kollision.
+        dropped = 0
+        for key in list(found):
+            r = found[key]
+            if not r.get("trip_id"):
+                continue
+            static_stops = {s[1] for s in per_trip.get(r["trip_id"], [])}
+            if not (set(r.get("_rt_stop_ids") or []) & static_stops):
+                del found[key]
+                trips.pop(r["trip_id"], None)
+                dropped += 1
+        stats["trips_verworfen_ohne_stop_match"] = dropped
+        stats["trips"] = len(trips)
         need_stops = set()
         for tid, stops in per_trip.items():
             stops.sort()
             need_stops.add(stops[0][1])
             need_stops.add(stops[-1][1])
-            ref = trips[tid].get("_ref_stop") or {}
+            ref = (trips.get(tid) or {}).get("_ref_stop") or {}
             if ref.get("stop_id"):
                 need_stops.add(ref["stop_id"])
         names = {}
@@ -372,7 +485,7 @@ def enrich(found, errors):
                 else:
                     r["from"] = r["to"] = None
             if r["cancelled"] and stops:
-                # Planabfahrt ab Startbahnhof (Klaus 22:59 CET): erster
+                # Planabfahrt ab Startbahnhof (Betreiber 22:59 CET): erster
                 # Halt der Statik, Abfahrt (Ersatz Ankunft).
                 first = stops[0]
                 r["station"] = names.get(first[1]) or r.get("from")
@@ -403,6 +516,7 @@ def enrich(found, errors):
         errors.append(f"Statik-Anreicherung: {e}")
     for r in found.values():
         r.pop("_ref_stop", None)
+        r.pop("_rt_stop_ids", None)
     return stats
 
 
