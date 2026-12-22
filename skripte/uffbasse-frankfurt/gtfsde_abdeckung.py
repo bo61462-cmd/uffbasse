@@ -22,6 +22,9 @@ UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uf
 CACHE = os.path.expanduser(
     "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/"
     "uffbasse/gtfsde-static-cache.json")
+STATIC_ZIP = os.environ.get("GTFSDE_STATIC_ZIP", os.path.expanduser(
+    "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/"
+    "hidden_files/uffbasse/gtfsde-nv-free.zip"))
 
 # Agency-Keyword -> Ticker-Region (Naeherung, Reihenfolge = Prioritaet)
 REGION_KEYWORDS = [
@@ -147,13 +150,7 @@ def parse_rt(data):
     return trips, alerts
 
 
-def load_static(refresh=False):
-    if os.path.exists(CACHE) and not refresh:
-        return json.load(open(CACHE))
-    req = urllib.request.Request(STATIC_URL, headers=UA)
-    with urllib.request.urlopen(req, timeout=300) as r:
-        blob = r.read()
-    zf = zipfile.ZipFile(io.BytesIO(blob))
+def _static_from_zip(zf):
     agencies = {}
     if "agency.txt" in zf.namelist():
         for row in csv.DictReader(io.TextIOWrapper(
@@ -175,12 +172,40 @@ def load_static(refresh=False):
         for row in csv.DictReader(io.TextIOWrapper(
                 zf.open("trips.txt"), encoding="utf-8-sig")):
             trips_map[row["trip_id"]] = row["route_id"]
-    out = {"fetched_at": datetime.now(BERLIN).isoformat(),
-           "routes": routes, "agencies": len(agencies), "trips": trips_map}
-    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    json.dump(out, open(CACHE, "w"), ensure_ascii=False)
-    return out
+    return routes, trips_map, len(agencies)
 
+
+def load_static(refresh=False):
+    """Routen/Trips IMMER aus derselben Statik-Version wie die
+    stop_times-ZIP (Klaus 23.12.2026 00:43 CET): gtfs.de vergibt die
+    kurzen IDs je Feed-Version neu; ein aelterer Routen-Cache gegen eine
+    frische ZIP ordnete Fahrten fremden Regionen zu (z. B. Ulm-Linie als
+    BVG Berlin). Ist die ZIP neuer als der Cache, wird der Cache aus
+    genau dieser ZIP neu gebaut; schlaegt das fehl, Fehler statt
+    Weiterposten mit gemischten Versionen (fail closed)."""
+    zip_mtime = (os.path.getmtime(STATIC_ZIP)
+                 if os.path.exists(STATIC_ZIP) else None)
+    if os.path.exists(CACHE) and not refresh:
+        cache = json.load(open(CACHE))
+        if zip_mtime is None or cache.get("zip_mtime") == zip_mtime:
+            return cache
+    if zip_mtime is not None:
+        with zipfile.ZipFile(STATIC_ZIP) as zf:
+            routes, trips_map, n_ag = _static_from_zip(zf)
+    else:
+        req = urllib.request.Request(STATIC_URL, headers=UA)
+        with urllib.request.urlopen(req, timeout=300) as r:
+            blob = r.read()
+        routes, trips_map, n_ag = _static_from_zip(
+            zipfile.ZipFile(io.BytesIO(blob)))
+    out = {"fetched_at": datetime.now(BERLIN).isoformat(),
+           "zip_mtime": zip_mtime,
+           "routes": routes, "agencies": n_ag, "trips": trips_map}
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    tmp = CACHE + ".tmp"
+    json.dump(out, open(tmp, "w"), ensure_ascii=False)
+    os.replace(tmp, CACHE)
+    return out
 
 def region_of(agency):
     a = (agency or "").lower()
