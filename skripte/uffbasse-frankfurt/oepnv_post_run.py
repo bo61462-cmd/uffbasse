@@ -46,8 +46,10 @@ SOURCES = [
 CHATS = {
     "ÖPNV.Rhein-Main": -1005887043914,
     "ÖPNV.Ruhrgebiet": -1006007130792, "ÖPNV.Köln-Bonn": -1005661049333,
-    "ÖPNV.Stuttgart": -1005912894420,
-    "ÖPNV.Wien": -1005997739434, "ÖPNV.Rhein-Neckar": -1006053935371,
+    # Stuttgart/Wien: kein eigener OePNV-Ticker mehr (Klaus 23.12.2026
+    # zusammengelegt); Grosslagen via Stadt-Routing in
+    # Blitzer.Stuttgart & OePNV bzw. Blitzer.Wien & OePNV.
+    "ÖPNV.Rhein-Neckar": -1006053935371,
     "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Halle": -1005996428076, "ÖPNV.Freiburg": -1005951036592,
 }
 # Logische Quellenregionen bleiben vollstaendig (28), auch wenn ihr

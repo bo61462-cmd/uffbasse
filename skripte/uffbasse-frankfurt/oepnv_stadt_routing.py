@@ -33,7 +33,10 @@ CITY_TARGETS = {
                      ("muenchen", "Blitzer.München & ÖPNV")],
     "ÖPNV.Köln-Bonn": [("köln", "Blitzer.Köln & ÖPNV"),
                        ("bonn", "Blitzer.Bonn & ÖPNV")],
+    # Stuttgart/Wien zusammengelegt (Klaus 23.12.2026): kein eigener
+    # OePNV-Ticker, Grosslagen in den gemeinsamen Blitzer-&-OePNV-Chat.
     "ÖPNV.Stuttgart": [("stuttgart", "Blitzer.Stuttgart & ÖPNV")],
+    "ÖPNV.Wien": [("wien", "Blitzer.Wien & ÖPNV 🇦🇹")],
     "ÖPNV.Hannover": [("hannover", "Blitzer.Hannover & ÖPNV")],
     "ÖPNV.Ruhrgebiet": [("essen", "Blitzer.Essen & ÖPNV"),
                         ("dortmund", "Blitzer.Dortmund & ÖPNV"),
