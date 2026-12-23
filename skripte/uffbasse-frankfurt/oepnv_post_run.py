@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oepnv_operator import merge_operator as _merge_operator
+from oepnv_stadt_routing import route_candidates as _stadt_route
 
 BERLIN = ZoneInfo("Europe/Berlin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,18 +43,23 @@ SOURCES = [
     ("gtfsde", "oepnv_gtfsde.py", "oepnv-gtfsde-state.json",
      "DELFI e.V. via gtfs.de (CC BY-SA 4.0)"),
 ]
-# Ziel-Chat-IDs stehen bewusst NICHT im oeffentlichen Repo (keine
-# Chat-IDs publizieren). Lokal als JSON-Datei oepnv_chats.json neben
-# diesem Skript ablegen oder Pfad per OEPNV_CHATS setzen.
-def _load_chats():
-    path = os.environ.get("OEPNV_CHATS") or os.path.join(HERE, "oepnv_chats.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            return {k: int(v) for k, v in json.load(f).items()}
-    except Exception:
-        return {}
-
-CHATS = _load_chats()
+CHATS = {
+    "ÖPNV.Rhein-Main": -1005887043914, "ÖPNV.Berlin": -1005626688905,
+    "ÖPNV.Ruhrgebiet": -1006007130792, "ÖPNV.Hamburg": -1005873277673,
+    "ÖPNV.München": -1005800826643, "ÖPNV.Köln-Bonn": -1005661049333,
+    "ÖPNV.Stuttgart": -1005912894420, "ÖPNV.Hannover": -1005820123019,
+    "ÖPNV.Wien": -1005997739434, "ÖPNV.Rhein-Neckar": -1006053935371,
+    "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Nürnberg": -1005744122890,
+    "ÖPNV.Leipzig": -1005617110240, "ÖPNV.Dresden": -1005913583624,
+    "ÖPNV.Bremen": -1005952222895, "ÖPNV.Karlsruhe": -1005849895659,
+    "ÖPNV.Aachen": -1005739274169, "ÖPNV.Bielefeld": -1005927218067,
+    "ÖPNV.Kassel": -1005696974293, "ÖPNV.Augsburg": -1006093633694,
+    "ÖPNV.Braunschweig": -1006073221099, "ÖPNV.Chemnitz": -1006024616851,
+    "ÖPNV.Kiel": -1005996850488, "ÖPNV.Halle": -1005996428076,
+    "ÖPNV.Magdeburg": -1005969648876, "ÖPNV.Freiburg": -1005951036592,
+    "ÖPNV.Saarbrücken": -1005922849122,
+    "ÖPNV.Münster": -1005816429501,
+}
 
 
 def run_helper(script):
@@ -313,6 +319,15 @@ def main():
                   or any(s["key"] == r["key"] for s in suppressed_cross)]
             if ok:
                 mark_seen(state_files[src], ok)
+    # Staedtischer OePNV on top (Klaus 23.12.2026 14:01): Grosslagen
+    # zusaetzlich in Stadt-Blitzergruppen, max. 1/Stunde/Ziel (:35),
+    # akut sofort. Fehler hier duerfen Ticker-Posts nicht kippen.
+    try:
+        report["stadt_oepnv"] = _stadt_route(
+            accepted, post, dry_run=args.dry_run, now=now)
+    except Exception as e:
+        report["stadt_oepnv"] = {"error": str(e)}
+        report["errors"].append(f"stadt_oepnv: {e}")
     out = json.dumps(report, ensure_ascii=False, indent=1)
     if args.report:
         with open(args.report, "w") as f:
