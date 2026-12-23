@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oepnv_operator import merge_operator as _merge_operator
-from oepnv_stadt_routing import route_candidates as _stadt_route
+from oepnv_stadt_routing import CITY_TARGETS, route_candidates as _stadt_route
 
 BERLIN = ZoneInfo("Europe/Berlin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +50,11 @@ CHATS = {
     "ÖPNV.Wien": -1005997739434, "ÖPNV.Rhein-Neckar": -1006053935371,
     "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Halle": -1005996428076, "ÖPNV.Freiburg": -1005951036592,
 }
+# Logische Quellenregionen bleiben vollstaendig (28), auch wenn ihr
+# frueherer Stadt-Ticker umgewidmet wurde. Regionen ohne eigenen
+# Ticker-Chat sind city-only: Grosslagen gehen begrenzt in die
+# Blitzer.<Stadt> & OePNV-Gruppe, kein Kandidat faellt still weg.
+CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(CHATS))
 
 
 def run_helper(script):
@@ -191,7 +196,9 @@ def main():
     args = ap.parse_args()
     now = datetime.now(BERLIN)
     report = {"checked_at": now.isoformat(), "dry_run": args.dry_run,
-              "sources": {}, "regions": {}, "errors": []}
+              "sources": {}, "regions": {}, "errors": [],
+              "wiring": {"ticker_chats": sorted(CHATS),
+                         "city_only_regions": CITY_ONLY_REGIONS}}
     # Alte Wien-Web-Kennungen (Doppel-Dedup)
     wien_web_seen = {}
     try:
@@ -205,7 +212,7 @@ def main():
         data = run_helper(script)
         info = {"label": label, "errors": data.get("errors", []),
                 "fatal": data.get("fatal"), "candidates": 0,
-                "suppressed": 0}
+                "suppressed": 0, "suppressed_keys": []}
         if data.get("stats"):
             info["stats"] = data["stats"]
         report["sources"][src] = info
@@ -213,7 +220,14 @@ def main():
             report["errors"].append(f"{src}: {data['fatal']}")
             continue
         for region, reg in data.get("regions", {}).items():
-            info["suppressed"] += len(reg.get("suppressed", []))
+            for rec in reg.get("suppressed", []):
+                info["suppressed"] += 1
+                info["suppressed_keys"].append({
+                    "region": region,
+                    "key": rec.get("key"),
+                    "grund": rec.get("suppressed_reason")
+                    or "bereits gepostet",
+                })
             for cand in reg.get("candidates", []):
                 cand = {**cand, "_source": src}
                 info["candidates"] += 1
@@ -228,6 +242,7 @@ def main():
                     if hit and "|WL|" in cand["key"]:
                         suppressed_cross.append(
                             {"key": cand["key"], "region": region,
+                             "source": src,
                              "grund": f"Wien-Web-Kennung {hit[0]} bereits "
                                       f"gepostet"})
                         per_source_records[src].append(cand)
@@ -239,6 +254,8 @@ def main():
                     _merge_operator(dup, cand)
                     suppressed_cross.append(
                         {"key": cand["key"], "region": region,
+                         "source": src, "duplicate_of": dup["key"],
+                         "duplicate_of_source": dup["_source"],
                          "grund": f"quellenübergreifend doppelt zu "
                                   f"{dup['key']}"})
                     per_source_records[src].append(cand)
@@ -259,11 +276,18 @@ def main():
         chat_id = CHATS.get(region)
         entry = {"chat_id": chat_id, "candidates": len(cands),
                  "keys": [c["key"] for c in cands], "msg_ids": [],
-                 "sources": sorted({c["_source"] for c in cands})}
+                 "sources": sorted({c["_source"] for c in cands}),
+                 "mode": "ticker" if chat_id else "city_only"}
         report["regions"][region] = entry
         if not chat_id:
-            entry["error"] = "keine Chat-ID verdrahtet, Kandidaten nicht gepostet"
-            report["errors"].append(f"{region}: keine Chat-ID")
+            if region in CITY_ONLY_REGIONS:
+                entry["disposition"] = (
+                    "kein eigener Ticker; Grosslagen via Stadt-Routing, "
+                    "uebrige Kandidaten begrenzt verworfen")
+            else:
+                entry["error"] = ("keine Chat-ID verdrahtet, "
+                                  "Kandidaten nicht gepostet")
+                report["errors"].append(f"{region}: keine Chat-ID")
             continue
         lines = bundle_lines(cands)
         entry["lines"] = len(lines)
@@ -297,27 +321,37 @@ def main():
         except Exception as e:
             entry["error"] = str(e)
             report["errors"].append(f"{region}: Post-Fehler {e}")
-    if not args.dry_run:
-        # Kennungen erst nach Erfolg markieren; quellenübergreifend
-        # unterdrückte ebenfalls (sonst kämen sie jeden Lauf wieder).
-        state_files = {src: f for src, _s, f, _l in SOURCES}
-        posted_keys = {c["key"] for recs in posted_records.values()
-                       for c in recs}
-        for src, records in per_source_records.items():
-            ok = [r for r in records
-                  if r["key"] in posted_keys
-                  or any(s["key"] == r["key"] for s in suppressed_cross)]
-            if ok:
-                mark_seen(state_files[src], ok)
     # Staedtischer OePNV on top (Klaus 23.12.2026 14:01): Grosslagen
     # zusaetzlich in Stadt-Blitzergruppen, max. 1/Stunde/Ziel (:35),
     # akut sofort. Fehler hier duerfen Ticker-Posts nicht kippen.
+    stadt_ok = True
     try:
         report["stadt_oepnv"] = _stadt_route(
             accepted, post, dry_run=args.dry_run, now=now)
     except Exception as e:
+        stadt_ok = False
         report["stadt_oepnv"] = {"error": str(e)}
         report["errors"].append(f"stadt_oepnv: {e}")
+    if not args.dry_run:
+        # Kennungen erst nach Erfolg markieren; quellenübergreifend
+        # unterdrückte ebenfalls (sonst kämen sie jeden Lauf wieder).
+        # City-only-Kandidaten erst nach erfolgreichem Stadt-Routing:
+        # Grosslagen sind dann gequeued/gepostet, Nicht-Grosslagen
+        # werden nach Klaus' Begrenzung bewusst nicht weitergefuehrt.
+        state_files = {src: f for src, _s, f, _l in SOURCES}
+        posted_keys = {c["key"] for recs in posted_records.values()
+                       for c in recs}
+        suppressed_keys = {s["key"] for s in suppressed_cross}
+        city_only_keys = {c["key"] for c in accepted
+                          if c["region"] in CITY_ONLY_REGIONS} \
+            if stadt_ok else set()
+        for src, records in per_source_records.items():
+            ok = [r for r in records
+                  if r["key"] in posted_keys
+                  or r["key"] in suppressed_keys
+                  or r["key"] in city_only_keys]
+            if ok:
+                mark_seen(state_files[src], ok)
     out = json.dumps(report, ensure_ascii=False, indent=1)
     if args.report:
         with open(args.report, "w") as f:

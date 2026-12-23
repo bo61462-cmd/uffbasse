@@ -83,7 +83,7 @@ def is_grosslage(cand):
     txt = (cand.get("zeile") or "").lower()
     if any(k in txt for k in GROSS):
         return True
-    if cand.get("cancelled") and cand.get("kategorie_rang", 90) <= 4:
+    if cand.get("cancelled") and cand.get("kategorie_rang", 90) <= 40:
         return True  # Ausfall Regional/S-Bahn/U-Bahn/Tram, kein Bus-Minutenkram
     return int(cand.get("delay_min") or 0) > 30
 
@@ -106,7 +106,14 @@ def targets_for(cand, inventory=None):
     if not txt.strip():
         txt = (cand.get("zeile") or "")[:60].lower()
     out = []
-    for keyword, name in CITY_TARGETS.get(cand.get("region"), []):
+    targets = CITY_TARGETS.get(cand.get("region"), [])
+    # Ein-Stadt-Regionen sind durch die Quellenregion bereits sicher
+    # zugeordnet; Routennamen muessen den Stadtnamen nicht enthalten.
+    unique_names = {name for _keyword, name in targets}
+    if len(unique_names) == 1:
+        name = next(iter(unique_names))
+        return [inv[name]] if name in inv else []
+    for keyword, name in targets:
         if keyword in txt and name in inv and inv[name] not in out:
             out.append(inv[name])
     return out
@@ -177,8 +184,7 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
         lines = ["• 🚊 " + _short(x["zeile"]) for x in items]
         text = (f"🚊 ÖPNV {items[0]['region'].replace('ÖPNV.', '')} – "
                 f"Großlage {now:%H:%M} Uhr\n\n" + "\n".join(lines) +
-                "\n\nMehr dazu im regionalen ÖPNV-Ticker. "
-                "Sichtung: DM @Uffbasse_bot")
+                "\n\nSichtung: DM @Uffbasse_bot")
         report["targets"][chat_id] = {"lines": len(lines),
                                       "akut": bool(akut),
                                       "preview": lines[:3]}
