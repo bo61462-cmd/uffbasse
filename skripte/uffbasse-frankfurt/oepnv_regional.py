@@ -33,21 +33,12 @@ REGIONS = {
                         "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf",
                         "Frankfurt Hauptwache", "Frankfurt Konstablerwache",
                         "Wiesbaden Luisenplatz", "Mainz Hauptbahnhof West"],
-    "ÖPNV.Berlin": ["Berlin Hbf", "Berlin Ostkreuz", "Berlin Südkreuz",
-                    "Berlin Alexanderplatz", "Berlin Zoologischer Garten",
-                    "Berlin Potsdamer Platz", "Berlin Warschauer Straße"],
     "ÖPNV.Ruhrgebiet": ["Essen Hbf", "Dortmund Hbf", "Duisburg Hbf", "Bochum Hbf",
                         "Essen Rathaus", "Dortmund Stadtgarten"],
-    "ÖPNV.Hamburg": ["Hamburg Hbf", "Hamburg-Altona", "Hamburg Harburg",
-                     "Hamburg Jungfernstieg", "Hamburg Berliner Tor"],
-    "ÖPNV.München": ["München Hbf", "München Ost", "München-Pasing",
-                     "München Marienplatz", "München Odeonsplatz"],
     "ÖPNV.Köln-Bonn": ["Köln Hbf", "Bonn Hbf", "Köln Messe/Deutz",
                        "Köln Neumarkt", "Bonn Hauptbahnhof"],
     "ÖPNV.Stuttgart": ["Stuttgart Hbf", "Stuttgart-Bad Cannstatt",
                        "Stuttgart Schlossplatz", "Stuttgart Charlottenplatz"],
-    "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof",
-                      "Hannover Kröpcke", "Hannover Aegidientorplatz"],
     "ÖPNV.Wien": ["Wien Hbf", "Wien Meidling", "Wien Floridsdorf"],
     # Rhein-Neckar (Klaus 15.12.2026: Stadtverkehr.Ticker war zu allgemein,
     # Dresden+Duesseldorf gemischt verwirrt -> umgewidmet auf Region ohne Ticker)
@@ -59,36 +50,13 @@ REGIONS = {
     # //)
     "ÖPNV.Düsseldorf": ["Düsseldorf Hbf", "Düsseldorf-Bilk",
                         "Düsseldorf Heinrich-Heine-Allee", "Düsseldorf Wehrhahn"],
-    "ÖPNV.Nürnberg": ["Nürnberg Hbf", "Fürth (Bayern) Hbf", "Erlangen",
-                      "Nürnberg Plärrer", "Nürnberg Lorenzkirche"],
-    "ÖPNV.Leipzig": ["Leipzig Hbf", "Leipzig Wilhelm-Leuschner-Platz",
-                     "Leipzig Markt", "Leipzig-Connewitz"],
-    "ÖPNV.Dresden": ["Dresden Hbf", "Dresden-Neustadt",
-                     "Dresden Pirnaischer Platz", "Dresden Postplatz"],
-    "ÖPNV.Bremen": ["Bremen Hbf", "Bremen Hauptbahnhof",
-                    "Bremen Domsheide", "Bremerhaven Hbf"],
     # Klaus 15.12.2026 12:40: Doppler-Korrektur - neue Blitzer.Chemnitz/
     # Rostock/Muenster-Kanaele doppelten Bestand, umgewidmet auf fehlende
     # OePNV-Grossstaedte; dazu OePNV.Karlsruhe aus weiterem Platzhalter.
-    "ÖPNV.Karlsruhe": ["Karlsruhe Hbf", "Karlsruhe Marktplatz",
-                       "Karlsruhe Europaplatz"],
-    "ÖPNV.Aachen": ["Aachen Hbf", "Aachen Bushof", "Aachen Elisenbrunnen"],
-    "ÖPNV.Bielefeld": ["Bielefeld Hbf", "Bielefeld Jahnplatz",
-                       "Bielefeld Rathaus"],
-    "ÖPNV.Kassel": ["Kassel Hbf", "Kassel-Wilhelmshöhe",
-                    "Kassel Königsplatz"],
     # Klaus 15.12.2026 13:58: restliche Platzhalter -> fehlende OePNV-Staedte
-    "ÖPNV.Augsburg": ["Augsburg Hbf", "Augsburg Königsplatz", "Augsburg Moritzplatz"],
-    "ÖPNV.Braunschweig": ["Braunschweig Hbf", "Braunschweig Rathaus", "Braunschweig Schloss"],
-    "ÖPNV.Chemnitz": ["Chemnitz Hbf", "Chemnitz Zentralhaltestelle", "Chemnitz Roter Turm"],
-    "ÖPNV.Kiel": ["Kiel Hbf", "Kiel Hauptbahnhof", "Kiel Andreas-Gayk-Straße"],
     "ÖPNV.Halle": ["Halle (Saale) Hbf", "Halle Marktplatz", "Halle Franckeplatz"],
-    "ÖPNV.Magdeburg": ["Magdeburg Hbf", "Magdeburg Alter Markt", "Magdeburg Hasselbachplatz"],
     "ÖPNV.Freiburg": ["Freiburg (Breisgau) Hbf", "Freiburg Bertoldsbrunnen", "Freiburg Stadttheater"],
-    "ÖPNV.Saarbrücken": ["Saarbrücken Hbf", "Saarbrücken Hauptbahnhof", "Saarbrücken Rathaus"],
     # Klaus 16.12.2026 / Fix 19.12.2026: 28. Regionalticker
-    "ÖPNV.Münster": ["Münster (Westf) Hbf", "Münster Hauptbahnhof",
-                     "Münster Ludgeriplatz"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
 # Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.

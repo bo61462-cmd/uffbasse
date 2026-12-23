@@ -44,21 +44,11 @@ SOURCES = [
      "DELFI e.V. via gtfs.de (CC BY-SA 4.0)"),
 ]
 CHATS = {
-    "ÖPNV.Rhein-Main": -1005887043914, "ÖPNV.Berlin": -1005626688905,
-    "ÖPNV.Ruhrgebiet": -1006007130792, "ÖPNV.Hamburg": -1005873277673,
-    "ÖPNV.München": -1005800826643, "ÖPNV.Köln-Bonn": -1005661049333,
-    "ÖPNV.Stuttgart": -1005912894420, "ÖPNV.Hannover": -1005820123019,
+    "ÖPNV.Rhein-Main": -1005887043914,
+    "ÖPNV.Ruhrgebiet": -1006007130792, "ÖPNV.Köln-Bonn": -1005661049333,
+    "ÖPNV.Stuttgart": -1005912894420,
     "ÖPNV.Wien": -1005997739434, "ÖPNV.Rhein-Neckar": -1006053935371,
-    "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Nürnberg": -1005744122890,
-    "ÖPNV.Leipzig": -1005617110240, "ÖPNV.Dresden": -1005913583624,
-    "ÖPNV.Bremen": -1005952222895, "ÖPNV.Karlsruhe": -1005849895659,
-    "ÖPNV.Aachen": -1005739274169, "ÖPNV.Bielefeld": -1005927218067,
-    "ÖPNV.Kassel": -1005696974293, "ÖPNV.Augsburg": -1006093633694,
-    "ÖPNV.Braunschweig": -1006073221099, "ÖPNV.Chemnitz": -1006024616851,
-    "ÖPNV.Kiel": -1005996850488, "ÖPNV.Halle": -1005996428076,
-    "ÖPNV.Magdeburg": -1005969648876, "ÖPNV.Freiburg": -1005951036592,
-    "ÖPNV.Saarbrücken": -1005922849122,
-    "ÖPNV.Münster": -1005816429501,
+    "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Halle": -1005996428076, "ÖPNV.Freiburg": -1005951036592,
 }
 
 

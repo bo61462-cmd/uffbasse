@@ -167,15 +167,15 @@ NICHT_VERFEHLEN = [
 # inkl. OePNV.Muenster (16.12.2026) + Zentrale + Bahn + FlixBus.
 OEPNV_TICKER = [
     "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "🇨🇭 SBB.Ticker", "ÖPNV.Rhein-Neckar",
-    "ÖPNV.Rhein-Main", "ÖPNV.Berlin", "ÖPNV.Ruhrgebiet",
-    "ÖPNV.Hamburg", "ÖPNV.München", "ÖPNV.Köln-Bonn",
-    "ÖPNV.Stuttgart", "ÖPNV.Hannover", "ÖPNV.Wien",
-    "ÖPNV.Düsseldorf", "ÖPNV.Nürnberg", "ÖPNV.Leipzig",
-    "ÖPNV.Dresden", "ÖPNV.Bremen", "ÖPNV.Aachen",
-    "ÖPNV.Bielefeld", "ÖPNV.Kassel", "ÖPNV.Karlsruhe",
-    "ÖPNV.Augsburg", "ÖPNV.Braunschweig", "ÖPNV.Chemnitz",
-    "ÖPNV.Kiel", "ÖPNV.Halle", "ÖPNV.Magdeburg",
-    "ÖPNV.Freiburg", "ÖPNV.Saarbrücken", "ÖPNV.Münster", "FlixBus.Ticker",
+    "ÖPNV.Rhein-Main", "ÖPNV.Ruhrgebiet",
+    "ÖPNV.Köln-Bonn",
+    "ÖPNV.Stuttgart", "ÖPNV.Wien",
+    "ÖPNV.Düsseldorf", 
+    
+    
+    
+    "ÖPNV.Halle", 
+    "ÖPNV.Freiburg", "FlixBus.Ticker",
 ]
 
 
