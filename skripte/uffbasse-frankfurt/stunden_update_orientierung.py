@@ -114,6 +114,7 @@ AUSNAHMEN = {
     "hauptquartier": "reines Verzeichnis, keine Sichtungen",
     "oepnv_ticker": "eigener 5-Minuten-Takt",
     "bahn_ticker": "eigener 5-Minuten-Takt",
+    "oebb_ticker": "eigener 5-Minuten-Takt (Oesterreich, oebb_verspaetungen.py)",
     "plauder_info": "nur Promo",
     "ukraine_geheim": "eigenes internes Stunden-Update, nie oeffentlich nennen/verlinken, kein Uffbasse-Branding",
     "fremd_phaseout": "fremde/Phase-out-Gruppe",
@@ -164,7 +165,7 @@ NICHT_VERFEHLEN = [
 # oepnv_regional.py REGIONS). Stand 19.12.2026: 28 Regionalticker
 # inkl. OePNV.Muenster (16.12.2026) + Zentrale + Bahn + FlixBus.
 OEPNV_TICKER = [
-    "ÖPNV.Zentrale", "Bahn.Ticker", "ÖPNV.Rhein-Neckar",
+    "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "ÖPNV.Rhein-Neckar",
     "ÖPNV.Rhein-Main", "ÖPNV.Berlin", "ÖPNV.Ruhrgebiet",
     "ÖPNV.Hamburg", "ÖPNV.München", "ÖPNV.Köln-Bonn",
     "ÖPNV.Stuttgart", "ÖPNV.Hannover", "ÖPNV.Wien",
