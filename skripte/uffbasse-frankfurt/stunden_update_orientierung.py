@@ -115,6 +115,7 @@ AUSNAHMEN = {
     "oepnv_ticker": "eigener 5-Minuten-Takt",
     "bahn_ticker": "eigener 5-Minuten-Takt",
     "oebb_ticker": "eigener 5-Minuten-Takt (Oesterreich, oebb_verspaetungen.py)",
+    "sbb_ticker": "eigener 5-Minuten-Takt (Schweiz, sbb_verspaetungen.py), NIE Blitzer-Ziel (Klaus 23.12.2026 15:16, NRW-Blitzer im SBB.Ticker)",
     "plauder_info": "nur Promo",
     "ukraine_geheim": "eigenes internes Stunden-Update, nie oeffentlich nennen/verlinken, kein Uffbasse-Branding",
     "fremd_phaseout": "fremde/Phase-out-Gruppe",
@@ -165,7 +166,7 @@ NICHT_VERFEHLEN = [
 # oepnv_regional.py REGIONS). Stand 19.12.2026: 28 Regionalticker
 # inkl. OePNV.Muenster (16.12.2026) + Zentrale + Bahn + FlixBus.
 OEPNV_TICKER = [
-    "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "ÖPNV.Rhein-Neckar",
+    "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "🇨🇭 SBB.Ticker", "ÖPNV.Rhein-Neckar",
     "ÖPNV.Rhein-Main", "ÖPNV.Berlin", "ÖPNV.Ruhrgebiet",
     "ÖPNV.Hamburg", "ÖPNV.München", "ÖPNV.Köln-Bonn",
     "ÖPNV.Stuttgart", "ÖPNV.Hannover", "ÖPNV.Wien",
@@ -176,6 +177,20 @@ OEPNV_TICKER = [
     "ÖPNV.Kiel", "ÖPNV.Halle", "ÖPNV.Magdeburg",
     "ÖPNV.Freiburg", "ÖPNV.Saarbrücken", "ÖPNV.Münster", "FlixBus.Ticker",
 ]
+
+
+# HARTE SPERRE (Klaus 23.12.2026 15:16/15:18): Ticker-Chat-IDs aus State
+# (Bahn/OeBB/SBB/OePNV 28/Zentrale/Hauptquartier/FlixBus) sind NIE
+# Blitzer-/Stunden-Update-Ziel. Vor jedem Posten Soll-Liste dagegen
+# pruefen; Treffer = Lauf stoppen, Ziel entfernen, Klaus melden.
+# KEIN Fallback auf Vorlauf-Soll-Listen (Ursache NRW im SBB.Ticker +
+# Unterfranken in Kufstein + Freiburg in Bernkastel-Wittlich 23.12.):
+# Soll nur frisch aus State-Inventar, Live-Titel muss zum Soll-Namen
+# passen, sonst nicht posten.
+def ticker_sperre_pruefen(soll_chat_ids, ticker_chat_ids):
+    treffer = sorted(set(soll_chat_ids) & set(ticker_chat_ids))
+    assert not treffer, f"Ticker-Chat in Blitzer-Soll: {treffer}"
+    return True
 
 # Neue eigene Blitzer-Ziele 15.12.2026, Stunden-Update regional.
 NEUE_BLITZER_ZIELE_2026_12_15 = {
