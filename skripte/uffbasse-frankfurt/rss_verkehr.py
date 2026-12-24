@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RSS-Verkehrsquellen fuer Uffbasse (Betreiber Ergaenzung, 13.12.2026).
+"""RSS-Verkehrsquellen fuer Uffbasse (Klaus Ergaenzung, 13.12.2026).
 
 Nur offene RSS-Feeds, nur Verkehr/Sperrung/Unfall/Kontrolle relevant,
 Dedup ueber Seen-Datei, Quelle immer nennen, Alter <=3 Std. (Ankuendigungen
@@ -17,6 +17,9 @@ FFH/RPR1/hessenschau Web. FFH/RPR1: kein Text-RSS gefunden, nur
 Nachrichten-Podcast Audio (kein Verkehrstext). Staedte Frankfurt/Wiesbaden/
 Mainz/Darmstadt/Offenbach/Hanau/Koeln/Muenchen/Hamburg/Dresden/Leipzig/
 Dortmund/Rostock/Potsdam: kein offenes Presse-RSS verifiziert (404/410/403).
+Korrektur 24.12.2026: Wiesbaden (?sp%3Aout=rss) und Mainz Stadt-RSS per
+Autodiscovery verifiziert erreichbar; Wiesbaden aufgenommen (Feuerwehr-
+Lücke), Mainz nicht doppelt (FW Mainz Presseportal vorhanden).
 Ersatz bleibt Presseportal + Polizei-/Feuerwehr-X + Rock Antenne/blitzer.de.
 
 Aufruf: python3 rss_verkehr.py [--seed] [--max-age-hours 3]
@@ -35,6 +38,8 @@ FEEDS = [
     ("Presseportal Blaulicht", "https://www.presseportal.de/rss/blaulicht.rss2", ""),
     ("Feuerwehr Frankfurt am Main", "https://www.presseportal.de/rss/dienststelle_116052.rss2", "Frankfurt"),
     ("Feuerwehr Mainz", "https://www.presseportal.de/rss/dienststelle_171463.rss2", "Mainz"),
+    ("Feuerwehr Stuttgart", "https://www.presseportal.de/rss/dienststelle_161590.rss2", "Stuttgart"),
+    ("Stadt Wiesbaden RSS", "https://www.wiesbaden.de/?sp%3Aout=rss", "Wiesbaden"),
     ("Polizeipräsidium Frankfurt am Main", "https://www.presseportal.de/rss/dienststelle_4970.rss2", "Frankfurt"),
     ("Polizeipräsidium Südosthessen", "https://www.presseportal.de/rss/dienststelle_43561.rss2", "Offenbach/Hanau"),
     ("Polizeipräsidium Südhessen", "https://www.presseportal.de/rss/dienststelle_4969.rss2", "Darmstadt"),
