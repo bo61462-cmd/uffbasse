@@ -5,7 +5,9 @@ Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker;
 S-Bahn-AUSFÄLLE seit Betreiber 24.12.2026 22:31 CET zusätzlich hier im
-Bahn.Ticker, S-Bahn-Verspätungen bleiben ÖPNV-Ticker)
+Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Betreiber 24.12.2026
+22:37 CET ebenfalls hier (kleinere S-Bahn-Verspätungen ÖPNV-Ticker).
+Post-Text optisch gegliedert in post_text/candidates_text (Betreiber 22:37).
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
 
 Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Fahrplan- und
@@ -117,6 +119,49 @@ def alerts_of(obj):
         for v in obj: out += alerts_of(v)
     return [a for a in dict.fromkeys(out) if a]
 
+
+def format_post(records, stand=None):
+    """Optisch gegliederter Bahn.Ticker-Text (Betreiber 24.12.2026 22:37 CET).
+
+    Bloecke Ausfaelle/Verspaetungen, darin Kategorie-Zwischenzeilen,
+    je Zug zwei Zeilen (Zug+Route, Planzeit/Station bzw. Grund).
+    Sortierung bleibt sort_key (S-Bahn zuletzt). Leer = leerer Text.
+    """
+    if not records:
+        return ""
+    stand = stand or datetime.now(BERLIN).strftime("%H:%M")
+    lines = [f"🇩🇪🚆 Bahn.Ticker – Stand {stand} Uhr", ""]
+    for cancelled, title in ((True, "❌ Ausfälle"),
+                             (False, "⏱️ Verspätungen über 30 Minuten")):
+        block = [r for r in records if bool(r["cancelled"]) == cancelled]
+        if not block:
+            continue
+        lines.append(f"━━ {title} ({len(block)}) ━━")
+        last_kat = None
+        for r in block:
+            if r["zugkategorie"] != last_kat:
+                last_kat = r["zugkategorie"]
+                lines.append(f"▸ {last_kat}")
+            route = " → ".join(x for x in (r.get("from"), r.get("to")) if x)
+            head = f"{'❌' if cancelled else '⏱️'} {r['train']}"
+            if not cancelled:
+                head += f"  +{r['delay_min']} Min."
+            if route:
+                head += f" · {route}"
+            lines.append(head)
+            sub = []
+            if r.get("planned"):
+                sub.append(f"🕐 planmäßig {r['planned']} Uhr")
+            if r.get("station"):
+                sub.append(f"📍 {r['station']}")
+            if sub:
+                lines.append("   " + " · ".join(sub))
+            if r.get("reason"):
+                lines.append(f"   ℹ️ {r['reason']}")
+        lines.append("")
+    lines.append("📸 Quelle: Transitous/MOTIS (offene Echtzeitdaten)")
+    return "\n".join(lines).strip()
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", default=os.environ.get(
@@ -160,11 +205,13 @@ def main():
                 a, b = parse_ts(p.get(real)), parse_ts(p.get(plan))
                 if a and b: delays.append((a - b).total_seconds() / 60)
             delay = round(max(delays)) if delays else 0
-            if not cancelled and delay <= args.threshold: continue
             mode = st.get("mode") or ""
-            # Betreiber 24.12.2026: S-Bahn nur bei Ausfall in den Bahn.Ticker,
-            # S-Bahn-Verspätungen bleiben im ÖPNV-Ticker.
-            if mode == "SUBURBAN" and not cancelled: continue
+            # Betreiber 24.12.2026 22:37 CET: S-Bahn-Ausfaelle UND
+            # S-Bahn-Verspaetungen ab +30 Min. in den Bahn.Ticker;
+            # Fern-/Regionalverkehr wie bisher >30 Min.
+            if not cancelled and delay <= args.threshold and \
+                    not (mode == "SUBURBAN" and delay >= 30):
+                continue
             category = "Fernverkehr" if mode in FERN_MODES else "Regionalverkehr"
             train = st.get("displayName") or st.get("tripShortName") or "Zug"
             sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
@@ -220,6 +267,8 @@ def main():
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,
+                      "candidates_text": format_post(candidates),
+                      "post_text": format_post(sorted(found.values(), key=sort_key)),
                       "all_found": sorted(found.values(), key=sort_key)},
                      ensure_ascii=False, indent=1))
 
