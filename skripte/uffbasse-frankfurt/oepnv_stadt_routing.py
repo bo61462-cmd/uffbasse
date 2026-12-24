@@ -61,6 +61,11 @@ CITY_TARGETS = {
                           ("wolfsburg", "Blitzer.Braunschweig & ÖPNV")],
     "ÖPNV.Chemnitz": [("chemnitz", "Blitzer.Chemnitz & ÖPNV")],
     "ÖPNV.Kiel": [("kiel", "Blitzer.Kiel & ÖPNV")],
+    # Duesseldorf integriert (Klaus 24.12.2026): kein eigener Ticker,
+    # Grosslagen in die lokale Gruppe (inkl. Neuss/Kreis Mettmann).
+    "ÖPNV.Düsseldorf": [("düsseldorf", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
+                        ("neuss", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
+                        ("mettmann", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV")],
     "ÖPNV.Halle": [("halle", "Blitzer.Halle & ÖPNV")],
     "ÖPNV.Magdeburg": [("magdeburg", "Blitzer.Magdeburg & ÖPNV")],
     "ÖPNV.Freiburg": [("freiburg", "Blitzer.Freiburg & ÖPNV")],

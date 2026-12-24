@@ -165,17 +165,12 @@ NICHT_VERFEHLEN = [
 # OePNV-Unterticker (Ausnahme Stunden-Update, eigener 15-Min-Takt,
 # oepnv_regional.py REGIONS). Stand 19.12.2026: 28 Regionalticker
 # inkl. OePNV.Muenster (16.12.2026) + Zentrale + Bahn + FlixBus.
+# Seit 24.12.2026 (Klaus 22:07 CET) nur noch 3 eigene OePNV-Ticker-
+# Chats; Halle/Duesseldorf/Freiburg/Koeln-Bonn wie Stuttgart/Wien
+# city-only in Blitzer.<Stadt> & OePNV (25 Stadt-nur-Regionen).
 OEPNV_TICKER = [
     "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "🇨🇭 SBB.Ticker", "ÖPNV.Rhein-Neckar",
-    "ÖPNV.Rhein-Main", "ÖPNV.Ruhrgebiet",
-    "ÖPNV.Köln-Bonn",
-    "ÖPNV.Stuttgart", "ÖPNV.Wien",
-    "ÖPNV.Düsseldorf", 
-    
-    
-    
-    "ÖPNV.Halle", 
-    "ÖPNV.Freiburg", "FlixBus.Ticker",
+    "ÖPNV.Rhein-Main", "ÖPNV.Ruhrgebiet", "FlixBus.Ticker",
 ]
 
 
@@ -196,7 +191,11 @@ def ticker_sperre_pruefen(soll_chat_ids, ticker_chat_ids):
 NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Main-Taunus-Kreis": "Main-Taunus-Kreis: Hofheim, Eschborn, Bad Soden, Hattersheim, Flörsheim, Kelkheim, Kriftel, Liederbach, Schwalbach, Sulzbach, Eppstein, Hochheim; A66/A3/A671 B8/B40/B455",
     "Blitzer.Rheingau-Taunus-Kreis": "Rheingau-Taunus-Kreis: Bad Schwalbach, Eltville, Geisenheim, Idstein, Lorch, Oestrich-Winkel, Rüdesheim, Taunusstein, Walluf; A3/A66 B42/B54/B260/B417",
-    "Blitzer.Düsseldorf-Neuss-Mettmann": "Duesseldorf, Neuss & Rhein-Kreis Neuss (Meerbusch, Kaarst, Dormagen, Grevenbroich); A44/A46/A52/A57/A59/A540, NRW",
+    "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV": "Duesseldorf, Neuss & Rhein-Kreis Neuss (Meerbusch, Kaarst, Dormagen, Grevenbroich); A44/A46/A52/A57/A59/A540, NRW",
+    "Blitzer.Düren": "Kreis Dueren: Dueren, Juelich, Linnich, Kreuzau, Noervenich, Aldenhoven, Inden, Langerwehe, Merzenich, Niederzier, Titz, Vettweiss, Heimbach, Huertgenwald; A4/A44 B56/B264, NRW (ex OePNV.Koeln-Bonn, Klaus 24.12.2026)",
+    "Blitzer.Wesel": "Kreis Wesel ohne Moers (Moers bleibt Duisburg-Moers): Wesel, Dinslaken, Voerde, Huenxe, Hamminkeln, Schermbeck, Kamp-Lintfort, Neukirchen-Vluyn, Rheinberg, Sonsbeck, Xanten, Alpen; A3/A40/A42/A57 B8/B58, NRW (ex OePNV.Duesseldorf)",
+    "Blitzer.Kulmbach": "Landkreis Kulmbach: Kulmbach, Stadtsteinach, Thurnau, Neudrossenfeld, Mainleus, Wirsberg, Marktleugast, Presseck, Kasendorf, Trebgast; A70 B85/B289/B303, Bayern (ex OePNV.Halle)",
+    "Blitzer.Günzburg": "Landkreis Guenzburg: Guenzburg, Burgau, Ichenhausen, Krumbach, Thannhausen, Leipheim, Jettingen-Scheppach, Koetz, Offingen; A8 B10/B16/B300, Bayern (ex OePNV.Freiburg)",
     "Blitzer.Duisburg-Moers-Kleve-Arnhem": "Duisburg, Moers, Kreis Wesel & Kreis Kleve (Kleve, Geldern, Goch, Emmerich, Kevelaer, Rees, Straelen) + Arnhem/Doetinchem/Nijmegen/Venlo NL Grenzraum zweisprachig DE/NL; A3/A40/A42/A57/A59, NRW/NL",
     "Blitzer.Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen": "Koeln, Rhein-Erft-Kreis & Bergisch Gladbach/Rheinisch-Bergischer Kreis (Overath, Roesrath, Burscheid, Leichlingen); A1/A3/A4/A57/A59/A61, NRW",
     "Blitzer.Hannover-Hildesheim": "Hannover + Region Hannover inkl. Langenhagen, Hildesheim, Celle, Schaumburg, Hameln-Pyrmont & Nienburg/Weser; A2/A7/A37/A352 B1/B3/B6/B65/B83/B214/B217/B442, Niedersachsen. Peine/Landkreis Peine BEIDE Ziele Hannover + Braunschweig-Wolfsburg-Salzgitter, Landkreis Gifhorn komplett Braunschweig; Verden bei Bremen-Umland",

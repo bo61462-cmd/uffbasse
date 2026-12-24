@@ -45,12 +45,14 @@ SOURCES = [
 ]
 CHATS = {
     "ÖPNV.Rhein-Main": -1005887043914,
-    "ÖPNV.Ruhrgebiet": -1006007130792, "ÖPNV.Köln-Bonn": -1005661049333,
-    # Stuttgart/Wien: kein eigener OePNV-Ticker mehr (Klaus 23.12.2026
-    # zusammengelegt); Grosslagen via Stadt-Routing in
-    # Blitzer.Stuttgart & OePNV bzw. Blitzer.Wien & OePNV.
+    "ÖPNV.Ruhrgebiet": -1006007130792,
+    # Stuttgart/Wien (Klaus 23.12.2026) sowie Halle, Duesseldorf,
+    # Freiburg, Koeln-Bonn (Klaus 24.12.2026 22:07 CET): kein eigener
+    # OePNV-Ticker mehr, Grosslagen via Stadt-Routing in die lokalen
+    # Blitzer.<Stadt> & OePNV-Gruppen (Koeln/Bonn getrennt). Die vier
+    # frei gewordenen Chats sind Blitzer.Dueren/Wesel/Kulmbach/
+    # Guenzburg und duerfen NIE OePNV-Posts erhalten.
     "ÖPNV.Rhein-Neckar": -1006053935371,
-    "ÖPNV.Düsseldorf": -1005941487950, "ÖPNV.Halle": -1005996428076, "ÖPNV.Freiburg": -1005951036592,
 }
 # Logische Quellenregionen bleiben vollstaendig (28), auch wenn ihr
 # frueherer Stadt-Ticker umgewidmet wurde. Regionen ohne eigenen
