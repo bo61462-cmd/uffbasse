@@ -3,7 +3,9 @@
 
 Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
-(keine S-Bahn/U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker)
+(keine U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker;
+S-Bahn-AUSFÄLLE seit Betreiber 24.12.2026 22:31 CET zusätzlich hier im
+Bahn.Ticker, S-Bahn-Verspätungen bleiben ÖPNV-Ticker)
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
 
 Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Fahrplan- und
@@ -39,7 +41,7 @@ STATIONS = ["Berlin Hbf", "Hamburg Hbf", "München Hbf", "Köln Hbf",
             "Würzburg Hbf", "Erfurt Hbf", "Halle (Saale) Hbf", "Bonn Hbf",
             "Augsburg Hbf", "Regensburg Hbf", "Ulm Hbf", "Münster Hbf",
             "Bielefeld Hbf", "Göttingen", "Wolfsburg Hbf", "Rostock Hbf"]
-MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL"
+MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN"
 FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
@@ -160,6 +162,9 @@ def main():
             delay = round(max(delays)) if delays else 0
             if not cancelled and delay <= args.threshold: continue
             mode = st.get("mode") or ""
+            # Betreiber 24.12.2026: S-Bahn nur bei Ausfall in den Bahn.Ticker,
+            # S-Bahn-Verspätungen bleiben im ÖPNV-Ticker.
+            if mode == "SUBURBAN" and not cancelled: continue
             category = "Fernverkehr" if mode in FERN_MODES else "Regionalverkehr"
             train = st.get("displayName") or st.get("tripShortName") or "Zug"
             sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
