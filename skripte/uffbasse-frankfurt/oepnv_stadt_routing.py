@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Staedtischer OePNV on top in Stadt-Blitzergruppen (Klaus 23.12.2026
+"""Staedtischer OePNV on top in Stadt-Blitzergruppen (Betreiber 23.12.2026
 14:01 CET): nur Grosslagen, max. 1 Sammelpost je Stadtgruppe/Stunde
 (Buendelung im :35-Fenster), akut (Sperrung/Person im Gleis) sofort.
 Kandidaten kommen aus oepnv_post_run.py (regionale Ticker-Laeufe);
@@ -33,7 +33,7 @@ CITY_TARGETS = {
                      ("muenchen", "Blitzer.München & ÖPNV")],
     "ÖPNV.Köln-Bonn": [("köln", "Blitzer.Köln & ÖPNV"),
                        ("bonn", "Blitzer.Bonn & ÖPNV")],
-    # Stuttgart/Wien zusammengelegt (Klaus 23.12.2026): kein eigener
+    # Stuttgart/Wien zusammengelegt (Betreiber 23.12.2026): kein eigener
     # OePNV-Ticker, Grosslagen in den gemeinsamen Blitzer-&-OePNV-Chat.
     "ÖPNV.Stuttgart": [("stuttgart", "Blitzer.Stuttgart & ÖPNV")],
     "ÖPNV.Wien": [("wien", "Blitzer.Wien & ÖPNV 🇦🇹")],
@@ -61,7 +61,7 @@ CITY_TARGETS = {
                           ("wolfsburg", "Blitzer.Braunschweig & ÖPNV")],
     "ÖPNV.Chemnitz": [("chemnitz", "Blitzer.Chemnitz & ÖPNV")],
     "ÖPNV.Kiel": [("kiel", "Blitzer.Kiel & ÖPNV")],
-    # Duesseldorf integriert (Klaus 24.12.2026): kein eigener Ticker,
+    # Duesseldorf integriert (Betreiber 24.12.2026): kein eigener Ticker,
     # Grosslagen in die lokale Gruppe (inkl. Neuss/Kreis Mettmann).
     "ÖPNV.Düsseldorf": [("düsseldorf", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
                         ("neuss", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
@@ -109,8 +109,13 @@ def targets_for(cand, inventory=None):
     inv = inventory if inventory is not None else _inventory()
     # Stadt nur aus Station/Route, nicht aus Alert-Volltext
     # (sonst z. B. Stuttgarter Stadtteil Muenster -> Muenster-Gruppe)
+    # Betreiber 25.12.2026 02:28 CET: ALLE betroffenen lokalen Ziele
+    # (Bus 671 Darmstadt->Gross-Umstadt gehoert auch nach Darmstadt),
+    # nicht nur das erste passende. Zeilenkopf mitpruefen (Route
+    # steht dort), Alert-Volltext weiterhin nicht (Muenster-Falle).
     txt = " ".join(str(cand.get(f) or "") for f in
                    ("station", "from", "to")).lower()
+    txt += " " + (cand.get("zeile") or "")[:120].lower()
     if not txt.strip():
         txt = (cand.get("zeile") or "")[:60].lower()
     out = []
@@ -148,8 +153,15 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
     report = {"queued": 0, "posted": {}, "skipped_dedup": 0,
               "targets": {}}
     # Queue fuellen (Dedup 60 Min. je Stadtgruppe+Key)
+    # Betreiber 25.12.2026 02:29 CET: mehrere Meldungen derselben Linie
+    # alle verteilen (Bus 671 +88 UND +24 Min. nach Darmstadt) -
+    # wer dieselbe Linie+Region wie eine Grosslage im selben Lauf
+    # hat, wird mitverteilt, auch unter der >30-Schwelle.
+    gross_lines = {(c.get("region"), str(c.get("line") or ""))
+                   for c in cands if is_grosslage(c) and c.get("line")}
     for cand in cands:
-        if not is_grosslage(cand):
+        if not is_grosslage(cand) and (cand.get("region"),
+                str(cand.get("line") or "")) not in gross_lines:
             continue
         for chat_id in targets_for(cand, inv):
             key = f"{chat_id}|{cand.get('key')}"
@@ -170,18 +182,54 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
             report["queued"] += 1
     # Senden: akut immer, sonst nur :35-:59 und 1/Stunde/Ziel
     for chat_id, q in list(state["queue"].items()):
+        # alte Queue (>3 Std.) vor der Faelligkeit verwerfen; ebenso
+        # Fahrten, deren Planzeit (Key ...|YYYY-MM-DD|HH:MM) schon
+        # >60 Min. vorbei ist (Backlog darf nicht stale posten).
+        def _fresh(x):
+            if datetime.fromisoformat(x["queued_at"]) \
+                    <= now - timedelta(hours=3):
+                return False
+            m = re.search(r"\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})$",
+                          str(x.get("key") or ""))
+            if m:
+                plan = datetime.fromisoformat(
+                    f"{m.group(1)}T{m.group(2)}").replace(tzinfo=BERLIN)
+                if plan < now - timedelta(minutes=60):
+                    return False
+                return True
+            # Fallback: "plan HH:MM" in der Zeile, Datum = Queue-Tag
+            m = re.search(r"\bplan (\d{2}):(\d{2})\b",
+                          str(x.get("zeile") or ""))
+            if m:
+                queued = datetime.fromisoformat(x["queued_at"])
+                plan = queued.replace(hour=int(m.group(1)),
+                                      minute=int(m.group(2)),
+                                      second=0, microsecond=0)
+                if plan < queued - timedelta(hours=6):
+                    plan += timedelta(days=1)
+                elif plan > queued + timedelta(hours=12):
+                    plan -= timedelta(days=1)
+                if plan < now - timedelta(minutes=60):
+                    return False
+            return True
+        q = [x for x in q if _fresh(x)]
+        state["queue"][chat_id] = q
         if not q:
             continue
         akut = [x for x in q if x["akut"]]
         last = state["last_post"].get(chat_id)
         hour_ok = not last or datetime.fromisoformat(last) <= \
             now - timedelta(minutes=55)
-        due = bool(akut) or (35 <= now.minute and hour_ok)
-        # alte Queue (>3 Std.) verwerfen
-        q = [x for x in q if datetime.fromisoformat(x["queued_at"])
-             > now - timedelta(hours=3)]
-        state["queue"][chat_id] = q
-        if not q or not due:
+        # Betreiber 25.12.2026 02:23 CET: S6 Frankfurt->Darmstadt hing in
+        # der Stadt-Queue, weil der stuendliche Weihnachts-/Wochenend-
+        # OePNV-Lauf (:21) nie ins :35-Fenster faellt. Darum auch
+        # senden, wenn der aelteste Queue-Eintrag >45 Min. wartet
+        # (Buendelung bleibt, max. 1 Post/Stadtgruppe/Stunde bleibt).
+        oldest = min((datetime.fromisoformat(x["queued_at"])
+                      for x in q), default=now)
+        waited = oldest <= now - timedelta(minutes=45)
+        due = bool(akut) or (hour_ok and (35 <= now.minute or waited))
+        if not due:
             continue
         items = sorted(q, key=lambda x: (not x["akut"],
                                          not x["cancelled"],

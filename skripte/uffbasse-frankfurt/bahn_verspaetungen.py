@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den Bahn.Ticker.
 
-Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker;
-S-Bahn-AUSFÄLLE seit Klaus 24.12.2026 22:31 CET zusätzlich hier im
-Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Klaus 24.12.2026
+S-Bahn-AUSFÄLLE seit Betreiber 24.12.2026 22:31 CET zusätzlich hier im
+Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Betreiber 24.12.2026
 22:37 CET ebenfalls hier (kleinere S-Bahn-Verspätungen ÖPNV-Ticker).
-Post-Text optisch gegliedert in post_text/candidates_text (Klaus 22:37).
+Post-Text optisch gegliedert in post_text/candidates_text (Betreiber 22:37).
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
 
 Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Fahrplan- und
@@ -19,17 +19,18 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
 Vollliste all_found vollständig, ggf. in Teilen posten, nichts kürzen.
 """
-import argparse, json, os, sys, time, urllib.parse, urllib.request
-from datetime import datetime, timezone
+import argparse, json, os, re, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -45,7 +46,7 @@ STATIONS = ["Berlin Hbf", "Hamburg Hbf", "München Hbf", "Köln Hbf",
             "Bielefeld Hbf", "Göttingen", "Wolfsburg Hbf", "Rostock Hbf",
             "Passau Hbf", "Rosenheim", "Lindau-Reutin", "Konstanz",
             "Aachen Hbf", "Saarbrücken Hbf", "Flensburg", "Kiel Hbf"]
-# Klaus 25.12.2026 02:17 CET: Fernzuege Richtung Deutschland gehoeren
+# Betreiber 25.12.2026 02:17 CET: Fernzuege Richtung Deutschland gehoeren
 # schon vor der Grenze in den deutschen Bahn.Ticker, wenn sie dort
 # bereits >30 Min. verspaetet sind (Beispiel IC 417 Carpatia
 # Przemysl -> Muenchen, +51 Min. ab Wien Hbf, fehlte im Bahn.Ticker).
@@ -72,12 +73,16 @@ DE_ZIELE = ("münchen", "munich", "frankfurt", "berlin", "hamburg", "köln",
             "konstanz", "offenburg", "baden-baden", "pforzheim",
             "heilbronn", "garmisch", "berchtesgaden", "oberstdorf",
             "westerland", "binz", "warnemünde", "heringsdorf")
-MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN"
+MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,BUS"
+# Schienenersatzverkehr (Betreiber 25.12.2026 02:25 CET): SEV/EV-Busse
+# und Ersatzverkehr-Hinweise in Alerts erkennen, Bahn.Ticker +
+# regional. Reine Stadtbusse am Bahnhof bleiben draussen.
+SEV_RE = re.compile(r"schienenersatz|ersatzverkehr|\\bSEV\\b|\\bEV\\s*\\d", re.I)
 FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -102,7 +107,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
@@ -150,7 +155,7 @@ def alerts_of(obj):
 
 
 def format_post(records, stand=None):
-    """Optisch gegliederter Bahn.Ticker-Text (Klaus 24.12.2026 22:37 CET).
+    """Optisch gegliederter Bahn.Ticker-Text (Betreiber 24.12.2026 22:37 CET).
 
     Bloecke Ausfaelle/Verspaetungen, darin Kategorie-Zwischenzeilen,
     je Zug zwei Zeilen (Zug+Route, Planzeit/Station bzw. Grund).
@@ -172,7 +177,8 @@ def format_post(records, stand=None):
                 last_kat = r["zugkategorie"]
                 lines.append(f"▸ {last_kat}")
             route = " → ".join(x for x in (r.get("from"), r.get("to")) if x)
-            head = f"{'❌' if cancelled else '⏱️'} {r['train']}"
+            icon = "🚌" if r.get("sev") else ("❌" if cancelled else "⏱️")
+            head = f"{icon} {r['train']}"
             if not cancelled:
                 head += f"  +{r['delay_min']} Min."
             if route:
@@ -191,6 +197,294 @@ def format_post(records, stand=None):
     lines.append("📸 Quelle: Transitous/MOTIS (offene Echtzeitdaten)")
     return "\n".join(lines).strip()
 
+# Betreiber 25.12.2026 02:23 CET: Bahn.Ticker-Meldungen (S-Bahn/Regional
+# Ausfall oder >=30 Min.) IMMER auch regional/lokal mitverteilen, wo
+# ein lokales OePNV-Ziel vorhanden ist (S6 Frankfurt->Darmstadt ->
+# OePNV.Rhein-Main + Stadtgruppen Frankfurt/Darmstadt, S-Bahn Leipzig
+# -> Blitzer.Leipzig & OePNV). Verdrahtung: 3 eigene OePNV-Ticker
+# (Rhein-Main/Ruhrgebiet/Rhein-Neckar) + 25 Stadt-Regionen
+# (Blitzer.<Stadt> & OePNV, Chat-ID aus Inventar, nie geraten).
+# Fernverkehr bleibt Bahn.Ticker (kein Regional-Flooding).
+REGIONAL_TICKER = {
+    "ÖPNV.Rhein-Main": (-1005887043914,
+                        ("frankfurt", "wiesbaden", "mainz", "darmstadt",
+                         "offenbach", "hanau")),
+    "ÖPNV.Ruhrgebiet": (-1006007130792,
+                        ("essen", "dortmund", "bochum", "duisburg",
+                         "oberhausen", "gelsenkirchen")),
+    "ÖPNV.Rhein-Neckar": (-1006053935371,
+                          ("mannheim", "heidelberg", "ludwigshafen",
+                           "speyer")),
+}
+# Stadt-Regionen ohne eigenen Ticker: Keyword -> Zielname im Inventar
+REGIONAL_STADT = {
+    "berlin": "Blitzer030 Berlin & ÖPNV",
+    "hamburg": "Blitzer.Hamburg & ÖPNV",
+    "münchen": "Blitzer.München & ÖPNV",
+    "köln": "Blitzer.Köln & ÖPNV", "bonn": "Blitzer.Bonn & ÖPNV",
+    "stuttgart": "Blitzer.Stuttgart & ÖPNV",
+    "hannover": "Blitzer.Hannover & ÖPNV",
+    "nürnberg": "Blitzer.Nürnberg & ÖPNV",
+    "leipzig": "Blitzer.Leipzig & ÖPNV",
+    "dresden": "Blitzer.Dresden & ÖPNV",
+    "bremen": "Blitzer.Bremen & ÖPNV",
+    "karlsruhe": "Blitzer.Karlsruhe & ÖPNV",
+    "aachen": "Blitzer.Aachen & ÖPNV",
+    "bielefeld": "Blitzer.Bielefeld & ÖPNV",
+    "kassel": "Blitzer.Kassel & ÖPNV",
+    "augsburg": "Blitzer.Augsburg & ÖPNV",
+    "braunschweig": "Blitzer.Braunschweig & ÖPNV",
+    "wolfsburg": "Blitzer.Braunschweig & ÖPNV",
+    "chemnitz": "Blitzer.Chemnitz & ÖPNV",
+    "kiel": "Blitzer.Kiel & ÖPNV",
+    "düsseldorf": "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV",
+    "neuss": "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV",
+    "halle": "Blitzer.Halle & ÖPNV",
+    "magdeburg": "Blitzer.Magdeburg & ÖPNV",
+    "freiburg": "Blitzer.Freiburg & ÖPNV",
+    "saarbrücken": "Blitzer.Saarbrücken & ÖPNV",
+    "münster": "Blitzer.Münster & ÖPNV",
+    # Stadtgruppen innerhalb der Ticker-Regionen (Grosslage on top)
+    "frankfurt": "Blitzer.Frankfurt & ÖPNV",
+    "darmstadt": "Blitzer.Darmstadt & ÖPNV",
+    "wiesbaden": "Blitzer.Wiesbaden & ÖPNV",
+    "mainz": "Blitzer.Mainz & ÖPNV",
+    "offenbach": "Blitzer.Offenbach & ÖPNV",
+    "hanau": "Blitzer.Hanau & ÖPNV",
+    "essen": "Blitzer.Essen & ÖPNV",
+    "dortmund": "Blitzer.Dortmund & ÖPNV",
+    "bochum": "Blitzer.Bochum & ÖPNV",
+    "duisburg": "Blitzer.Duisburg & ÖPNV",
+    "mannheim": "Blitzer.Mannheim & ÖPNV",
+    "heidelberg": "Blitzer.Mannheim & ÖPNV",
+    "ludwigshafen": "Blitzer.Speyer & ÖPNV",
+}
+HIDDEN = os.path.expanduser(
+    "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/"
+    "hidden_files/uffbasse")
+REGIONAL_STATE = os.path.join(HIDDEN, "bahn-regional-state.json")
+
+
+def _inventory():
+    try:
+        s = json.load(open(os.path.join(HIDDEN, "state.json")))
+    except Exception:
+        return {}
+    out = {}
+    for coll in ("telegram_city_groups", "telegram_own_channels"):
+        for e in s.get(coll, []):
+            if e.get("name") and e.get("chat_id"):
+                out[e["name"]] = e["chat_id"]
+    return out
+
+
+POOL_FILE = os.path.join(HIDDEN, "bahn-stationen-pool.json")
+RAIL_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL",
+              "REGIONAL_RAIL", "SUBURBAN"}
+
+
+def _pool_tile(args):
+    la, lo, dla, dlo = args
+    try:
+        data = get("/v6/map/stops",
+                   {"min": f"{la},{lo}", "max": f"{la+dla},{lo+dlo}"})
+        return data, None
+    except Exception as e:
+        if dla > 0.3:  # 422/zu gross: Kachel teilen
+            out, errs = [], []
+            for sub in ((la, lo, dla/2, dlo/2), (la+dla/2, lo, dla/2, dlo/2),
+                        (la, lo+dlo/2, dla/2, dlo/2),
+                        (la+dla/2, lo+dlo/2, dla/2, dlo/2)):
+                d, err = _pool_tile(sub)
+                out += d
+                if err: errs.append(err)
+            return out, "; ".join(errs) or None
+        return [], str(e)
+
+
+def station_pool(refresh=False):
+    """Alle Bahn-Halte DE aus Transitous-Map (Betreiber 25.12.2026
+    02:25 CET: Abdeckung grossflaechig auf alle Bahnhoefe).
+    Cache 7 Tage; Kacheln 0.6x1.0 Grad, parallel, Dedup Name+Koord.,
+    de-DELFI-Eltern-ID bevorzugt."""
+    if not refresh and os.path.exists(POOL_FILE):
+        try:
+            if time.time() - os.path.getmtime(POOL_FILE) < 7 * 86400:
+                return json.load(open(POOL_FILE)), []
+        except Exception:
+            pass
+    tiles = [(round(47 + 0.6 * i, 2), round(5.8 + 1.0 * j, 2), 0.6, 1.0)
+             for i in range(14) for j in range(10)]
+    stops, errors = {}, []
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for data, err in ex.map(_pool_tile, tiles):
+            if err: errors.append(err)
+            for st in data:
+                if not set(st.get("modes") or []) & RAIL_MODES:
+                    continue
+                if st.get("tz") not in (None, "Europe/Berlin"):
+                    continue
+                name = re.sub(r"\s+", " ", st["name"].strip().lower())
+                key = (name, round(st["lat"], 2), round(st["lon"], 2))
+                score = (st["stopId"].startswith("de-DELFI"),
+                         -len(st["stopId"]), st.get("importance") or 0)
+                if key not in stops or score > stops[key][0]:
+                    stops[key] = (score, {"name": st["name"],
+                                          "stopId": st["stopId"],
+                                          "modes": st.get("modes") or []})
+    pool = sorted((v for _, v in stops.values()),
+                  key=lambda x: x["name"].lower())
+    if pool:
+        os.makedirs(HIDDEN, exist_ok=True)
+        json.dump(pool, open(POOL_FILE, "w"), ensure_ascii=False)
+    return pool, errors
+
+
+
+def regional_targets(rec, inventory=None):
+    """[(Region/Zielname, chat_id)] sicher aus Station/Route.
+
+    Nur Regionalverkehr (S-Bahn/RE/RB/MEX/IRE). Kein Treffer oder
+    Ziel nicht im Inventar = nur Bahn.Ticker, nichts raten.
+    """
+    if rec.get("category") == "Fernverkehr" and not rec.get("sev"):
+        return []
+    inv = inventory if inventory is not None else _inventory()
+    txt = " ".join(str(rec.get(f) or "") for f in
+                   ("station", "from", "to")).lower()
+    out, seen_ids = [], set()
+    for region, (chat_id, keywords) in REGIONAL_TICKER.items():
+        if any(k in txt for k in keywords) and chat_id not in seen_ids:
+            out.append((region, chat_id)); seen_ids.add(chat_id)
+    for keyword, name in REGIONAL_STADT.items():
+        if keyword in txt and name in inv and inv[name] not in seen_ids:
+            out.append((name, inv[name])); seen_ids.add(inv[name])
+    return out
+
+
+def _already_regional(rec, chat_id):
+    """Dedup gegen OePNV-Ticker-State + Stadt-Queue (gleiche Fahrt
+    schon regional gepostet/gequeued -> kein Doppelpost)."""
+    train = str(rec.get("train") or "").split()[0]
+    date, planned = rec.get("date"), rec.get("planned")
+    if not (train and date and planned):
+        return False
+    for fn in ("oepnv-regional-state.json", "oepnv-gtfsde-state.json"):
+        try:
+            seen = json.load(open(os.path.join(HIDDEN, fn))).get("seen", {})
+        except Exception:
+            continue
+        for k in seen:
+            if f"|{train}|" in k and f"|{date}|{planned}" in k:
+                return True
+    try:
+        q = json.load(open(os.path.join(HIDDEN, "oepnv-stadt-queue.json")))
+    except Exception:
+        return False
+    for items in q.get("queue", {}).get(str(chat_id), []):
+        k = str(items.get("key") or "")
+        if f"|{train}|" in k and f"|{date}|{planned}" in k:
+            return True
+    return any(f"|{train}|" in k and f"|{date}|{planned}" in k
+               for k in q.get("seen", {}) if k.startswith(f"{chat_id}|"))
+
+
+def distribute_regional(candidates, post_fn, dry_run=False,
+                        state_path=REGIONAL_STATE, inventory=None):
+    """Kandidaten zusaetzlich regional posten (je Ziel gebuendelt).
+
+    Dedup je Ziel+Fahrt mit Verschlechterungs-Regel wie Bahn.Ticker:
+    erneuter Post bei neuem Ausfall, +15 Min. oder 30-/60-Schwelle.
+    """
+    try:
+        state = json.load(open(state_path))
+    except Exception:
+        state = {}
+    seen = state.setdefault("seen", {})
+    per_target, report = {}, {"posted": {}, "skipped_dedup": 0,
+                              "no_target": []}
+    for rec in candidates:
+        # Veraltete Fahrten (Planzeit >60 Min. vorbei) nicht regional
+        # nachposten.
+        try:
+            plan = datetime.fromisoformat(
+                f"{rec['date']}T{rec['planned']}").replace(tzinfo=BERLIN)
+            if plan < datetime.now(BERLIN) - timedelta(minutes=60):
+                continue
+        except Exception:
+            pass
+        targets = regional_targets(rec, inventory)
+        if not targets and (rec.get("category") != "Fernverkehr" or rec.get("sev")):
+            report["no_target"].append(rec["key"])
+        for name, chat_id in targets:
+            key = f"{chat_id}|{rec['key']}"
+            prev = seen.get(key)
+            worse = (not prev
+                     or rec["delay_min"] >= prev.get("delay_min", 0) + 15
+                     or any(prev.get("delay_min", 0) < s <= rec["delay_min"]
+                            for s in (30, 60))
+                     or (rec["cancelled"] and not prev.get("cancelled")))
+            if not worse or _already_regional(rec, chat_id):
+                report["skipped_dedup"] += 1
+                if not prev:
+                    seen[key] = {**rec, "target": name,
+                                 "via": "oepnv-dedup"}
+                continue
+            per_target.setdefault((name, chat_id), []).append(rec)
+    now = datetime.now(BERLIN)
+    for (name, chat_id), recs in per_target.items():
+        lines = []
+        for r in sorted(recs, key=sort_key):
+            route = " → ".join(x for x in (r.get("from"), r.get("to")) if x)
+            head = f"{'❌' if r['cancelled'] else '⏱️'} {r['train']}"
+            if not r["cancelled"]:
+                head += f"  +{r['delay_min']} Min."
+            if route:
+                head += f" · {route}"
+            sub = []
+            if r.get("planned"):
+                sub.append(f"planmäßig {r['planned']} Uhr")
+            if r.get("station"):
+                sub.append(f"ab {r['station']}")
+            if r["cancelled"]:
+                sub.append("fällt aus")
+            lines.append("• " + head + (f", {', '.join(sub)}" if sub else ""))
+        region = name.replace("Blitzer.", "ÖPNV ").replace(" & ÖPNV", "")
+        text = (f"🚊 {region} – Großlage {now:%H:%M} Uhr\n\n"
+                + "\n".join(lines)
+                + "\n\nQuelle: Transitous/MOTIS (offene Echtzeitdaten)"
+                + "\nSichtung: DM @Uffbasse_bot")
+        if dry_run:
+            report["posted"][str(chat_id)] = {"target": name,
+                                              "preview": text}
+            continue
+        msg_id = post_fn(chat_id, text)
+        report["posted"][str(chat_id)] = {"target": name,
+                                          "msg_id": msg_id,
+                                          "keys": [r["key"] for r in recs]}
+        for r in recs:
+            seen[f"{chat_id}|{r['key']}"] = {
+                **r, "target": name, "msg_id": msg_id,
+                "posted_at": now.isoformat()}
+    if not dry_run:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        json.dump(state, open(state_path, "w"),
+                  ensure_ascii=False, indent=1)
+    return report
+
+
+def _telegram_post(chat_id, text):
+    import subprocess
+    p = subprocess.run([sys.executable, os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "telegram_post.py"),
+        "send-message", "--chat-id", str(chat_id), "--text", text],
+        capture_output=True, text=True, timeout=120)
+    out = json.loads(p.stdout)
+    if not out.get("ok"):
+        raise RuntimeError(str(out)[:300])
+    return out["result"]["message_id"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", default=os.environ.get(
@@ -199,6 +493,11 @@ def main():
     ap.add_argument("--threshold", type=int, default=30)
     ap.add_argument("--dry-run", action="store_true", help="State nicht schreiben, alle Treffer zeigen")
     ap.add_argument("--all", action="store_true", help="alle Treffer als candidates (vollständige Liste, keine Kürzung)")
+    ap.add_argument("--batch", type=int, default=400,
+                    help="rotierende Regional/S-Bahn-Stationen je Lauf")
+    ap.add_argument("--refresh-pool", action="store_true")
+    ap.add_argument("--no-regional", action="store_true",
+                    help="regionale Mitverteilung aus (Default: an, Betreiber 25.12.2026)")
     args = ap.parse_args()
     state = {}
     if os.path.exists(args.state):
@@ -207,23 +506,56 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, ok, found = [], 0, {}
+    # Alle Bahnhoefe (Betreiber 25.12.2026 02:25 CET): Fernverkehr-Halte
+    # aus dem Pool jeden Lauf, Regional/S-Bahn-Halte in Rotation
+    # (--batch je Lauf, Index im State; voller Durchlauf =
+    # ceil(Regionalhalte/batch) Laeufe), plus Knoten-/Auslandsliste.
+    pool, pool_errors = station_pool(refresh=args.refresh_pool)
+    errors += [f"pool: {e}" for e in pool_errors[:5]]
+    fern_pool = [x for x in pool if set(x["modes"]) & FERN_MODES]
+    reg_pool = [x for x in pool if not set(x["modes"]) & FERN_MODES]
+    rot = int(state.get("rotation_index") or 0) % max(1, len(reg_pool))
+    batch = (reg_pool[rot:rot + args.batch]
+             + reg_pool[:max(0, rot + args.batch - len(reg_pool))])
+    if not args.dry_run and reg_pool:
+        state["rotation_index"] = (rot + args.batch) % len(reg_pool)
+    coverage = {"pool_total": len(pool), "fern_stations": len(fern_pool),
+                "regional_pool": len(reg_pool), "batch": len(batch),
+                "rotation_from": rot,
+                "full_cycle_runs": -(-len(reg_pool) // max(1, args.batch))}
+    jobs = []  # (name, stopId|None, ausland)
+    seen_ids = set()
+    for x in fern_pool + batch:
+        if x["stopId"] not in seen_ids:
+            seen_ids.add(x["stopId"]); jobs.append((x["name"], x["stopId"], False))
     for name in STATIONS + AUSLAND_STATIONS:
-        ausland = name in AUSLAND_STATIONS
+        jobs.append((name, cache.get(name), name in AUSLAND_STATIONS))
+
+    def fetch(job):
+        name, sid, ausland = job
         try:
-            sid = cache.get(name)
             if not sid:
                 res = get("/v1/geocode", {"text": name, "type": "STOP"})
                 cand = [r for r in res if set(r.get("modes") or []) &
                         {"HIGHSPEED_RAIL", "LONG_DISTANCE"}]
                 if not cand: raise ValueError("kein Fernverkehrstreffer")
-                sid = cache[name] = cand[0]["id"]
-                time.sleep(0.3)
-            data = get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
+                sid = cand[0]["id"]
+            data = get("/v6/stoptimes", {"stopId": sid, "n": 50,
+                                         "mode": MODES,
                                          "withAlerts": "true"})
-            ok += 1
+            return name, sid, ausland, data, None
         except Exception as e:
-            errors.append(f"{name}: {e}")
+            return name, sid, ausland, None, str(e)
+
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        results = list(ex.map(fetch, jobs))
+    for name, sid, ausland, data, err in results:
+        if err:
+            errors.append(f"{name}: {err}")
             continue
+        if sid and name in STATIONS + AUSLAND_STATIONS:
+            cache[name] = sid
+        ok += 1
         for st in data.get("stopTimes", []):
             cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
             if not st.get("realTime") and not cancelled:
@@ -236,37 +568,44 @@ def main():
                 if a and b: delays.append((a - b).total_seconds() / 60)
             delay = round(max(delays)) if delays else 0
             mode = st.get("mode") or ""
-            # Klaus 24.12.2026 22:37 CET: S-Bahn-Ausfaelle UND
-            # S-Bahn-Verspaetungen ab +30 Min. in den Bahn.Ticker;
-            # Fern-/Regionalverkehr wie bisher >30 Min.
-            if not cancelled and delay <= args.threshold and \
+            train0 = st.get("displayName") or st.get("tripShortName") or ""
+            reason0 = "; ".join(alerts_of(st))
+            sev = bool(SEV_RE.search(
+                f"{train0} {st.get('headsign') or ''} {reason0}"))
+            if mode == "BUS" and not sev:
+                continue  # Stadtbus am Bahnhof, kein SEV
+            # Betreiber 24.12.2026: Ausfall immer, Verspaetung >=30 Min.
+            # (S-Bahn ebenso); SEV immer (Betreiber 25.12.2026 02:25).
+            if not cancelled and not sev and delay < 30:
+                continue
+            if not cancelled and not sev and delay <= args.threshold and \
                     not (mode == "SUBURBAN" and delay >= 30):
                 continue
             category = "Fernverkehr" if mode in FERN_MODES else "Regionalverkehr"
             if ausland:
-                # Nur Fernzuege mit deutschem Ziel (Klaus 25.12.2026).
                 ziel = ((st.get("tripTo") or {}).get("name")
                         or st.get("headsign") or "").lower()
                 if category != "Fernverkehr" or not any(
                         z in ziel for z in DE_ZIELE):
                     continue
-            train = st.get("displayName") or st.get("tripShortName") or "Zug"
+            train = train0 or "Zug"
+            if sev and not SEV_RE.search(train):
+                train = f"SEV {train}" if mode == "BUS" else train
             sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
-            # Betriebstag aus tripId (YYYYMMDD_...) – verhindert Doppel bei Mitternacht
             tid = str(st.get("tripId") or "")
             date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
                     else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
             planned_hm = sched.astimezone(BERLIN).strftime("%H:%M") if sched else "?"
-            # Regionalzug-Namen (RE 5) wiederholen sich taeglich mehrfach:
-            # Planzeit+Ziel in den Key; Fernzug-Nummern sind je Tag eindeutig.
             key = (f"{train}|{date}" if category == "Fernverkehr"
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
-            reason = "; ".join(alerts_of(st))[:300] or None
+            reason = reason0[:300] or None
             kat_rang, kat_label = zugkategorie(train, category, mode)
+            if sev:
+                kat_label = "Schienenersatzverkehr"
             rec = {"key": key, "train": train, "date": date, "delay_min": delay,
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
-                   "mode": mode, "cancelled": cancelled,
+                   "mode": mode, "cancelled": cancelled, "sev": sev,
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": p.get("name") or name,
@@ -277,19 +616,19 @@ def main():
                    "source": "Transitous/MOTIS (offene Echtzeitdaten)"}
             if key not in found or cancelled or delay > found[key]["delay_min"]:
                 found[key] = rec
-        time.sleep(0.3)
     now = datetime.now(timezone.utc).isoformat()
     candidates = []
     for rec in sorted(found.values(), key=sort_key):
         key = rec["key"]
         prev = seen.get(key)
-        # Klaus 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
+        # Betreiber 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
         # erneut melden, auch wenn die Verschlechterung <15 Min. ist
         # (S3 +26 -> +31 Min. darf nicht unterdrueckt werden).
         if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
                 or any(prev.get("delay_min", 0) < s <= rec["delay_min"]
                        for s in (30, 60)) \
                 or (rec["cancelled"] and not prev.get("cancelled")) \
+                or (rec.get("sev") and not prev.get("sev")) \
                 or (rec["reason"] and not prev.get("reason")):
             candidates.append(rec)
         seen[key] = {**rec, "last_seen": now}
@@ -304,8 +643,19 @@ def main():
     if not args.dry_run:
         os.makedirs(os.path.dirname(args.state), exist_ok=True)
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
+    # Regionale Mitverteilung aus ALLEN Treffern (eigene Dedup), damit
+    # eine frueher nur im Bahn.Ticker gelandete Meldung regional
+    # nachgeholt wird statt am Bahn-Dedup zu haengen.
+    regional = {"skipped": "dry-run/no-regional"}
+    if not args.dry_run and not args.no_regional:
+        try:
+            regional = distribute_regional(
+                sorted(found.values(), key=sort_key), _telegram_post)
+        except Exception as e:
+            regional = {"error": str(e)[:300]}
     print(json.dumps({"checked_at": now, "stations_ok": ok,
-                      "stations_total": len(STATIONS) + len(AUSLAND_STATIONS), "errors": errors,
+                      "regional": regional,
+                      "stations_total": len(jobs), "coverage": coverage, "errors": errors,
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,
