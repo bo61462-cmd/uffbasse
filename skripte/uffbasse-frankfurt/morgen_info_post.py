@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Morgen-Info-Post 06:05 (Betreiber-Wunsch 25.12.2026).
+
+Nur Template/Footer-Rendering, kein Posten. Der Cron-Job
+uffbasse-morgen-info-0605 sammelt die frischen regionalen Meldungen
+aus den Monitor-Quellen und postet je Ziel einen kompakten Info-Post.
+"""
+import argparse
+
+FOOTER = (
+    "📲 Was Uffbasse für dich kann: Sichtungen melden & Alarmierung, regionale Gruppen, Bahn/ÖPNV/SEV, Autobahn-Lage.\n"
+    "📲 Alarmierung & Sichtung melden:\n"
+    "• Sichtung per DM an @Uffbasse_bot\n"
+    "• Hauptgruppe: bit.ly/uffbasse\n"
+    "• Autobahn-Gruppe: kutt.it/BundesBlitzer\n"
+    "{regional}"
+    "• Instagram: @uffbasse.069"
+)
+
+
+def footer(regional_link: str = "") -> str:
+    regional = f"• Diese Region: {regional_link}\n" if regional_link else ""
+    return FOOTER.format(regional=regional)
+
+
+def render(region: str, datum: str, blitzer=None, verkehr=None,
+           oepnv=None, wetter=None, regional_link: str = "") -> str:
+    def block(titel, zeilen):
+        if not zeilen:
+            return []
+        return [titel] + [f"• {z}" for z in zeilen]
+
+    teile = [f"☀️ Morgen-Info {region} – {datum}"]
+    teile += block("📷/👮 Blitzer & Kontrollen:", blitzer)
+    teile += block("⚠️/🚧 Verkehr:", verkehr)
+    teile += block("🚆/🚌 ÖPNV & Bahn:", oepnv)
+    teile += block("🌦️ Wetter:", wetter)
+    if not any([blitzer, verkehr, oepnv, wetter]):
+        teile.append("Aktuell keine besonderen Meldungen für heute.")
+    teile.append(footer(regional_link))
+    return "\n".join(teile)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--dry-run", action="store_true",
+                   help="Beispiel-Post ausgeben, nichts posten")
+    args = p.parse_args()
+    if args.dry_run:
+        print(render("Beispielregion", "25.12.2026",
+                     wetter=["Keine DWD-Warnung (Beispiel)"]))
+        print("---")
+        print(render("Beispielregion", "25.12.2026"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
