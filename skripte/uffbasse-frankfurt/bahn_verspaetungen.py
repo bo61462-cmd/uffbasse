@@ -246,7 +246,12 @@ def main():
     for rec in sorted(found.values(), key=sort_key):
         key = rec["key"]
         prev = seen.get(key)
+        # Betreiber 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
+        # erneut melden, auch wenn die Verschlechterung <15 Min. ist
+        # (S3 +26 -> +31 Min. darf nicht unterdrueckt werden).
         if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
+                or any(prev.get("delay_min", 0) < s <= rec["delay_min"]
+                       for s in (30, 60)) \
                 or (rec["cancelled"] and not prev.get("cancelled")) \
                 or (rec["reason"] and not prev.get("reason")):
             candidates.append(rec)

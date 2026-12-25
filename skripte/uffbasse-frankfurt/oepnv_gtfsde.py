@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OePNV-Kandidaten aus gtfs.de-Realtime (Klaus 15.12.2026 21:36 CET,
+"""OePNV-Kandidaten aus gtfs.de-Realtime (Betreiber 15.12.2026 21:36 CET,
 produktiv). Feed realtime-free.pb (TripUpdates + ServiceAlerts, minuetlich,
 CC BY-SA 4.0, DELFI-Daten via gtfs.de), Statik nv_free (CC BY 4.0,
 DELFI e.V.). Schwellen Verspaetung >=15 Min., Bus >=20; Ausfall =
@@ -12,14 +12,14 @@ JSON wie oepnv_regional.py (regions/candidates/suppressed).
 Luecken ehrlich: Kassel keine RT-Treffer (Transitous bleibt), Leipzig
 nur Bus. Attribution: DELFI e.V. via gtfs.de, CC BY-SA 4.0.
 
-Zeilenformat Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
+Zeilenformat Verspaetung (Betreiber 15.12.2026 22:25/22:26 CET): Linienweg
 von -> nach + Haltestelle mit Planabfahrt, weil Liniennummern im Verbund
 mehrfach vorkommen. Der RT-Feed liefert je Halt nur stop_id/Sequenz/
 Verspaetung (keine Planzeit, kein Ziel); Linienweg (erster/letzter Halt)
 und Planabfahrt am Halt mit der groessten Verspaetung kommen aus der
 Statik (stop_times.txt/stops.txt, ZIP lokal gecacht, woechentlich
 erneuert). Fehlt die Statik-Zuordnung, ehrlich nur Linie + Verspaetung.
-Ausfall-Zeilen (Klaus 15.12.2026 22:59 CET) wie Verspaetungen mit
+Ausfall-Zeilen (Betreiber 15.12.2026 22:59 CET) wie Verspaetungen mit
 Linienweg + Unternehmen + Planabfahrt ab Startbahnhof (erster Halt,
 Statik stop_times), sonst ist nicht erkennbar, welche Fahrten ausfallen
 ("U2 x2 Fahrten" ohne Zeiten). Ohne Statik-Treffer ehrlich ohne Zeit.
@@ -57,7 +57,7 @@ ATTRIBUT = re.compile(
     r"fahrplanwechsel|behindertengerecht|komfort check|stadtbahn$|"
     r"echtzeitdaten aufbereitet|teilstrecke nur", re.I)
 
-# Klaus 20.12.2026 02:10 CET: Baustellenmeldungen aus falschen Regionen.
+# Betreiber 20.12.2026 02:10 CET: Baustellenmeldungen aus falschen Regionen.
 # Ursache live verifiziert: Die kurzen RT-trip_ids/stop_ids des
 # realtime-free-Feeds matchen die gecachte Statik (nv_free) praktisch
 # nie (Stop-ID-Abgleich 20.12.: 1 von 9632 Fahrten voll deckungsgleich);
@@ -172,7 +172,7 @@ def rec(key, region, line, mode, delay, cancelled, agency, date,
 
 
 def build_zeile(r):
-    """Zeile mit Linienweg + Planabfahrt (Klaus 22:25 CET), Ausfall wie
+    """Zeile mit Linienweg + Planabfahrt (Betreiber 22:25 CET), Ausfall wie
     bisher plus Linienweg wo ableitbar."""
     rang, label, emoji = KAT.get(r["mode"], (90, "ÖPNV", "🚇"))
     txt = f"{emoji} {label} {r['line']}"
@@ -197,7 +197,7 @@ def build_zeile(r):
 
 
 def clean_alert_text(text, limit=1200):
-    """HTML aus ServiceAlerts lesbar machen (Klaus 15.12.2026 22:40 CET):
+    """HTML aus ServiceAlerts lesbar machen (Betreiber 15.12.2026 22:40 CET):
     Tags strippen, Entities dekodieren, Listen als Text, keine
     abgeschnittenen Saetze (Grenze + ehrliches …)."""
     t = html.unescape(text or "")
@@ -346,7 +346,7 @@ def parse(data, routes, trips_map, now):
                     reg = region_of(info["agency"])
                     if reg:
                         regions[reg] = info["agency"]
-            # Klaus 20.12.2026: route/trip-Aufloesung ist per
+            # Betreiber 20.12.2026: route/trip-Aufloesung ist per
             # ID-Kollision unzuverlaessig; nur Text-Region zaehlt.
             tregs = text_regions(text)
             if not tregs:
@@ -416,7 +416,7 @@ def stop_time_rows(zip_path, trip_ids):
 
 
 def enrich(found, errors):
-    """Linienweg + Planabfahrt aus Statik ergaenzen (Klaus 22:25 CET).
+    """Linienweg + Planabfahrt aus Statik ergaenzen (Betreiber 22:25 CET).
     Ohne Treffer bleibt die Zeile ehrlich Linie + Verspaetung."""
     trips = {r["trip_id"]: r for r in found.values() if r.get("trip_id")}
     stats = {"trips": len(trips), "mit_linienweg": 0, "mit_plan": 0,
@@ -427,7 +427,7 @@ def enrich(found, errors):
     zip_path = ensure_static_zip(errors)
     if not zip_path:
         # Ohne Statik keine Stop-ID-Validierung -> Trip-Kandidaten
-        # unverifiziert verwerfen (Klaus 20.12.2026, ID-Kollision).
+        # unverifiziert verwerfen (Betreiber 20.12.2026, ID-Kollision).
         for key in [k for k, r in found.items() if r.get("trip_id")]:
             del found[key]
         stats["trips_verworfen_ohne_stop_match"] = len(trips)
@@ -444,7 +444,7 @@ def enrich(found, errors):
                 continue
             per_trip.setdefault(p[0], []).append(
                 (seq, p[3], p[1], p[2]))  # seq, stop_id, arr, dep
-        # Klaus 20.12.2026: Nur Fahrten behalten, deren RT-stop_ids
+        # Betreiber 20.12.2026: Nur Fahrten behalten, deren RT-stop_ids
         # mit den Statik-stop_times derselben trip_id ueberlappen;
         # sonst ist die Regionszuordnung eine ID-Kollision.
         dropped = 0
@@ -485,7 +485,7 @@ def enrich(found, errors):
                 else:
                     r["from"] = r["to"] = None
             if r["cancelled"] and stops:
-                # Planabfahrt ab Startbahnhof (Klaus 22:59 CET): erster
+                # Planabfahrt ab Startbahnhof (Betreiber 22:59 CET): erster
                 # Halt der Statik, Abfahrt (Ersatz Ankunft).
                 first = stops[0]
                 r["station"] = names.get(first[1]) or r.get("from")
@@ -512,7 +512,7 @@ def enrich(found, errors):
                         r["planned_arrival"] = bool(use_arr or not hit[3])
                         stats["mit_plan"] += 1
             build_zeile(r)
-        # Geo-Wache (Klaus 23.12.2026): Nennen Linienweg/Halt eindeutig
+        # Geo-Wache (Betreiber 23.12.2026): Nennen Linienweg/Halt eindeutig
         # eine andere Region und nicht die eigene, ist die Zuordnung
         # falsch -> verwerfen statt falsch posten.
         geo_dropped = 0
@@ -555,7 +555,7 @@ def main():
     errors = []
     try:
         # Erst ZIP sichern/erneuern, dann Routen-Cache aus genau dieser
-        # ZIP-Version laden (Klaus 23.12.2026: Versions-Mix = falsche
+        # ZIP-Version laden (Betreiber 23.12.2026: Versions-Mix = falsche
         # Regionen). Ohne ZIP keine Trip-Kandidaten (enrich verwirft).
         ensure_static_zip(errors)
         static = load_static()
@@ -581,10 +581,21 @@ def main():
                                                "candidates": [],
                                                "suppressed": []})
         reg["found_total"] += 1
-        if key in seen:
+        prev = seen.get(key)
+        # Betreiber 25.12.2026 01:30 CET: Verschlechterung erneut melden
+        # (neuer Ausfall, +15 Min. oder 30-/60-Min.-Schwelle ueberschritten),
+        # nicht als "bereits gepostet" unterdruecken (S3 +26 -> +31 Min.).
+        worsened = bool(prev) and (
+            (r.get("cancelled") and not prev.get("cancelled"))
+            or r.get("delay_min", 0) >= prev.get("delay_min", 0) + 15
+            or any(prev.get("delay_min", 0) < s <= r.get("delay_min", 0)
+                   for s in (30, 60)))
+        if prev is not None and not worsened:
             reg["suppressed"].append({**r,
                                       "suppressed_reason": "bereits gepostet"})
         else:
+            if worsened:
+                r = {**r, "update_of_delay_min": prev.get("delay_min")}
             reg["candidates"].append(r)
             if not args.dry_run:
                 seen[key] = {**r, "last_seen": now.isoformat()}
