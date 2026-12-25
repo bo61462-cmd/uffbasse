@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den ÖBB.Ticker (Österreich).
 
-Klaus 23.12.2026 14:00 CET: wie Bahn.Ticker, nur Österreich (ÖBB/Westbahn u. a.).
+Betreiber 23.12.2026 14:00 CET: wie Bahn.Ticker, nur Österreich (ÖBB/Westbahn u. a.).
 
-Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine S-Bahn/U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker)
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
@@ -17,10 +17,10 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
@@ -43,7 +43,7 @@ FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -70,7 +70,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
@@ -95,6 +95,49 @@ def get(path, params):
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=25) as r:
         return json.load(r)
+
+def _norm_name(s):
+    return " ".join(str(s or "").lower().replace(".", " ").split())
+
+def resolve_route(st, station):
+    """(from, to, corrected) – Plausibilitaets-Guard (Betreiber 25.12.2026 02:37 CET).
+
+    Transitous teilt Zuege am Betreiberwechsel (z. B. Basel SBB DB/SBB):
+    tripFrom == tripTo == Basel SBB, obwohl der Zug z. B. Frankfurt ->
+    Basel SBB -> Zuerich HB -> Chur faehrt (ICE 277, Ausfall ab Zuerich).
+    from == to darf nie gepostet werden: echten Gesamtverlauf ueber
+    /v6/trip (legs[0].from/to) holen, sonst headsign bzw. Abfragestation
+    als Abschnitt; nichts erfinden.
+    """
+    frm = (st.get("tripFrom") or {}).get("name")
+    to = (st.get("tripTo") or {}).get("name") or st.get("headsign")
+    if frm and to and _norm_name(frm) != _norm_name(to):
+        return frm, to, False
+    tid = st.get("tripId")
+    if tid:
+        try:
+            legs = get("/v6/trip", {"tripId": tid}).get("legs") or []
+            if legs:
+                lf = (legs[0].get("from") or {}).get("name")
+                lt = (legs[-1].get("to") or {}).get("name")
+                if lf and lt and _norm_name(lf) != _norm_name(lt):
+                    return lf, lt, True
+        except Exception:
+            pass
+    head = st.get("headsign")
+    if head and _norm_name(head) != _norm_name(frm):
+        return frm or station, head, True
+    if station and _norm_name(station) != _norm_name(to):
+        return station, to, True
+    return frm, None, True
+
+def coverage_note(ok, total):
+    """Ehrlicher Abdeckungs-Hinweis (Betreiber 25.12.2026 02:38 CET):
+    nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
+    if total and ok < total:
+        return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
+                "abrufbar \u2013 Angaben k\u00f6nnen unvollst\u00e4ndig sein.")
+    return None
 
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
@@ -176,6 +219,8 @@ def main():
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
             reason = "; ".join(alerts_of(st))[:300] or None
             kat_rang, kat_label = zugkategorie(train, category, mode)
+            route_from, route_to, route_corrected = resolve_route(
+                st, p.get("name") or name)
             rec = {"key": key, "train": train, "date": date, "delay_min": delay,
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
@@ -183,8 +228,8 @@ def main():
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": p.get("name") or name,
-                   "from": (st.get("tripFrom") or {}).get("name"),
-                   "to": (st.get("tripTo") or {}).get("name") or st.get("headsign"),
+                   "from": route_from, "to": route_to,
+                   "route_corrected": route_corrected,
                    "planned": planned_hm if sched else None,
                    "reason": reason,
                    "source": "Transitous/MOTIS (offene Echtzeitdaten)"}
@@ -214,6 +259,7 @@ def main():
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "stations_total": len(STATIONS), "errors": errors,
+                      "coverage_note": coverage_note(ok, len(STATIONS)),
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,

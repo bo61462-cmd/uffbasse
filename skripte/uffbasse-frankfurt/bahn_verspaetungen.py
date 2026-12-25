@@ -133,6 +133,49 @@ def get(path, params):
     with urllib.request.urlopen(req, timeout=25) as r:
         return json.load(r)
 
+def _norm_name(s):
+    return " ".join(str(s or "").lower().replace(".", " ").split())
+
+def resolve_route(st, station):
+    """(from, to, corrected) – Plausibilitaets-Guard (Betreiber 25.12.2026 02:37 CET).
+
+    Transitous teilt Zuege am Betreiberwechsel (z. B. Basel SBB DB/SBB):
+    tripFrom == tripTo == Basel SBB, obwohl der Zug z. B. Frankfurt ->
+    Basel SBB -> Zuerich HB -> Chur faehrt (ICE 277, Ausfall ab Zuerich).
+    from == to darf nie gepostet werden: echten Gesamtverlauf ueber
+    /v6/trip (legs[0].from/to) holen, sonst headsign bzw. Abfragestation
+    als Abschnitt; nichts erfinden.
+    """
+    frm = (st.get("tripFrom") or {}).get("name")
+    to = (st.get("tripTo") or {}).get("name") or st.get("headsign")
+    if frm and to and _norm_name(frm) != _norm_name(to):
+        return frm, to, False
+    tid = st.get("tripId")
+    if tid:
+        try:
+            legs = get("/v6/trip", {"tripId": tid}).get("legs") or []
+            if legs:
+                lf = (legs[0].get("from") or {}).get("name")
+                lt = (legs[-1].get("to") or {}).get("name")
+                if lf and lt and _norm_name(lf) != _norm_name(lt):
+                    return lf, lt, True
+        except Exception:
+            pass
+    head = st.get("headsign")
+    if head and _norm_name(head) != _norm_name(frm):
+        return frm or station, head, True
+    if station and _norm_name(station) != _norm_name(to):
+        return station, to, True
+    return frm, None, True
+
+def coverage_note(ok, total):
+    """Ehrlicher Abdeckungs-Hinweis (Betreiber 25.12.2026 02:38 CET):
+    nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
+    if total and ok < total:
+        return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
+                "abrufbar \u2013 Angaben k\u00f6nnen unvollst\u00e4ndig sein.")
+    return None
+
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
 
@@ -602,6 +645,8 @@ def main():
             kat_rang, kat_label = zugkategorie(train, category, mode)
             if sev:
                 kat_label = "Schienenersatzverkehr"
+            route_from, route_to, route_corrected = resolve_route(
+                st, p.get("name") or name)
             rec = {"key": key, "train": train, "date": date, "delay_min": delay,
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
@@ -609,8 +654,8 @@ def main():
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": p.get("name") or name,
-                   "from": (st.get("tripFrom") or {}).get("name"),
-                   "to": (st.get("tripTo") or {}).get("name") or st.get("headsign"),
+                   "from": route_from, "to": route_to,
+                   "route_corrected": route_corrected,
                    "planned": planned_hm if sched else None,
                    "reason": reason,
                    "source": "Transitous/MOTIS (offene Echtzeitdaten)"}
@@ -656,6 +701,7 @@ def main():
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "regional": regional,
                       "stations_total": len(jobs), "coverage": coverage, "errors": errors,
+                      "coverage_note": coverage_note(ok, len(jobs)),
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,
