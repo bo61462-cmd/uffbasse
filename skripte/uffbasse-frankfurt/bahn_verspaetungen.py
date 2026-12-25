@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den Bahn.Ticker.
 
-Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker;
-S-Bahn-AUSFÄLLE seit Betreiber 24.12.2026 22:31 CET zusätzlich hier im
-Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Betreiber 24.12.2026
+S-Bahn-AUSFÄLLE seit Klaus 24.12.2026 22:31 CET zusätzlich hier im
+Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Klaus 24.12.2026
 22:37 CET ebenfalls hier (kleinere S-Bahn-Verspätungen ÖPNV-Ticker).
-Post-Text optisch gegliedert in post_text/candidates_text (Betreiber 22:37).
+Post-Text optisch gegliedert in post_text/candidates_text (Klaus 22:37).
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
 
 Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Fahrplan- und
@@ -19,10 +19,10 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
@@ -46,7 +46,7 @@ STATIONS = ["Berlin Hbf", "Hamburg Hbf", "München Hbf", "Köln Hbf",
             "Bielefeld Hbf", "Göttingen", "Wolfsburg Hbf", "Rostock Hbf",
             "Passau Hbf", "Rosenheim", "Lindau-Reutin", "Konstanz",
             "Aachen Hbf", "Saarbrücken Hbf", "Flensburg", "Kiel Hbf"]
-# Betreiber 25.12.2026 02:17 CET: Fernzuege Richtung Deutschland gehoeren
+# Klaus 25.12.2026 02:17 CET: Fernzuege Richtung Deutschland gehoeren
 # schon vor der Grenze in den deutschen Bahn.Ticker, wenn sie dort
 # bereits >30 Min. verspaetet sind (Beispiel IC 417 Carpatia
 # Przemysl -> Muenchen, +51 Min. ab Wien Hbf, fehlte im Bahn.Ticker).
@@ -74,7 +74,7 @@ DE_ZIELE = ("münchen", "munich", "frankfurt", "berlin", "hamburg", "köln",
             "heilbronn", "garmisch", "berchtesgaden", "oberstdorf",
             "westerland", "binz", "warnemünde", "heringsdorf")
 MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN,BUS"
-# Schienenersatzverkehr (Betreiber 25.12.2026 02:25 CET): SEV/EV-Busse
+# Schienenersatzverkehr (Klaus 25.12.2026 02:25 CET): SEV/EV-Busse
 # und Ersatzverkehr-Hinweise in Alerts erkennen, Bahn.Ticker +
 # regional. Reine Stadtbusse am Bahnhof bleiben draussen.
 SEV_RE = re.compile(r"schienenersatz|ersatzverkehr|\\bSEV\\b|\\bEV\\s*\\d", re.I)
@@ -82,7 +82,7 @@ FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -104,7 +104,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
               "Ausfälle je Kategorie nach Planzeit, Verspätungen je "
               "Kategorie nach Verspätung absteigend, dann Planzeit")
 
-# Betreiber 25.12.2026 03:09 CET: Bahn.Ticker-Texte deutsch;
+# Klaus 25.12.2026 03:09 CET: Bahn.Ticker-Texte deutsch;
 # fremdsprachige Quellen-Gruende (z. B. Polnisch bei PKP-Zuegen)
 # uebersetzt posten statt im Original.
 GRUND_UEBERSETZUNG = [
@@ -123,7 +123,7 @@ GRUND_UEBERSETZUNG = [
      "Wir bitten um Entschuldigung für die Unannehmlichkeiten"),
     ("Opóźnienie", "Verspätung"),
     ("Odwołany", "Fällt aus"),
-    # Französisch (SNCF, ICE Frankfurt-Paris, Betreiber 25.12.2026 03:13 CET)
+    # Französisch (SNCF, ICE Frankfurt-Paris, Klaus 25.12.2026 03:13 CET)
     ("Francfort sur le Main", "Frankfurt am Main"),
     ("Sarrebruck", "Saarbrücken"),
     ("Paris Est", "Paris Ostbahnhof"),
@@ -156,7 +156,7 @@ def grund_deutsch(reason):
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
@@ -186,7 +186,7 @@ def _norm_name(s):
     return " ".join(str(s or "").lower().replace(".", " ").split())
 
 def resolve_route(st, station):
-    """(from, to, corrected) – Plausibilitaets-Guard (Betreiber 25.12.2026 02:37 CET).
+    """(from, to, corrected) – Plausibilitaets-Guard (Klaus 25.12.2026 02:37 CET).
 
     Transitous teilt Zuege am Betreiberwechsel (z. B. Basel SBB DB/SBB):
     tripFrom == tripTo == Basel SBB, obwohl der Zug z. B. Frankfurt ->
@@ -218,7 +218,7 @@ def resolve_route(st, station):
     return frm, None, True
 
 def coverage_note(ok, total):
-    """Ehrlicher Abdeckungs-Hinweis (Betreiber 25.12.2026 02:38 CET):
+    """Ehrlicher Abdeckungs-Hinweis (Klaus 25.12.2026 02:38 CET):
     nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
     if total and ok < total:
         return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
@@ -247,7 +247,7 @@ def alerts_of(obj):
 
 
 def format_post(records, stand=None):
-    """Optisch gegliederter Bahn.Ticker-Text (Betreiber 24.12.2026 22:37 CET).
+    """Optisch gegliederter Bahn.Ticker-Text (Klaus 24.12.2026 22:37 CET).
 
     Bloecke Ausfaelle/Verspaetungen, darin Kategorie-Zwischenzeilen,
     je Zug zwei Zeilen (Zug+Route, Planzeit/Station bzw. Grund).
@@ -289,7 +289,7 @@ def format_post(records, stand=None):
     lines.append("📸 Quelle: Transitous/MOTIS (offene Echtzeitdaten)")
     return "\n".join(lines).strip()
 
-# Betreiber 25.12.2026 02:23 CET: Bahn.Ticker-Meldungen (S-Bahn/Regional
+# Klaus 25.12.2026 02:23 CET: Bahn.Ticker-Meldungen (S-Bahn/Regional
 # Ausfall oder >=30 Min.) IMMER auch regional/lokal mitverteilen, wo
 # ein lokales OePNV-Ziel vorhanden ist (S6 Frankfurt->Darmstadt ->
 # OePNV.Rhein-Main + Stadtgruppen Frankfurt/Darmstadt, S-Bahn Leipzig
@@ -338,6 +338,7 @@ REGIONAL_STADT = {
     "münster": "Blitzer.Münster & ÖPNV",
     # Stadtgruppen innerhalb der Ticker-Regionen (Grosslage on top)
     "frankfurt": "Blitzer.Frankfurt & ÖPNV",
+    "frankfurtoder": "Blitzer.Frankfurt (Oder)-Oderland-Słubice 🇵🇱",
     "darmstadt": "Blitzer.Darmstadt & ÖPNV",
     "wiesbaden": "Blitzer.Wiesbaden & ÖPNV",
     "mainz": "Blitzer.Mainz & ÖPNV",
@@ -395,7 +396,7 @@ def _pool_tile(args):
 
 
 def station_pool(refresh=False):
-    """Alle Bahn-Halte DE aus Transitous-Map (Betreiber 25.12.2026
+    """Alle Bahn-Halte DE aus Transitous-Map (Klaus 25.12.2026
     02:25 CET: Abdeckung grossflaechig auf alle Bahnhoefe).
     Cache 7 Tage; Kacheln 0.6x1.0 Grad, parallel, Dedup Name+Koord.,
     de-DELFI-Eltern-ID bevorzugt."""
@@ -444,6 +445,11 @@ def regional_targets(rec, inventory=None):
     inv = inventory if inventory is not None else _inventory()
     txt = " ".join(str(rec.get(f) or "") for f in
                    ("station", "from", "to")).lower()
+    # Gleichnamige Stadt (25.12.2026 07:02: RB36 Frankfurt (Oder)
+    # faelschlich Rhein-Main/Frankfurt am Main): Oder-Form zu einem
+    # eigenen Token verschmelzen, damit "frankfurt" nicht trifft.
+    txt = re.sub(r"frankfurt\s*\(oder\)|frankfurt\s*/\s*oder",
+                 "frankfurtoder", txt)
     # Wortgrenzen statt Substring (25.12.2026 03:xx: "essen" in
     # "Langen (Hessen)" und "münster" in "Neumünster" fehlgeroutet).
     def _hit(keyword):
@@ -594,7 +600,7 @@ def main():
                     help="rotierende Regional/S-Bahn-Stationen je Lauf")
     ap.add_argument("--refresh-pool", action="store_true")
     ap.add_argument("--no-regional", action="store_true",
-                    help="regionale Mitverteilung aus (Default: an, Betreiber 25.12.2026)")
+                    help="regionale Mitverteilung aus (Default: an, Klaus 25.12.2026)")
     args = ap.parse_args()
     state = {}
     if os.path.exists(args.state):
@@ -603,7 +609,7 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, ok, found = [], 0, {}
-    # Alle Bahnhoefe (Betreiber 25.12.2026 02:25 CET): Fernverkehr-Halte
+    # Alle Bahnhoefe (Klaus 25.12.2026 02:25 CET): Fernverkehr-Halte
     # aus dem Pool jeden Lauf, Regional/S-Bahn-Halte in Rotation
     # (--batch je Lauf, Index im State; voller Durchlauf =
     # ceil(Regionalhalte/batch) Laeufe), plus Knoten-/Auslandsliste.
@@ -671,8 +677,8 @@ def main():
                 f"{train0} {st.get('headsign') or ''} {reason0}"))
             if mode == "BUS" and not sev:
                 continue  # Stadtbus am Bahnhof, kein SEV
-            # Betreiber 24.12.2026: Ausfall immer, Verspaetung >=30 Min.
-            # (S-Bahn ebenso); SEV immer (Betreiber 25.12.2026 02:25).
+            # Klaus 24.12.2026: Ausfall immer, Verspaetung >=30 Min.
+            # (S-Bahn ebenso); SEV immer (Klaus 25.12.2026 02:25).
             if not cancelled and not sev and delay < 30:
                 continue
             if not cancelled and not sev and delay <= args.threshold and \
@@ -720,7 +726,7 @@ def main():
     for rec in sorted(found.values(), key=sort_key):
         key = rec["key"]
         prev = seen.get(key)
-        # Betreiber 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
+        # Klaus 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
         # erneut melden, auch wenn die Verschlechterung <15 Min. ist
         # (S3 +26 -> +31 Min. darf nicht unterdrueckt werden).
         if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \

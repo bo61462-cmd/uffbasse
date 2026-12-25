@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Staedtischer OePNV on top in Stadt-Blitzergruppen (Betreiber 23.12.2026
+"""Staedtischer OePNV on top in Stadt-Blitzergruppen (Klaus 23.12.2026
 14:01 CET): nur Grosslagen, max. 1 Sammelpost je Stadtgruppe/Stunde
 (Buendelung im :35-Fenster), akut (Sperrung/Person im Gleis) sofort.
 Kandidaten kommen aus oepnv_post_run.py (regionale Ticker-Laeufe);
@@ -33,7 +33,7 @@ CITY_TARGETS = {
                      ("muenchen", "Blitzer.München & ÖPNV")],
     "ÖPNV.Köln-Bonn": [("köln", "Blitzer.Köln & ÖPNV"),
                        ("bonn", "Blitzer.Bonn & ÖPNV")],
-    # Stuttgart/Wien zusammengelegt (Betreiber 23.12.2026): kein eigener
+    # Stuttgart/Wien zusammengelegt (Klaus 23.12.2026): kein eigener
     # OePNV-Ticker, Grosslagen in den gemeinsamen Blitzer-&-OePNV-Chat.
     "ÖPNV.Stuttgart": [("stuttgart", "Blitzer.Stuttgart & ÖPNV")],
     "ÖPNV.Wien": [("wien", "Blitzer.Wien & ÖPNV 🇦🇹")],
@@ -61,7 +61,7 @@ CITY_TARGETS = {
                           ("wolfsburg", "Blitzer.Braunschweig & ÖPNV")],
     "ÖPNV.Chemnitz": [("chemnitz", "Blitzer.Chemnitz & ÖPNV")],
     "ÖPNV.Kiel": [("kiel", "Blitzer.Kiel & ÖPNV")],
-    # Duesseldorf integriert (Betreiber 24.12.2026): kein eigener Ticker,
+    # Duesseldorf integriert (Klaus 24.12.2026): kein eigener Ticker,
     # Grosslagen in die lokale Gruppe (inkl. Neuss/Kreis Mettmann).
     "ÖPNV.Düsseldorf": [("düsseldorf", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
                         ("neuss", "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV"),
@@ -109,13 +109,16 @@ def targets_for(cand, inventory=None):
     inv = inventory if inventory is not None else _inventory()
     # Stadt nur aus Station/Route, nicht aus Alert-Volltext
     # (sonst z. B. Stuttgarter Stadtteil Muenster -> Muenster-Gruppe)
-    # Betreiber 25.12.2026 02:28 CET: ALLE betroffenen lokalen Ziele
+    # Klaus 25.12.2026 02:28 CET: ALLE betroffenen lokalen Ziele
     # (Bus 671 Darmstadt->Gross-Umstadt gehoert auch nach Darmstadt),
     # nicht nur das erste passende. Zeilenkopf mitpruefen (Route
     # steht dort), Alert-Volltext weiterhin nicht (Muenster-Falle).
     txt = " ".join(str(cand.get(f) or "") for f in
                    ("station", "from", "to")).lower()
     txt += " " + (cand.get("zeile") or "")[:120].lower()
+    # Frankfurt (Oder) ist nicht Frankfurt am Main (25.12.2026).
+    txt = re.sub(r"frankfurt\s*\(oder\)|frankfurt\s*/\s*oder",
+                 "frankfurtoder", txt)
     if not txt.strip():
         txt = (cand.get("zeile") or "")[:60].lower()
     out = []
@@ -127,7 +130,7 @@ def targets_for(cand, inventory=None):
         name = next(iter(unique_names))
         return [inv[name]] if name in inv else []
     for keyword, name in targets:
-        # Wortgrenzen statt Substring (Betreiber 25.12.2026 03:09 CET:
+        # Wortgrenzen statt Substring (Klaus 25.12.2026 03:09 CET:
         # "essen" in "Langen (Hessen)" -> Essen/Ruhrgebiet und
         # "münster" in "Neumünster" -> Münster fehlgeroutet).
         if re.search(r"(?<![a-zäöüß])" + re.escape(keyword)
@@ -158,7 +161,7 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
     report = {"queued": 0, "posted": {}, "skipped_dedup": 0,
               "targets": {}}
     # Queue fuellen (Dedup 60 Min. je Stadtgruppe+Key)
-    # Betreiber 25.12.2026 02:29 CET: mehrere Meldungen derselben Linie
+    # Klaus 25.12.2026 02:29 CET: mehrere Meldungen derselben Linie
     # alle verteilen (Bus 671 +88 UND +24 Min. nach Darmstadt) -
     # wer dieselbe Linie+Region wie eine Grosslage im selben Lauf
     # hat, wird mitverteilt, auch unter der >30-Schwelle.
@@ -225,7 +228,7 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
         last = state["last_post"].get(chat_id)
         hour_ok = not last or datetime.fromisoformat(last) <= \
             now - timedelta(minutes=55)
-        # Betreiber 25.12.2026 02:23 CET: S6 Frankfurt->Darmstadt hing in
+        # Klaus 25.12.2026 02:23 CET: S6 Frankfurt->Darmstadt hing in
         # der Stadt-Queue, weil der stuendliche Weihnachts-/Wochenend-
         # OePNV-Lauf (:21) nie ins :35-Fenster faellt. Darum auch
         # senden, wenn der aelteste Queue-Eintrag >45 Min. wartet
