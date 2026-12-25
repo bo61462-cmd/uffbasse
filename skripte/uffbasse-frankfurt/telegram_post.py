@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post Uffbasse sightings to the operator's Telegram group via @Uffbasse_bot.
+"""Post Uffbasse sightings to Betreiber's Telegram group via @Uffbasse_bot.
 
 Prepared 2026-12-11, before the bot token was connected. The token must
 live in the registered custom connector (expected name: custom.telegram,
@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after the operator adds @Uffbasse_bot to the group
+Group chat_id discovery: after Betreiber adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -157,17 +157,26 @@ def set_my_profile_photo(photo: Path) -> dict:
                     "description": error.reason}
 
 
-def get_updates(offset: int) -> dict:
-    # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
-    # Blitzer.Broadcast, Betreiber 12.12.2026) entdeckt werden, statt dass
-    # ihre Updates durch den Offset ungenutzt bestätigt werden.
-    payload = {"allowed_updates": ["message", "edited_message", "poll",
-                                   "channel_post", "my_chat_member",
-                                   "chat_member"], "timeout": 0}
+ALLOWED_UPDATES = ["message", "edited_message", "poll", "channel_post",
+                   "my_chat_member", "chat_member"]
+
+
+def fetch_raw_updates(offset: int, limit: int = 100) -> list:
+    payload = {"allowed_updates": ALLOWED_UPDATES, "timeout": 0,
+               "limit": limit}
     if offset:
         payload["offset"] = offset
     result = call("getUpdates", payload)
-    updates = result.get("result", [])
+    if not result.get("ok"):
+        raise RuntimeError(f"getUpdates failed: {result.get('description')}")
+    return result.get("result", [])
+
+
+def get_updates(offset: int) -> dict:
+    return parse_updates(fetch_raw_updates(offset), offset)
+
+
+def parse_updates(updates: list, offset: int = 0) -> dict:
     messages = []
     polls = []
     joins = []
@@ -386,6 +395,9 @@ def main() -> int:
     pic.add_argument("--caption", default="")
     upd = sub.add_parser("updates")
     upd.add_argument("--offset", type=int, default=0)
+    qup = sub.add_parser("queue-updates")
+    qup.add_argument("--offset", type=int, default=0)
+    qup.add_argument("--queue", type=Path, default=None)
     react = sub.add_parser("react")
     react.add_argument("--chat-id", required=True)
     react.add_argument("--message-id", required=True, type=int)
@@ -495,6 +507,23 @@ def main() -> int:
         out = {"ok": True, "chats": list_chats()}
     elif args.command == "updates":
         out = get_updates(args.offset)
+    elif args.command == "queue-updates":
+        queue = args.queue or (Path.home() / "workspace/goals/"
+            "mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/"
+            "telegram-updates-queue.jsonl")
+        raw, seen_ids = [], set()
+        if queue.exists():
+            for line in queue.read_text().splitlines():
+                if not line.strip():
+                    continue
+                u = json.loads(line)
+                uid = u.get("update_id", 0)
+                if uid >= args.offset and uid not in seen_ids:
+                    seen_ids.add(uid)
+                    raw.append(u)
+        raw.sort(key=lambda u: u.get("update_id", 0))
+        out = parse_updates(raw, args.offset)
+        out["source"] = "queue"
     elif args.command == "react":
         out = call("setMessageReaction", {
             "chat_id": args.chat_id, "message_id": args.message_id,
