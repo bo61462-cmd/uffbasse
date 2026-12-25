@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post Uffbasse sightings to Klaus's Telegram group via @Uffbasse_bot.
+"""Post Uffbasse sightings to the operator's Telegram group via @Uffbasse_bot.
 
 Prepared 2026-12-11, before the bot token was connected. The token must
 live in the registered custom connector (expected name: custom.telegram,
@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after Klaus adds @Uffbasse_bot to the group
+Group chat_id discovery: after the operator adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -159,7 +159,7 @@ def set_my_profile_photo(photo: Path) -> dict:
 
 def get_updates(offset: int) -> dict:
     # channel_post/my_chat_member mitnehmen, damit neue Kanäle (z. B.
-    # Blitzer.Broadcast, Klaus 12.12.2026) entdeckt werden, statt dass
+    # Blitzer.Broadcast, Betreiber 12.12.2026) entdeckt werden, statt dass
     # ihre Updates durch den Offset ungenutzt bestätigt werden.
     payload = {"allowed_updates": ["message", "edited_message", "poll",
                                    "channel_post", "my_chat_member",
@@ -171,6 +171,7 @@ def get_updates(offset: int) -> dict:
     messages = []
     polls = []
     joins = []
+    leaves = []
     chats = {}
     for update in updates:
         for key in ("message", "channel_post", "my_chat_member"):
@@ -218,6 +219,22 @@ def get_updates(offset: int) -> dict:
                     "first_name": user.get("first_name"),
                     "via": "chat_member",
                 })
+            if (old_status in ("member", "administrator", "creator", "restricted")
+                    and new_status in ("left", "kicked")
+                    and not user.get("is_bot")):
+                chat = chat_member.get("chat") or {}
+                leaves.append({
+                    "update_id": update.get("update_id"),
+                    "date": chat_member.get("date"),
+                    "chat_id": chat.get("id"),
+                    "chat_type": chat.get("type"),
+                    "chat_title": chat.get("title"),
+                    "user_id": user.get("id"),
+                    "username": user.get("username"),
+                    "first_name": user.get("first_name"),
+                    "via": "chat_member",
+                    "event": "entfernt" if new_status == "kicked" else "austritt",
+                })
         message = (update.get("message") or update.get("edited_message")
                    or update.get("channel_post"))
         is_edited = bool(update.get("edited_message"))
@@ -237,6 +254,21 @@ def get_updates(offset: int) -> dict:
                     "first_name": user.get("first_name"),
                     "via": "new_chat_members",
                 })
+        left_user = message.get("left_chat_member") or {}
+        if left_user and not left_user.get("is_bot"):
+            chat = message.get("chat") or {}
+            leaves.append({
+                "update_id": update.get("update_id"),
+                "date": message.get("date"),
+                "chat_id": chat.get("id"),
+                "chat_type": chat.get("type"),
+                "chat_title": chat.get("title"),
+                "user_id": left_user.get("id"),
+                "username": left_user.get("username"),
+                "first_name": left_user.get("first_name"),
+                "via": "left_chat_member",
+                "event": "austritt",
+            })
         sender = message.get("from") or {}
         location = message.get("location") or {}
         venue = message.get("venue") or {}
@@ -281,7 +313,7 @@ def get_updates(offset: int) -> dict:
             }
         )
     next_offset = max((u.get("update_id", 0) for u in updates), default=offset - 1) + 1
-    return {"ok": True, "messages": messages, "polls": polls, "joins": joins,
+    return {"ok": True, "messages": messages, "polls": polls, "joins": joins, "leaves": leaves,
             "chats": list(chats.values()), "next_offset": next_offset}
 
 
@@ -474,7 +506,7 @@ def main() -> int:
     elif args.command == "chat-member":
         out = call("getChatMember", {"chat_id": args.chat_id, "user_id": args.user_id})
     elif args.command == "set-description":
-        # Klaus 16.12.2026: Beschreibung max. 255 Zeichen, Botname muss
+        # Betreiber 16.12.2026: Beschreibung max. 255 Zeichen, Botname muss
         # vollständig sichtbar bleiben. Nie still abschneiden (das hat
         # @Uffbasse_bot am Ende gekappt) – zu langen Text ablehnen.
         if len(args.description) > 255:
