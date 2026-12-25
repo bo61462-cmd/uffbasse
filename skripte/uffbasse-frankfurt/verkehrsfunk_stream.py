@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Stündlicher Verkehrsfunk aus Radio-Streams (Betreiber 25.12.2026).
+"""Radio-Streams dokumentiert, NICHT aktiv nutzen (Betreiber 25.12.2026 03:13 CET).
+Homepage/Textabruf bleibt Hauptweg; Streams nur im Skript ergänzt (aktiv=false),
+kein stündlicher Stream-Betrieb. Start nur mit --experiment (einmaliger Test).
 Nur Verkehrsfunk-Fenster um die volle Stunde aufnehmen, lokal transkribieren,
 Verkehrs-Segmente extrahieren. Kein Stream wird weiterverbreitet, Aufnahmen
 werden nach Transkription gelöscht. Niedrigste verfügbare Bitrate bevorzugen.
@@ -10,7 +12,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-# Je ein großer Sender pro Bundesland; URLs 25.12.2026 verifiziert (radio-browser/ARD-Dispatcher).
+# AKTIV=False: Streams nur dokumentiert, nicht aktiv nutzen (Betreiber 03:13 CET).
+AKTIV = False
+# Je ein großer Sender pro Region; URLs 25.12.2026 verifiziert (radio-browser/ARD-Dispatcher).
 # Blockiert (403/EOF, auch Alternativen): Bremen Eins, NDR (HH/MV/NI/SH), SR 1, MDR (SN/ST/TH),
 # FFH, Antenne Bayern, SWR3-direkt. Alternativen unten sind die funktionierenden Ersatzsender.
 STATIONEN = {
@@ -23,6 +27,14 @@ STATIONEN = {
  "Berlin/Brandenburg": ("rbb 88.8", "http://dispatcher.rndfnk.com/rbb/rbb888/live/mp3/mid"),
  "Norden (NDR blockiert, Ersatz)": ("radio ffn", "https://player.ffn.de/radioffn.mp3"),
  "Osten (MDR blockiert, Ersatz)": ("Antenne Thüringen", "https://frontend.streamonkey.net/antthue-mitte/stream/mp3"),
+}
+# Dokumentiert, inaktiv (blockiert 403/EOF oder nur Ersatz): MDR Osten, NDR Norden,
+# Radio Bremen, SR Saarland – Stream-Routen bei Gelegenheit erneut pruefen.
+STATIONEN_INAKTIV = {
+ "Osten": ("MDR (blockiert)", ""),
+ "Norden": ("NDR (blockiert)", ""),
+ "Bremen": ("Radio Bremen / Bremen Eins (403)", ""),
+ "Saarland": ("SR 1 (403)", ""),
 }
 BLOCKIERT = ["Bremen (Bremen Eins 403)", "Hamburg (NDR 90,3 403)", "Saarland (SR 1 403)",
              "Sachsen (MDR/Radio PSR EOF/403)", "Sachsen-Anhalt (MDR EOF, SAW-Hauptstream nicht offen)",
@@ -70,7 +82,11 @@ def main():
     ap.add_argument("--outdir", default=os.path.expanduser(
         "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/verkehrsfunk"))
     ap.add_argument("--nur-aufnehmen", action="store_true")
+    ap.add_argument("--experiment", action="store_true", help="einmaliger Test trotz AKTIV=False")
     a = ap.parse_args()
+    if not AKTIV and not a.experiment:
+        print("Radio-Streams inaktiv (Betreiber 25.12.2026 03:13 CET) – kein Stream-Betrieb, Homepage ist Hauptweg.")
+        return 0
     os.makedirs(a.outdir, exist_ok=True)
     if a.start_um:
         tz = ZoneInfo("Europe/Berlin"); now = datetime.now(tz)

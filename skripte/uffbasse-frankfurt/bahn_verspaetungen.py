@@ -123,6 +123,20 @@ GRUND_UEBERSETZUNG = [
      "Wir bitten um Entschuldigung für die Unannehmlichkeiten"),
     ("Opóźnienie", "Verspätung"),
     ("Odwołany", "Fällt aus"),
+    # Französisch (SNCF, ICE Frankfurt-Paris, Betreiber 25.12.2026 03:13 CET)
+    ("Francfort sur le Main", "Frankfurt am Main"),
+    ("Sarrebruck", "Saarbrücken"),
+    ("Paris Est", "Paris Ostbahnhof"),
+    ("Paris Gare du Nord", "Paris Nordbahnhof"),
+    ("Paris Nord", "Paris Nordbahnhof"),
+    ("Retard", "Verspätung"),
+    ("Supprimé", "Fällt aus"),
+    ("Incident technique", "Technische Störung"),
+    ("Panne de train", "Fahrzeugstörung"),
+    ("Obstacle sur les voies", "Hindernis auf den Gleisen"),
+    ("Acte de malveillance", "Vandalismus"),
+    ("Conditions météorologiques", "Witterungsbedingungen"),
+    ("Nous vous prions de nous excuser", "Wir bitten um Entschuldigung"),
 ]
 
 
@@ -130,8 +144,12 @@ def grund_deutsch(reason):
     if not reason:
         return reason
     out = reason
-    for pl, de in GRUND_UEBERSETZUNG:
-        out = out.replace(pl, de)
+    # Platzhalter, damit Ersetzungen nicht erneut getroffen werden
+    # (z. B. Paris Gare du Nord -> Paris Nordbahnhof, nicht -bahnhofbahnhof)
+    for i, (pl, de) in enumerate(GRUND_UEBERSETZUNG):
+        out = out.replace(pl, f"\x00{i}\x00")
+    for i, (pl, de) in enumerate(GRUND_UEBERSETZUNG):
+        out = out.replace(f"\x00{i}\x00", de)
     return out
 
 
@@ -689,8 +707,8 @@ def main():
                    "mode": mode, "cancelled": cancelled, "sev": sev,
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
-                   "station": p.get("name") or name,
-                   "from": route_from, "to": route_to,
+                   "station": grund_deutsch(p.get("name") or name),
+                   "from": grund_deutsch(route_from), "to": grund_deutsch(route_to),
                    "route_corrected": route_corrected,
                    "planned": planned_hm if sched else None,
                    "reason": reason,
