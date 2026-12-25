@@ -104,6 +104,37 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
               "Ausfälle je Kategorie nach Planzeit, Verspätungen je "
               "Kategorie nach Verspätung absteigend, dann Planzeit")
 
+# Betreiber 25.12.2026 03:09 CET: Bahn.Ticker-Texte deutsch;
+# fremdsprachige Quellen-Gruende (z. B. Polnisch bei PKP-Zuegen)
+# uebersetzt posten statt im Original.
+GRUND_UEBERSETZUNG = [
+    ("Awaria elementów infrastruktury kolejowej",
+     "Störung an der Eisenbahninfrastruktur"),
+    ("Awaria urządzeń sterowania ruchem kolejowym",
+     "Störung der Zugsteuerungsanlagen"),
+    ("Wydłużone przygotowanie wagonów do drogi",
+     "Verlängerte Vorbereitung der Wagen"),
+    ("Interwencja służb porządkowych",
+     "Einsatz der Ordnungskräfte"),
+    ("Kolizja ze zwierzętami", "Kollision mit Tieren"),
+    ("Awaria taboru", "Fahrzeugstörung"),
+    ("Wstrzymany ruch pociągów", "Zugverkehr eingestellt"),
+    ("Przepraszamy za utrudnienia",
+     "Wir bitten um Entschuldigung für die Unannehmlichkeiten"),
+    ("Opóźnienie", "Verspätung"),
+    ("Odwołany", "Fällt aus"),
+]
+
+
+def grund_deutsch(reason):
+    if not reason:
+        return reason
+    out = reason
+    for pl, de in GRUND_UEBERSETZUNG:
+        out = out.replace(pl, de)
+    return out
+
+
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
@@ -395,12 +426,17 @@ def regional_targets(rec, inventory=None):
     inv = inventory if inventory is not None else _inventory()
     txt = " ".join(str(rec.get(f) or "") for f in
                    ("station", "from", "to")).lower()
+    # Wortgrenzen statt Substring (25.12.2026 03:xx: "essen" in
+    # "Langen (Hessen)" und "münster" in "Neumünster" fehlgeroutet).
+    def _hit(keyword):
+        return re.search(r"(?<![a-zäöüß])" + re.escape(keyword)
+                         + r"(?![a-zäöüß])", txt) is not None
     out, seen_ids = [], set()
     for region, (chat_id, keywords) in REGIONAL_TICKER.items():
-        if any(k in txt for k in keywords) and chat_id not in seen_ids:
+        if any(_hit(k) for k in keywords) and chat_id not in seen_ids:
             out.append((region, chat_id)); seen_ids.add(chat_id)
     for keyword, name in REGIONAL_STADT.items():
-        if keyword in txt and name in inv and inv[name] not in seen_ids:
+        if _hit(keyword) and name in inv and inv[name] not in seen_ids:
             out.append((name, inv[name])); seen_ids.add(inv[name])
     return out
 
@@ -641,7 +677,7 @@ def main():
             planned_hm = sched.astimezone(BERLIN).strftime("%H:%M") if sched else "?"
             key = (f"{train}|{date}" if category == "Fernverkehr"
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
-            reason = reason0[:300] or None
+            reason = grund_deutsch(reason0[:300]) or None
             kat_rang, kat_label = zugkategorie(train, category, mode)
             if sev:
                 kat_label = "Schienenersatzverkehr"

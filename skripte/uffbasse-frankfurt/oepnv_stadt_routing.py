@@ -127,7 +127,12 @@ def targets_for(cand, inventory=None):
         name = next(iter(unique_names))
         return [inv[name]] if name in inv else []
     for keyword, name in targets:
-        if keyword in txt and name in inv and inv[name] not in out:
+        # Wortgrenzen statt Substring (Betreiber 25.12.2026 03:09 CET:
+        # "essen" in "Langen (Hessen)" -> Essen/Ruhrgebiet und
+        # "münster" in "Neumünster" -> Münster fehlgeroutet).
+        if re.search(r"(?<![a-zäöüß])" + re.escape(keyword)
+                     + r"(?![a-zäöüß])", txt) \
+                and name in inv and inv[name] not in out:
             out.append(inv[name])
     return out
 
