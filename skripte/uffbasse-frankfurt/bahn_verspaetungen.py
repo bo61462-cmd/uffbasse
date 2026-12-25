@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den Bahn.Ticker.
 
-Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker;
-S-Bahn-AUSFÄLLE seit Betreiber 24.12.2026 22:31 CET zusätzlich hier im
-Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Betreiber 24.12.2026
+S-Bahn-AUSFÄLLE seit Klaus 24.12.2026 22:31 CET zusätzlich hier im
+Bahn.Ticker, S-Bahn-Verspätungen ab +30 Min. seit Klaus 24.12.2026
 22:37 CET ebenfalls hier (kleinere S-Bahn-Verspätungen ÖPNV-Ticker).
-Post-Text optisch gegliedert in post_text/candidates_text (Betreiber 22:37).
+Post-Text optisch gegliedert in post_text/candidates_text (Klaus 22:37).
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
 
 Quelle ohne Key: Transitous/MOTIS (api.transitous.org, offene Fahrplan- und
@@ -19,10 +19,10 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
@@ -42,13 +42,42 @@ STATIONS = ["Berlin Hbf", "Hamburg Hbf", "München Hbf", "Köln Hbf",
             "Karlsruhe Hbf", "Freiburg Hbf", "Kassel-Wilhelmshöhe",
             "Würzburg Hbf", "Erfurt Hbf", "Halle (Saale) Hbf", "Bonn Hbf",
             "Augsburg Hbf", "Regensburg Hbf", "Ulm Hbf", "Münster Hbf",
-            "Bielefeld Hbf", "Göttingen", "Wolfsburg Hbf", "Rostock Hbf"]
+            "Bielefeld Hbf", "Göttingen", "Wolfsburg Hbf", "Rostock Hbf",
+            "Passau Hbf", "Rosenheim", "Lindau-Reutin", "Konstanz",
+            "Aachen Hbf", "Saarbrücken Hbf", "Flensburg", "Kiel Hbf"]
+# Klaus 25.12.2026 02:17 CET: Fernzuege Richtung Deutschland gehoeren
+# schon vor der Grenze in den deutschen Bahn.Ticker, wenn sie dort
+# bereits >30 Min. verspaetet sind (Beispiel IC 417 Carpatia
+# Przemysl -> Muenchen, +51 Min. ab Wien Hbf, fehlte im Bahn.Ticker).
+# Darum zusaetzlich Auslands-Gateway-Bahnhoefe abfragen und dort NUR
+# Fernverkehr mit deutschem Ziel (tripTo/headsign) uebernehmen;
+# rein auslaendische Zuege bleiben OeBB-/SBB-Ticker.
+AUSLAND_STATIONS = ["Wien Hbf", "Wien Meidling", "Salzburg Hbf",
+                    "Innsbruck Hbf", "Linz Hbf", "Kufstein", "Bregenz",
+                    "Villach Hbf", "Zürich HB", "Basel SBB",
+                    "Amsterdam Centraal", "Bruxelles-Midi", "Strasbourg",
+                    "Praha hlavní nádraží", "Warszawa Centralna",
+                    "Poznań Główny", "Szczecin Główny", "København H",
+                    "Luxembourg"]
+DE_ZIELE = ("münchen", "munich", "frankfurt", "berlin", "hamburg", "köln",
+            "stuttgart", "nürnberg", "dresden", "leipzig", "hannover",
+            "dortmund", "düsseldorf", "passau", "regensburg", "augsburg",
+            "ulm", "mannheim", "karlsruhe", "freiburg", "würzburg",
+            "erfurt", "halle", "bonn", "essen", "bremen", "münster",
+            "bielefeld", "göttingen", "wolfsburg", "rostock",
+            "saarbrücken", "aachen", "flensburg", "kiel", "lübeck",
+            "schwerin", "magdeburg", "chemnitz", "kassel", "heidelberg",
+            "darmstadt", "mainz", "wiesbaden", "koblenz", "trier",
+            "kaiserslautern", "ingolstadt", "rosenheim", "lindau",
+            "konstanz", "offenburg", "baden-baden", "pforzheim",
+            "heilbronn", "garmisch", "berchtesgaden", "oberstdorf",
+            "westerland", "binz", "warnemünde", "heringsdorf")
 MODES = "HIGHSPEED_RAIL,LONG_DISTANCE,NIGHT_RAIL,REGIONAL_RAIL,SUBURBAN"
 FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -73,7 +102,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
@@ -121,7 +150,7 @@ def alerts_of(obj):
 
 
 def format_post(records, stand=None):
-    """Optisch gegliederter Bahn.Ticker-Text (Betreiber 24.12.2026 22:37 CET).
+    """Optisch gegliederter Bahn.Ticker-Text (Klaus 24.12.2026 22:37 CET).
 
     Bloecke Ausfaelle/Verspaetungen, darin Kategorie-Zwischenzeilen,
     je Zug zwei Zeilen (Zug+Route, Planzeit/Station bzw. Grund).
@@ -178,7 +207,8 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     errors, ok, found = [], 0, {}
-    for name in STATIONS:
+    for name in STATIONS + AUSLAND_STATIONS:
+        ausland = name in AUSLAND_STATIONS
         try:
             sid = cache.get(name)
             if not sid:
@@ -206,13 +236,20 @@ def main():
                 if a and b: delays.append((a - b).total_seconds() / 60)
             delay = round(max(delays)) if delays else 0
             mode = st.get("mode") or ""
-            # Betreiber 24.12.2026 22:37 CET: S-Bahn-Ausfaelle UND
+            # Klaus 24.12.2026 22:37 CET: S-Bahn-Ausfaelle UND
             # S-Bahn-Verspaetungen ab +30 Min. in den Bahn.Ticker;
             # Fern-/Regionalverkehr wie bisher >30 Min.
             if not cancelled and delay <= args.threshold and \
                     not (mode == "SUBURBAN" and delay >= 30):
                 continue
             category = "Fernverkehr" if mode in FERN_MODES else "Regionalverkehr"
+            if ausland:
+                # Nur Fernzuege mit deutschem Ziel (Klaus 25.12.2026).
+                ziel = ((st.get("tripTo") or {}).get("name")
+                        or st.get("headsign") or "").lower()
+                if category != "Fernverkehr" or not any(
+                        z in ziel for z in DE_ZIELE):
+                    continue
             train = st.get("displayName") or st.get("tripShortName") or "Zug"
             sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
             # Betriebstag aus tripId (YYYYMMDD_...) – verhindert Doppel bei Mitternacht
@@ -246,7 +283,7 @@ def main():
     for rec in sorted(found.values(), key=sort_key):
         key = rec["key"]
         prev = seen.get(key)
-        # Betreiber 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
+        # Klaus 25.12.2026 01:30 CET: Schwellenueberschreitung (30/60 Min.)
         # erneut melden, auch wenn die Verschlechterung <15 Min. ist
         # (S3 +26 -> +31 Min. darf nicht unterdrueckt werden).
         if args.dry_run or args.all or not prev or rec["delay_min"] >= prev.get("delay_min", 0) + 15 \
@@ -268,7 +305,7 @@ def main():
         os.makedirs(os.path.dirname(args.state), exist_ok=True)
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
     print(json.dumps({"checked_at": now, "stations_ok": ok,
-                      "stations_total": len(STATIONS), "errors": errors,
+                      "stations_total": len(STATIONS) + len(AUSLAND_STATIONS), "errors": errors,
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,
