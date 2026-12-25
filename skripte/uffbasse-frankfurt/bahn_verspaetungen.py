@@ -465,6 +465,36 @@ def regional_targets(rec, inventory=None):
     return out
 
 
+_ALREADY_KEYS_CACHE = None
+
+
+def _already_keys():
+    """OePNV-/Queue-Schluessel einmal je Prozess laden.
+
+    Vorher wurden die beiden grossen State-Dateien (zusammen >75 MB)
+    fuer jeden Kandidaten neu geparst; ein Stundenlauf brauchte damit
+    allein fuer die Dedup-Pruefung mehrere Minuten (25.12.2026)."""
+    global _ALREADY_KEYS_CACHE
+    if _ALREADY_KEYS_CACHE is not None:
+        return _ALREADY_KEYS_CACHE
+    global_keys, queue_keys, queue_seen = [], {}, []
+    for fn in ("oepnv-regional-state.json", "oepnv-gtfsde-state.json"):
+        try:
+            seen = json.load(open(os.path.join(HIDDEN, fn))).get("seen", {})
+        except Exception:
+            continue
+        global_keys.extend(seen)
+    try:
+        q = json.load(open(os.path.join(HIDDEN, "oepnv-stadt-queue.json")))
+    except Exception:
+        q = {}
+    for cid, items in (q.get("queue") or {}).items():
+        queue_keys[str(cid)] = [str(i.get("key") or "") for i in items]
+    queue_seen = list(q.get("seen") or {})
+    _ALREADY_KEYS_CACHE = (tuple(global_keys), queue_keys, tuple(queue_seen))
+    return _ALREADY_KEYS_CACHE
+
+
 def _already_regional(rec, chat_id):
     """Dedup gegen OePNV-Ticker-State + Stadt-Queue (gleiche Fahrt
     schon regional gepostet/gequeued -> kein Doppelpost)."""
@@ -472,24 +502,15 @@ def _already_regional(rec, chat_id):
     date, planned = rec.get("date"), rec.get("planned")
     if not (train and date and planned):
         return False
-    for fn in ("oepnv-regional-state.json", "oepnv-gtfsde-state.json"):
-        try:
-            seen = json.load(open(os.path.join(HIDDEN, fn))).get("seen", {})
-        except Exception:
-            continue
-        for k in seen:
-            if f"|{train}|" in k and f"|{date}|{planned}" in k:
-                return True
-    try:
-        q = json.load(open(os.path.join(HIDDEN, "oepnv-stadt-queue.json")))
-    except Exception:
-        return False
-    for items in q.get("queue", {}).get(str(chat_id), []):
-        k = str(items.get("key") or "")
-        if f"|{train}|" in k and f"|{date}|{planned}" in k:
-            return True
-    return any(f"|{train}|" in k and f"|{date}|{planned}" in k
-               for k in q.get("seen", {}) if k.startswith(f"{chat_id}|"))
+    global_keys, queue_keys, queue_seen = _already_keys()
+    needle_train, needle_when = f"|{train}|", f"|{date}|{planned}"
+    if any(needle_train in k and needle_when in k for k in global_keys):
+        return True
+    if any(needle_train in k and needle_when in k
+           for k in queue_keys.get(str(chat_id), [])):
+        return True
+    return any(needle_train in k and needle_when in k
+               for k in queue_seen if k.startswith(f"{chat_id}|"))
 
 
 def distribute_regional(candidates, post_fn, dry_run=False,
@@ -505,7 +526,7 @@ def distribute_regional(candidates, post_fn, dry_run=False,
         state = {}
     seen = state.setdefault("seen", {})
     per_target, report = {}, {"posted": {}, "skipped_dedup": 0,
-                              "no_target": []}
+                              "no_target": [], "errors": {}}
     for rec in candidates:
         # Veraltete Fahrten (Planzeit >60 Min. vorbei) nicht regional
         # nachposten.
@@ -534,6 +555,19 @@ def distribute_regional(candidates, post_fn, dry_run=False,
                                  "via": "oepnv-dedup"}
                 continue
             per_target.setdefault((name, chat_id), []).append(rec)
+    def save_state():
+        # Nach jedem erfolgreichen Ziel speichern: Bricht ein spaeteres
+        # Ziel ab, sind fruehere Posts im Dedup-State belegt und werden
+        # im naechsten Lauf nicht doppelt gepostet (25.12.2026 17:02:
+        # Abbruch ohne State-Schreiben, Erfolg der Vorziele unbelegt).
+        if dry_run:
+            return
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        tmp = state_path + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(state, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, state_path)
+
     now = datetime.now(BERLIN)
     for (name, chat_id), recs in per_target.items():
         lines = []
@@ -553,26 +587,56 @@ def distribute_regional(candidates, post_fn, dry_run=False,
                 sub.append("fällt aus")
             lines.append("• " + head + (f", {', '.join(sub)}" if sub else ""))
         region = name.replace("Blitzer.", "ÖPNV ").replace(" & ÖPNV", "")
-        text = (f"🚊 {region} – Großlage {now:%H:%M} Uhr\n\n"
-                + "\n".join(lines)
-                + "\n\nQuelle: Transitous/MOTIS (offene Echtzeitdaten)"
-                + "\nSichtung: DM @Uffbasse_bot")
+        header = f"🚊 {region} – Großlage {now:%H:%M} Uhr"
+        footer = ("\n\nQuelle: Transitous/MOTIS (offene Echtzeitdaten)"
+                  "\nSichtung: DM @Uffbasse_bot")
+        text = header + "\n\n" + "\n".join(lines) + footer
+        # Telegram-Limit 4096 Zeichen: lange Grosslagen (z. B.
+        # Magdeburg 25.12.2026, 4307 Zeichen) in Teilen posten statt
+        # still zu kuerzen oder das Ziel ganz zu verlieren.
+        chunks, cur = [], []
+        for line in lines:
+            trial = header + " (Teil 99/99)\n\n" + "\n".join(cur + [line]) + footer
+            if cur and len(trial) > 3900:
+                chunks.append(cur)
+                cur = [line]
+            else:
+                cur.append(line)
+        if cur:
+            chunks.append(cur)
+        texts = []
+        for i, part in enumerate(chunks, 1):
+            head = header + (f" (Teil {i}/{len(chunks)})"
+                             if len(chunks) > 1 else "")
+            texts.append(head + "\n\n" + "\n".join(part) + footer)
         if dry_run:
             report["posted"][str(chat_id)] = {"target": name,
-                                              "preview": text}
+                                              "preview": text,
+                                              "chunks": len(texts)}
             continue
-        msg_id = post_fn(chat_id, text)
-        report["posted"][str(chat_id)] = {"target": name,
-                                          "msg_id": msg_id,
-                                          "keys": [r["key"] for r in recs]}
+        msg_ids = []
+        try:
+            for part_text in texts:
+                msg_ids.append(post_fn(chat_id, part_text))
+        except Exception as e:
+            # Ein fehlgeschlagenes Ziel darf die uebrigen nicht
+            # blockieren; Fehler + evtl. Teilposts ehrlich ausweisen.
+            # Seen erst bei vollstaendigem Ziel setzen.
+            report["errors"][str(chat_id)] = {
+                "target": name, "error": str(e)[:300],
+                "partial_msg_ids": msg_ids,
+                "keys": [r["key"] for r in recs]}
+            continue
+        report["posted"][str(chat_id)] = {
+            "target": name, "msg_id": msg_ids[-1] if msg_ids else None,
+            "msg_ids": msg_ids, "keys": [r["key"] for r in recs]}
         for r in recs:
             seen[f"{chat_id}|{r['key']}"] = {
-                **r, "target": name, "msg_id": msg_id,
-                "posted_at": now.isoformat()}
-    if not dry_run:
-        os.makedirs(os.path.dirname(state_path), exist_ok=True)
-        json.dump(state, open(state_path, "w"),
-                  ensure_ascii=False, indent=1)
+                **r, "target": name,
+                "msg_id": msg_ids[-1] if msg_ids else None,
+                "msg_ids": msg_ids, "posted_at": now.isoformat()}
+        save_state()
+    save_state()
     return report
 
 
@@ -582,7 +646,17 @@ def _telegram_post(chat_id, text):
         os.path.dirname(os.path.abspath(__file__)), "telegram_post.py"),
         "send-message", "--chat-id", str(chat_id), "--text", text],
         capture_output=True, text=True, timeout=120)
-    out = json.loads(p.stdout)
+    try:
+        out = json.loads(p.stdout)
+    except Exception:
+        # Leere/ungueltige stdout (Subprozess-Crash, z. B. Netzwerk)
+        # nicht als kryptischen JSON-Fehler weiterreichen, sondern
+        # mit rc + stderr-Schwanz belegen; Ergebnis ist unbekannt.
+        detail = re.sub(r"hsurr:[^\s/]+|bot[^\s/]+/",
+                        "<redacted>", (p.stderr or "").strip())[-300:]
+        raise RuntimeError(
+            f"telegram_post rc={p.returncode} ohne JSON-Antwort"
+            + (f": {detail}" if detail else ""))
     if not out.get("ok"):
         raise RuntimeError(str(out)[:300])
     return out["result"]["message_id"]
