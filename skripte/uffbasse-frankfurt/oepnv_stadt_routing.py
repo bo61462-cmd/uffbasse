@@ -4,7 +4,9 @@
 (Buendelung im :35-Fenster), akut (Sperrung/Person im Gleis) sofort.
 Kandidaten kommen aus oepnv_post_run.py (regionale Ticker-Laeufe);
 hier Queue + Dedup-State je Stadtgruppe, Zeilen begrenzt (max. 8)."""
-import json, os, re
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oepnv_region_cutoff import target_left, keyword_in, cutoff_passed
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -105,7 +107,7 @@ def is_akut(cand):
     return any(k in txt for k in AKUT)
 
 
-def targets_for(cand, inventory=None):
+def targets_for(cand, inventory=None, now=None):
     inv = inventory if inventory is not None else _inventory()
     # Stadt nur aus Station/Route, nicht aus Alert-Volltext
     # (sonst z. B. Stuttgarter Stadtteil Muenster -> Muenster-Gruppe)
@@ -128,6 +130,10 @@ def targets_for(cand, inventory=None):
     unique_names = {name for _keyword, name in targets}
     if len(unique_names) == 1:
         name = next(iter(unique_names))
+        # Ein-Stadt-Region: Cutoff nur, wenn Abfahrtsstation diese
+        # Stadt ist und Ziel ausserhalb liegt.
+        if any(target_left(cand, kw, now) for kw, _n in targets):
+            return []
         return [inv[name]] if name in inv else []
     for keyword, name in targets:
         # Wortgrenzen statt Substring (Klaus 25.12.2026 03:09 CET:
@@ -135,6 +141,29 @@ def targets_for(cand, inventory=None):
         # "münster" in "Neumünster" -> Münster fehlgeroutet).
         if re.search(r"(?<![a-zäöüß])" + re.escape(keyword)
                      + r"(?![a-zäöüß])", txt) \
+                and not target_left(cand, keyword, now) \
+                and not (keyword_in(keyword, cand.get("from"))
+                         and not keyword_in(keyword, cand.get("station"))
+                         and not keyword_in(keyword, cand.get("to"))) \
+                and name in inv and inv[name] not in out:
+            out.append(inv[name])
+    return out
+
+
+def origin_targets_for(cand, inventory=None, now=None):
+    """Ziele der Abfahrtsstation (Herkunft). Klaus 27.12.2026:
+    Wiesbaden-Meldung stand im Rhein-Main-Ticker, fehlte aber in
+    Wiesbaden, weil Stadt-Routing nur stuendlich buendelt. Herkunft
+    ist sofort faellig (max. 1/Stunde/Ziel bleibt), Zielstaedte
+    weiter gebuendelt."""
+    inv = inventory if inventory is not None else _inventory()
+    out = []
+    for keyword, name in CITY_TARGETS.get(cand.get("region"), []):
+        if keyword_in(keyword, cand.get("station")) \
+                and not target_left(cand, keyword, now) \
+                and not (keyword_in(keyword, cand.get("from"))
+                         and not keyword_in(keyword, cand.get("station"))
+                         and not keyword_in(keyword, cand.get("to"))) \
                 and name in inv and inv[name] not in out:
             out.append(inv[name])
     return out
@@ -165,13 +194,36 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
     # alle verteilen (Bus 671 +88 UND +24 Min. nach Darmstadt) -
     # wer dieselbe Linie+Region wie eine Grosslage im selben Lauf
     # hat, wird mitverteilt, auch unter der >30-Schwelle.
+    # Alt-Queue migrieren (RB10 Wiesbaden 27.12.2026): Herkunft aus
+    # Zeile erkennen, Planzeit/Datum aus Key/Zeile fuer Cutoff.
+    for _cid, _q in state["queue"].items():
+        for _x in _q:
+            if "origin" not in _x:
+                _x["origin"] = False
+                for _kw, _name in CITY_TARGETS.get(_x.get("region"), []):
+                    if inv.get(_name) == int(_cid) and (
+                            keyword_in(_kw, _x.get("station"))
+                            or f"ab {_kw}" in str(_x.get("zeile") or "").lower()):
+                        _x["origin"] = True
+                        _x.setdefault("station", _kw)
+            if not _x.get("planned"):
+                _m = re.search(r"\bplan (\d{2}:\d{2})\b",
+                               str(_x.get("zeile") or ""))
+                if _m:
+                    _x["planned"] = _m.group(1)
+            if not _x.get("date"):
+                _m = re.search(r"\|(\d{4}-\d{2}-\d{2})\|",
+                               str(_x.get("key") or ""))
+                if _m:
+                    _x["date"] = _m.group(1)
     gross_lines = {(c.get("region"), str(c.get("line") or ""))
                    for c in cands if is_grosslage(c) and c.get("line")}
     for cand in cands:
         if not is_grosslage(cand) and (cand.get("region"),
                 str(cand.get("line") or "")) not in gross_lines:
             continue
-        for chat_id in targets_for(cand, inv):
+        origin_ids = set(origin_targets_for(cand, inv, now))
+        for chat_id in targets_for(cand, inv, now):
             key = f"{chat_id}|{cand.get('key')}"
             seen_at = state["seen"].get(key)
             if seen_at and datetime.fromisoformat(seen_at) > \
@@ -179,10 +231,25 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
                 report["skipped_dedup"] += 1
                 continue
             q = state["queue"].setdefault(str(chat_id), [])
-            if any(x["key"] == cand.get("key") for x in q):
+            # Identische Zeile je Ziel nur einmal (Msg342 27.12.2026:
+            # gtfs.de-Alert mit rotierender ID zweimal im selben Post).
+            norm_zeile = re.sub(r"\s+", " ",
+                                str(cand.get("zeile") or "")).strip().lower()
+            if any(x["key"] == cand.get("key") for x in q) or any(
+                    re.sub(r"\s+", " ", str(x.get("zeile") or "")
+                           ).strip().lower() == norm_zeile for x in q):
+                report["skipped_dedup"] += 1
                 continue
             q.append({"key": cand.get("key"), "zeile": cand.get("zeile"),
                       "region": cand.get("region"),
+                      "station": cand.get("station"),
+                      "from": cand.get("from"), "to": cand.get("to"),
+                      "date": cand.get("date"),
+                      "planned": cand.get("planned"),
+                      "planned_arrival": cand.get("planned_arrival"),
+                      "actual_departure_iso":
+                          cand.get("actual_departure_iso"),
+                      "origin": chat_id in origin_ids,
                       "akut": is_akut(cand),
                       "delay_min": int(cand.get("delay_min") or 0),
                       "cancelled": bool(cand.get("cancelled")),
@@ -220,7 +287,11 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
                 if plan < now - timedelta(minutes=60):
                     return False
             return True
-        q = [x for x in q if _fresh(x)]
+        q = [x for x in q if _fresh(x)
+             and not (x.get("origin") and cutoff_passed(x, now)
+                      and not (str(x.get("station") or "").split()[:1]
+                               and str(x.get("station")).split()[0].lower()
+                               in str(x.get("to") or "").lower()))]
         state["queue"][chat_id] = q
         if not q:
             continue
@@ -236,12 +307,21 @@ def route_candidates(cands, post_fn, dry_run=False, now=None):
         oldest = min((datetime.fromisoformat(x["queued_at"])
                       for x in q), default=now)
         waited = oldest <= now - timedelta(minutes=45)
-        due = bool(akut) or (hour_ok and (35 <= now.minute or waited))
+        origin_due = hour_ok and any(x.get("origin") for x in q)
+        due = bool(akut) or origin_due or \
+            (hour_ok and (35 <= now.minute or waited))
         if not due:
             continue
-        items = sorted(q, key=lambda x: (not x["akut"],
-                                         not x["cancelled"],
-                                         -x["delay_min"]))[:MAX_LINES]
+        _seen_zeilen, _dedup_q = set(), []
+        for x in sorted(q, key=lambda x: (not x["akut"],
+                                          not x["cancelled"],
+                                          -x["delay_min"])):
+            nz = re.sub(r"\s+", " ",
+                        str(x.get("zeile") or "")).strip().lower()
+            if nz in _seen_zeilen:
+                continue
+            _seen_zeilen.add(nz); _dedup_q.append(x)
+        items = _dedup_q[:MAX_LINES]
         def _short(z):
             z = re.sub(r"^[^\w]*", "", z or "")
             return z if len(z) <= 300 else z[:297] + "…"

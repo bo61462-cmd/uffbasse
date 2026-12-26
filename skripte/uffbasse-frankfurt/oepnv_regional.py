@@ -6,11 +6,11 @@ u. a. DELFI/RMV/VBB/HVV/MVV/VRS/VVS/GVH/VRR). Abgefragt werden Knoten je
 Region; Modi REGIONAL_RAIL/SUBURBAN/SUBWAY/TRAM/BUS. Treffer: Verspaetung
 >=15 Min. (Bus >=20) oder Ausfall (cancelled). Dedup Region+Linie+Ziel+
 Betriebstag im State; Kandidat nur neu; bereits gepostete Kennung wird unterdrückt
-und in suppressed[] ausgewiesen (Betreiber/Idea 15.12.2026, genau einmal je Ticker). Begruendung nur aus API-Alerts, nie erfinden.
+und in suppressed[] ausgewiesen (Klaus/Idea 15.12.2026, genau einmal je Ticker). Begruendung nur aus API-Alerts, nie erfinden.
 Wien: Transitous liefert dort (Stand 14.12.2026) keine Echtzeit -> ehrlich
 0 Treffer, Wiener Linien/OeBB bleiben Web-/RSS-Pruefung im Job.
 Ausgabe JSON: regions{<name>:{stations_ok,found,candidates[]}}, errors[].
-Sortierung/Labels (Betreiber 14.12.2026 22:54 CET): candidates nach Kategorie
+Sortierung/Labels (Klaus 14.12.2026 22:54 CET): candidates nach Kategorie
 Regionalzug -> S-Bahn -> U-Bahn -> Strassenbahn -> Bus, je Kategorie Ausfaelle
 vor Verspaetungen, dann Verspaetung absteigend/Planzeit. Jeder Kandidat hat
 kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
@@ -27,7 +27,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
 UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
 MODES = "REGIONAL_RAIL,SUBURBAN,SUBWAY,TRAM,BUS"
-# Region -> Knoten (Hauptbahnhof + zentrale U-Bahn/Tram/Bus-Knoten, Betreiber 14.12.2026 22:26: Bus+U-Bahn inkludiert)
+# Region -> Knoten (Hauptbahnhof + zentrale U-Bahn/Tram/Bus-Knoten, Klaus 14.12.2026 22:26: Bus+U-Bahn inkludiert)
 REGIONS = {
     "ÖPNV.Rhein-Main": ["Frankfurt (Main) Hbf", "Wiesbaden Hbf", "Mainz Hbf",
                         "Darmstadt Hbf", "Hanau Hbf", "Offenbach (Main) Hbf",
@@ -49,12 +49,12 @@ REGIONS = {
     "ÖPNV.Hannover": ["Hannover Hbf", "Hannover-Linden/Fischerhof",
                       "Hannover Kröpcke", "Hannover Aegidientorplatz"],
     "ÖPNV.Wien": ["Wien Hbf", "Wien Meidling", "Wien Floridsdorf"],
-    # Rhein-Neckar (Betreiber 15.12.2026: Stadtverkehr.Ticker war zu allgemein,
+    # Rhein-Neckar (Klaus 15.12.2026: Stadtverkehr.Ticker war zu allgemein,
     # Dresden+Duesseldorf gemischt verwirrt -> umgewidmet auf Region ohne Ticker)
     "ÖPNV.Rhein-Neckar": ["Mannheim Hbf", "Heidelberg Hbf", "Ludwigshafen (Rhein) Hbf",
                           "Mannheim Paradeplatz", "Heidelberg Bismarckplatz",
                           "Ludwigshafen Berliner Platz"],
-    # Betreiber 15.12.2026: Platzhalter 222/2222 selbst benennen -> fehlende
+    # Klaus 15.12.2026: Platzhalter 222/2222 selbst benennen -> fehlende
     # Grossstadt-OePNV-Ticker (Kanaele //
     # //)
     "ÖPNV.Düsseldorf": ["Düsseldorf Hbf", "Düsseldorf-Bilk",
@@ -67,7 +67,7 @@ REGIONS = {
                      "Dresden Pirnaischer Platz", "Dresden Postplatz"],
     "ÖPNV.Bremen": ["Bremen Hbf", "Bremen Hauptbahnhof",
                     "Bremen Domsheide", "Bremerhaven Hbf"],
-    # Betreiber 15.12.2026 12:40: Doppler-Korrektur - neue Blitzer.Chemnitz/
+    # Klaus 15.12.2026 12:40: Doppler-Korrektur - neue Blitzer.Chemnitz/
     # Rostock/Muenster-Kanaele doppelten Bestand, umgewidmet auf fehlende
     # OePNV-Grossstaedte; dazu OePNV.Karlsruhe aus weiterem Platzhalter.
     "ÖPNV.Karlsruhe": ["Karlsruhe Hbf", "Karlsruhe Marktplatz",
@@ -77,7 +77,7 @@ REGIONS = {
                        "Bielefeld Rathaus"],
     "ÖPNV.Kassel": ["Kassel Hbf", "Kassel-Wilhelmshöhe",
                     "Kassel Königsplatz"],
-    # Betreiber 15.12.2026 13:58: restliche Platzhalter -> fehlende OePNV-Staedte
+    # Klaus 15.12.2026 13:58: restliche Platzhalter -> fehlende OePNV-Staedte
     "ÖPNV.Augsburg": ["Augsburg Hbf", "Augsburg Königsplatz", "Augsburg Moritzplatz"],
     "ÖPNV.Braunschweig": ["Braunschweig Hbf", "Braunschweig Rathaus", "Braunschweig Schloss"],
     "ÖPNV.Chemnitz": ["Chemnitz Hbf", "Chemnitz Zentralhaltestelle", "Chemnitz Roter Turm"],
@@ -86,12 +86,12 @@ REGIONS = {
     "ÖPNV.Magdeburg": ["Magdeburg Hbf", "Magdeburg Alter Markt", "Magdeburg Hasselbachplatz"],
     "ÖPNV.Freiburg": ["Freiburg (Breisgau) Hbf", "Freiburg Bertoldsbrunnen", "Freiburg Stadttheater"],
     "ÖPNV.Saarbrücken": ["Saarbrücken Hbf", "Saarbrücken Hauptbahnhof", "Saarbrücken Rathaus"],
-    # Betreiber 16.12.2026 / Fix 19.12.2026: 28. Regionalticker
+    # Klaus 16.12.2026 / Fix 19.12.2026: 28. Regionalticker
     "ÖPNV.Münster": ["Münster (Westf) Hbf", "Münster Hauptbahnhof",
                      "Münster Ludgeriplatz"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
-# Betreiber 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
+# Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.
 KATEGORIEN = {
     "REGIONAL_RAIL": (10, "Regionalzug", "🚆"),
     "RAIL": (10, "Regionalzug", "🚆"),
@@ -107,7 +107,7 @@ SORTIERUNG = ("Kategorie Regionalzug -> S-Bahn -> U-Bahn -> Straßenbahn -> "
               "je Kategorie Ausfälle vor Verspätungen, dann Verspätung absteigend, dann Planzeit")
 
 def kategorie(mode, rec=None):
-    # Stadt-/Regionalbus nur bei ausdruecklicher Quellenangabe (Betreiber 22:55),
+    # Stadt-/Regionalbus nur bei ausdruecklicher Quellenangabe (Klaus 22:55),
     # sonst ehrlich "Bus" - Liniennummer/Agency allein beweist nichts.
     if mode == "BUS" and rec:
         txt = " ".join(str(rec.get(k) or "") for k in
@@ -119,7 +119,7 @@ def kategorie(mode, rec=None):
 
 def clean_text(text, limit=600):
     """HTML/Entities aus Alert-Texten entfernen, keine Satzabbrueche
-    (Betreiber 15.12.2026 22:40 CET)."""
+    (Klaus 15.12.2026 22:40 CET)."""
     t = html.unescape(text or "")
     t = re.sub(r"(?i)<br\s*/?>", "; ", t)
     t = re.sub(r"(?i)</(li|p|div|ul|ol|tr)>", "; ", t)
@@ -143,7 +143,7 @@ def zeile(rec):
     txt = f"{emoji} {label} {rec.get('line') or 'Linie'}"
     if rec.get("stop_cancelled") and not rec.get("trip_cancelled"):
         # MOTIS: cancelled = Halt entfaellt ODER Fahrt faellt aus;
-        # tripCancelled = ganze Fahrt. Nie verwechseln (Betreiber 15.12.2026:
+        # tripCancelled = ganze Fahrt. Nie verwechseln (Klaus 15.12.2026:
         # RE14a 17675 wurde faelschlich als Komplettausfall gepostet).
         route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
         if route: txt += f" {route}"
@@ -151,7 +151,7 @@ def zeile(rec):
             txt += f", plan {rec['planned']} ab {rec['station']}"
         txt += f": Halt {rec.get('station')} entfällt"
     elif rec.get("cancelled"):
-        # Ausfall (Betreiber 15.12.2026 22:59 CET): Linienweg + Planabfahrt
+        # Ausfall (Klaus 15.12.2026 22:59 CET): Linienweg + Planabfahrt
         # ab Startbahnhof, sonst ist nicht erkennbar, welche Fahrt
         # ausfaellt. planned/station zeigen bei trip_cancelled auf den
         # Start (aus /v6/trip), Fallback ehrlich der Knoten-Halt.
@@ -163,7 +163,7 @@ def zeile(rec):
             txt += f", plan {rec['planned']} ab {rec['station']}"
         txt += ": fällt aus"
     else:
-        # Verspaetung (Betreiber 15.12.2026 22:25/22:26 CET): Linienweg
+        # Verspaetung (Klaus 15.12.2026 22:25/22:26 CET): Linienweg
         # von -> nach (Liniennummern kommen im Verbund mehrfach vor) +
         # Haltestelle mit Planabfahrt, an der die Verspaetung gilt.
         route = " → ".join(x for x in (rec.get("from"), rec.get("to")) if x)
@@ -371,6 +371,14 @@ def main():
                        "station": station_name,
                        "from": (st.get("tripFrom") or {}).get("name"), "to": to,
                        "planned": planned_hm,
+                       # Klaus 27.12.2026: tatsaechliche Abfahrt fuer
+                       # 30-Min.-Cutoff verlassener Regionen.
+                       "actual_departure_iso": (
+                           parse_ts(p.get("departure")).isoformat()
+                           if parse_ts(p.get("departure")) else None),
+                       "planned_departure_iso": (
+                           parse_ts(p.get("scheduledDeparture")).isoformat()
+                           if parse_ts(p.get("scheduledDeparture")) else None),
                        "agency": st.get("agencyName"),
                        "route_long_name": st.get("routeLongName") or None,
                        "reason": clean_text("; ".join(alerts_of(st))) or None,
@@ -396,7 +404,7 @@ def main():
                 prev = next((v for v in seen.values()
                              if v.get("region") == region
                              and v.get("trip_id") == rec["trip_id"]), {})
-            # Betreiber 25.12.2026 01:30 CET ("bitte dein script korrigieren"):
+            # Klaus 25.12.2026 01:30 CET ("bitte dein script korrigieren"):
             # S3 Bruchsal->Ludwigshafen war mit +26 Min. gepostet, die
             # Verschlechterung auf +31 Min. wurde als "bereits gepostet"
             # unterdrueckt. Erneut melden bei neuem Ausfall, +15 Min.

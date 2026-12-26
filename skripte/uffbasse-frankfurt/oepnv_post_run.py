@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oepnv_operator import merge_operator as _merge_operator
 from oepnv_stadt_routing import CITY_TARGETS, route_candidates as _stadt_route
+from oepnv_region_cutoff import target_left
 
 BERLIN = ZoneInfo("Europe/Berlin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -267,9 +268,30 @@ def main():
                     accepted.append(cand)
                     per_source_records[src].append(cand)
     report["suppressed_cross"] = suppressed_cross
+    # Klaus 27.12.2026 00:30: 30 Min. nach tatsaechlicher Abfahrt
+    # keine weiteren Meldungen in der verlassenen Region. Ticker-
+    # Region nur streichen, wenn Abfahrtsstadt zu ihr gehoert und
+    # das Ziel nicht ebenfalls in ihr liegt (Wiesbaden->Frankfurt
+    # bleibt Rhein-Main; Frankfurt->Kassel faellt aus Rhein-Main).
+    # Stadtziele filtert oepnv_stadt_routing je Ziel; Kandidat bleibt
+    # fuer Stadt-Routing neuer Regionen erhalten.
+    ticker_suppressed = []
+    for cand in accepted:
+        kws = [kw for kw, _n in CITY_TARGETS.get(cand["region"], [])]
+        cand["_ticker_cutoff"] = bool(kws) and all(
+            target_left(cand, kw, now) for kw in kws
+            if kw in str(cand.get("station") or "").lower()) and any(
+            kw in str(cand.get("station") or "").lower() for kw in kws)
+        if cand["_ticker_cutoff"]:
+            ticker_suppressed.append(
+                {"key": cand["key"], "region": cand["region"],
+                 "grund": "30 Min. nach tatsaechlicher Abfahrt, "
+                          "Region verlassen"})
+    report["suppressed_region_cutoff"] = ticker_suppressed
     by_region = collections.defaultdict(list)
     for cand in accepted:
-        by_region[cand["region"]].append(cand)
+        if not cand.get("_ticker_cutoff"):
+            by_region[cand["region"]].append(cand)
     posted_records = collections.defaultdict(list)
     for region in sorted(by_region):
         cands = sorted(by_region[region],
@@ -345,7 +367,8 @@ def main():
         state_files = {src: f for src, _s, f, _l in SOURCES}
         posted_keys = {c["key"] for recs in posted_records.values()
                        for c in recs}
-        suppressed_keys = {s["key"] for s in suppressed_cross}
+        suppressed_keys = {s["key"] for s in suppressed_cross} | {
+            c["key"] for c in accepted if c.get("_ticker_cutoff")}
         city_only_keys = {c["key"] for c in accepted
                           if c["region"] in CITY_ONLY_REGIONS} \
             if stadt_ok else set()

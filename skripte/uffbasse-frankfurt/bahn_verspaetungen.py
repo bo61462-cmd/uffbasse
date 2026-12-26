@@ -434,7 +434,14 @@ def station_pool(refresh=False):
 
 
 
-def regional_targets(rec, inventory=None):
+try:
+    from oepnv_region_cutoff import target_left as _target_left
+except Exception:
+    def _target_left(rec, keyword, now=None):
+        return False
+
+
+def regional_targets(rec, inventory=None, now=None):
     """[(Region/Zielname, chat_id)] sicher aus Station/Route.
 
     Nur Regionalverkehr (S-Bahn/RE/RB/MEX/IRE). Kein Treffer oder
@@ -457,10 +464,22 @@ def regional_targets(rec, inventory=None):
                          + r"(?![a-zäöüß])", txt) is not None
     out, seen_ids = [], set()
     for region, (chat_id, keywords) in REGIONAL_TICKER.items():
-        if any(_hit(k) for k in keywords) and chat_id not in seen_ids:
+        # 30-Min.-Cutoff: Region nur streichen, wenn Abfahrtsort dort
+        # liegt und kein Zielort derselben Region mehr folgt.
+        hits = [k for k in keywords if _hit(k)]
+        if hits and not all(_target_left(rec, k, now) for k in hits) \
+                and chat_id not in seen_ids:
             out.append((region, chat_id)); seen_ids.add(chat_id)
     for keyword, name in REGIONAL_STADT.items():
-        if _hit(keyword) and name in inv and inv[name] not in seen_ids:
+        # Herkunftsort hinter dem Zug (Station ist Zwischenhalt):
+        # nicht mehr dorthin posten (Frankfurt->Darmstadt->Mannheim).
+        _behind = (_hit(keyword)
+                   and keyword in str(rec.get("from") or "").lower()
+                   and keyword not in str(rec.get("station") or "").lower()
+                   and keyword not in str(rec.get("to") or "").lower())
+        if _hit(keyword) and not _behind \
+                and not _target_left(rec, keyword, now) \
+                and name in inv and inv[name] not in seen_ids:
             out.append((name, inv[name])); seen_ids.add(inv[name])
     return out
 
@@ -791,6 +810,12 @@ def main():
                    "from": grund_deutsch(route_from), "to": grund_deutsch(route_to),
                    "route_corrected": route_corrected,
                    "planned": planned_hm if sched else None,
+                   "actual_departure_iso": (
+                       parse_ts(p.get("departure")).isoformat()
+                       if parse_ts(p.get("departure")) else None),
+                   "planned_departure_iso": (
+                       parse_ts(p.get("scheduledDeparture")).isoformat()
+                       if parse_ts(p.get("scheduledDeparture")) else None),
                    "reason": reason,
                    "source": "Transitous/MOTIS (offene Echtzeitdaten)"}
             if key not in found or cancelled or delay > found[key]["delay_min"]:
