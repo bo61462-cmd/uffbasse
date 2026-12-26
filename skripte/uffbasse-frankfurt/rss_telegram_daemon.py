@@ -7,6 +7,12 @@ Kein Agent-Cron pro Lauf. Quellen (frei, kein Key):
 - ASFINAG Verkehr (Atom)
 - VIZ Berlin offiziell via Bluesky @vizberlin.bsky.social (Public API, kein Login;
   X direkt nur mit bezahlter API/Scraping -> nicht genutzt, kein Token-Handover)
+- Google News RSS-Suchen (Klaus 27.12.2026 00:34 CET): Topics Verkehr/Blitzer/
+  Autobahn/OePNV-Bahn/Wetter/Rhein-Main/Berlin/Ausland-Fernstrassen, Abruf alle
+  30 Min., Alter <=6 Std., strenger Ereignis-/Spamfilter, Dedup persistent.
+  Nicht-akute Treffer werden gebuendelt (06-22 Uhr, alle 2 Std. im :05-Fenster,
+  ein Sammelpost je Ziel, max. 8 Meldungen), akut nur Grosslage sofort einzeln.
+  Erster Lauf seedet Bestand (keine Alt-Flut).
 
 Routing: Filter erkennt Ort/Autobahn/Region, verteilt in Stadtgruppe +
 Bundesland-Kanal + Autobahn-Spiegel, wo sicher ableitbar. Nie Ort raten.
@@ -21,9 +27,10 @@ Aufruf: --seed | --once [--dry-run] | --daemon [--interval 300]
 State/Log: hidden_files/uffbasse/rss-telegram-daemon-state.json / .log.jsonl
 Stop: kill $(cat hidden_files/uffbasse/rss-telegram-daemon.pid)
 """
-import argparse, fcntl, hashlib, json, re, sys, time, urllib.request
+import argparse, fcntl, hashlib, json, re, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -77,6 +84,66 @@ AUTOBAHN_GROUP = -1001313009281
 OESTERREICH = -1005655619854
 EUROPA = -1001316443140
 BRANDENBURG = -1005720049058
+RHEINMAIN_AKTUELL = -1001377621906
+BAHN_TICKER = -1005637985891
+BERLIN_TZ = ZoneInfo("Europe/Berlin")
+# Google News: (Topic, Suchanfrage). when:1d + eigener 6h-Filter gegen Altes.
+GOOGLE_TOPICS = [
+    ("Blitzer/Kontrollen", 'Blitzer OR Geschwindigkeitskontrolle OR Verkehrskontrolle OR Radarkontrolle Polizei when:1d'),
+    ("Autobahn", 'Autobahn Vollsperrung OR Geisterfahrer OR Falschfahrer OR Massenunfall OR Stau when:1d'),
+    ("ÖPNV/Bahn", 'Bahn OR S-Bahn OR ÖPNV Streik OR Großstörung OR Sperrung OR Zugausfälle when:1d'),
+    ("Wetter/Unwetter", 'Unwetterwarnung OR Wetterwarnung OR Glatteis OR Hochwasser OR Sturmwarnung when:1d'),
+    ("Rhein-Main", 'Frankfurt OR Wiesbaden OR Mainz OR Darmstadt OR Offenbach OR Hanau Sperrung OR Unfall OR Stau OR Kontrolle when:1d'),
+    ("Berlin", 'Berlin Sperrung OR Verkehrsunfall OR Stau OR Kontrolle when:1d'),
+    ("Ausland Fernstraßen", 'Österreich OR Schweiz OR Niederlande OR Belgien OR Polen OR Tschechien OR Italien Autobahn OR Fernstraße Sperrung OR Unfall OR Stau when:1d'),
+]
+GOOGLE_FETCH_MIN = 30          # Abruf-Takt
+GOOGLE_MAX_AGE_H = 6.0
+GOOGLE_BUNDLE_HOURS = (6, 22)  # Buendel nur 06-22 Uhr, alle 2 Std. :05-Fenster
+GOOGLE_ACUTE = re.compile(r"(vollsperr|totalsperre|geisterfahrer|falschfahrer|evakuier|"
+                          r"bombenentschärfung|großbrand|massenunfall|hochwasser|"
+                          r"unwetterwarnung|streik.*(bundesweit|bahn)|großstörung)", re.I)
+GOOGLE_EVENT = re.compile(r"(sperr|gesperrt|stau|unfall|geisterfahrer|falschfahrer|"
+                          r"geschwindigkeitskontrolle|verkehrskontrolle|radarkontrolle|"
+                          r"blitzeranhänger|messanhänger|streik|großstörung|zugausf|"
+                          r"unwetter|glatteis|hochwasser|sturmwarnung|wetterwarnung|"
+                          r"evakuier|großbrand|umleitung|blockiert)", re.I)
+GOOGLE_EXCLUDE = re.compile(r"(wettervorhersage|regenradar|14-tage|blitzerstandorte|"
+                            r"blitzerwarner|warnapp|bußgeld|ratgeber|so vermeiden|"
+                            r"gewinnspiel|rabatt|angebot|kaufen|testbericht|"
+                            r"meinung|kommentar|politik|legalisieren|abzocke|"
+                            r"horoskop|rezept|promi|fußball|transfer|staumelder|verkehrslage.*überblick|"
+                            r"aktuelle lage|pegel|wasserstand|niedrigwasser|2027|2028)", re.I)
+# Stadt -> (Land, Hauptgruppe?) fuer Google-Routing, nur exakter Name im Titel
+GOOGLE_CITIES = {
+    "Frankfurt": ("Hessen", True), "Wiesbaden": ("Hessen", True),
+    "Darmstadt": ("Hessen", True), "Offenbach": ("Hessen", True),
+    "Hanau": ("Hessen", True), "Mainz": ("Rheinland-Pfalz", True),
+    "Aschaffenburg": ("Bayern", False), "Köln": ("Nordrhein-Westfalen", False),
+    "Düsseldorf": ("Nordrhein-Westfalen", False), "Dortmund": ("Nordrhein-Westfalen", False),
+    "Essen": ("Nordrhein-Westfalen", False), "München": ("Bayern", False),
+    "Nürnberg": ("Bayern", False), "Stuttgart": ("Baden-Württemberg", False),
+    "Karlsruhe": ("Baden-Württemberg", False), "Mannheim": ("Baden-Württemberg", False),
+    "Hamburg": (None, False), "Hannover": ("Niedersachsen", False),
+    "Bremen": ("Niedersachsen", False), "Leipzig": ("Sachsen", False),
+    "Dresden": ("Sachsen", False), "Chemnitz": ("Sachsen", False),
+    "Magdeburg": ("Sachsen-Anhalt", False), "Potsdam": ("Brandenburg", False),
+    "Kassel": ("Hessen", False), "Gießen": ("Hessen", False),
+    "Koblenz": ("Rheinland-Pfalz", False), "Trier": ("Rheinland-Pfalz", False),
+    "Freiburg": ("Baden-Württemberg", False), "Augsburg": ("Bayern", False),
+    "Würzburg": ("Bayern", False), "Regensburg": ("Bayern", False),
+}
+GOOGLE_LANDS = ["Hessen", "Rheinland-Pfalz", "Baden-Württemberg", "Bayern",
+                "Nordrhein-Westfalen", "Niedersachsen", "Sachsen-Anhalt",
+                "Sachsen", "Brandenburg", "Thüringen", "Schleswig-Holstein",
+                "Mecklenburg-Vorpommern", "Saarland"]
+GOOGLE_FOREIGN = {"Österreich": (-1005655619854, "Österreich"),
+                  "Schweiz": (-1005699619432, "Schweiz"),
+                  "Niederlande": (-1005907579191, "NL"),
+                  "Belgien": (-1005713539943, "BE"),
+                  "Polen": (-1005917134993, "PL"),
+                  "Tschechien": (-1005600958602, "CZ"),
+                  "Italien": (-1005666868364, "IT")}
 
 
 def clean(s):
@@ -272,6 +339,130 @@ def collect(max_age_h=3.0):
     return reports, sources
 
 
+def route_google(rep, idx):
+    """Google-News-Routing: nur exakter Stadt-/Land-/Landesname im Titel."""
+    out, seen_ids = [], set()
+
+    def add(chat_id, token, label):
+        if chat_id and int(chat_id) not in seen_ids:
+            seen_ids.add(int(chat_id))
+            out.append((int(chat_id), token, label))
+
+    title, blob = rep["title"], f"{rep['title']} {rep['text']}"
+    for country, (cid, token) in GOOGLE_FOREIGN.items():
+        if re.search(rf"\b{re.escape(country)}\b", title):
+            add(cid, token, f"Blitzer.{token}")
+            add(EUROPA, "Europa", "Blitzer.Europa")
+            break
+    if re.search(r"\bBerlin\b", title):
+        add(BERLIN_CHANNEL, "BlitzerBerlin", "BlitzerBerlin-Kanal")
+        if re.search(r"\b(Potsdam|Brandenburg)\b", title):
+            add(BRANDENBURG, "Brandenburg", "Blitzer.Brandenburg-Uckermark")
+    else:
+        for city, (land, main) in GOOGLE_CITIES.items():
+            alias = {"Köln": "Kölner", "Frankfurt": "Frankfurter", "Mainz": "Mainzer",
+                     "Wiesbaden": "Wiesbadener", "München": "Münchner",
+                     "Hamburg": "Hamburger", "Stuttgart": "Stuttgarter"}.get(city, city)
+            if re.search(rf"\b({re.escape(city)}|{re.escape(alias)})\b", title):
+                if city == "Potsdam":
+                    add(BRANDENBURG, "Brandenburg", "Blitzer.Brandenburg-Uckermark")
+                else:
+                    t = find_target(idx, city)
+                    if t:
+                        add(t["chat_id"], city, t["name"])
+                if land:
+                    lt = find_target(idx, land, prefer_city=False)
+                    if lt:
+                        add(lt["chat_id"], land, lt["name"])
+                if main:
+                    add(MAIN_ID, "UFFBASSE", "Hauptgruppe 069")
+                    add(RHEINMAIN_AKTUELL, "RheinMain", "RheinMain.Aktuell")
+                break
+        else:
+            for land in GOOGLE_LANDS:
+                if re.search(rf"\b{re.escape(land)}\b", title):
+                    lt = find_target(idx, land, prefer_city=False)
+                    if lt:
+                        add(lt["chat_id"], land, lt["name"])
+                    if land in ("Hessen", "Rheinland-Pfalz"):
+                        add(RHEINMAIN_AKTUELL, "RheinMain", "RheinMain.Aktuell")
+                    break
+    if re.search(r"\bRhein-Main\b", title):
+        add(RHEINMAIN_AKTUELL, "RheinMain", "RheinMain.Aktuell")
+        add(MAIN_ID, "UFFBASSE", "Hauptgruppe 069")
+    if rep["topic"] == "ÖPNV/Bahn" and re.search(
+            r"(streik|großstörung|strecke gesperrt|bundesweit)", blob, re.I):
+        add(BAHN_TICKER, "Bahn.Ticker", "🇩🇪 Bahn.Ticker")
+    if re.search(r"\bA\s?\d{1,3}\b", blob) and re.search(
+            r"(autobahn|sperr|unfall|stau|geisterfahrer)", blob, re.I):
+        add(AUTOBAHN_CHANNEL, "Autobahnblitzer", "Autobahnblitzer-Kanal")
+        add(AUTOBAHN_GROUP, "Autobahnblitzer", "Autobahnblitzer-Gruppe")
+    return out
+
+
+def collect_google_news():
+    """Google News RSS je Topic; strenger Filter, Alter <=6 Std."""
+    now = datetime.now(timezone.utc)
+    reports, sources = [], []
+    for topic, query in GOOGLE_TOPICS:
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+            {"q": query, "hl": "de", "gl": "DE", "ceid": "DE:de"})
+        try:
+            root = ET.fromstring(fetch(url))
+        except Exception as e:
+            sources.append({"name": f"Google News {topic}", "status": f"error: {e}"})
+            continue
+        items = list(root.iter("item"))[:25]
+        kept = 0
+        for it in items:
+            raw_title = clean(it.findtext("title"))
+            desc, link = clean(it.findtext("description")), clean(it.findtext("link"))
+            src_el = it.find("source")
+            publisher = clean(src_el.text if src_el is not None else "")
+            title = re.sub(rf"\s+-\s+{re.escape(publisher)}$", "", raw_title) if publisher else raw_title
+            try:
+                pub = parsedate_to_datetime(it.findtext("pubDate") or "")
+                if pub.tzinfo is None:
+                    pub = pub.replace(tzinfo=timezone.utc)
+            except Exception:
+                continue
+            if not (-1 <= (now - pub).total_seconds() / 3600 <= GOOGLE_MAX_AGE_H):
+                continue
+            blob = f"{title} {desc}"
+            if not GOOGLE_EVENT.search(title) or GOOGLE_EXCLUDE.search(blob):
+                continue
+            if EXCLUDE.search(blob) and not STRONG.search(blob):
+                continue
+            fingerprint = hashlib.sha1(
+                re.sub(r"[^a-z0-9äöüß ]", "", title.lower()).encode()).hexdigest()[:16]
+            rid = "gnews-" + fingerprint
+            reports.append({"id": rid, "fingerprint": fingerprint,
+                            "source": f"Google News ({publisher or 'News'})",
+                            "publisher": publisher, "topic": topic, "city_hint": "",
+                            "title": title, "text": "", "url": link,
+                            "published": pub.isoformat(),
+                            "acute": bool(GOOGLE_ACUTE.search(title))})
+            kept += 1
+        sources.append({"name": f"Google News {topic}", "status": "ok",
+                        "count": len(items), "kept": kept})
+    # Cross-Topic-Dedup im Lauf
+    uniq, fps = [], set()
+    for r in sorted(reports, key=lambda x: x["published"], reverse=True):
+        if r["fingerprint"] not in fps:
+            fps.add(r["fingerprint"])
+            uniq.append(r)
+    return uniq, sources
+
+
+def format_bundle(items, label):
+    lines = [f"📰 Google News – {label}"]
+    for rep in items[:8]:
+        lines.append(f"• [{rep['topic']}] {rep['title']}"
+                     + (f" ({rep['publisher']})" if rep.get("publisher") else "")
+                     + (f"\n{rep['url']}" if rep.get("url") else ""))
+    return "\n".join(lines)[:3500]
+
+
 def format_post(rep):
     icon = "👮" if re.search(r"(kontrolle|messstelle|blitzer)", rep["title"], re.I) else "🚧"
     lines = [f"{icon} {rep['title']}"]
@@ -288,7 +479,30 @@ def live_title(chat_id):
     return None
 
 
-def run_once(dry=False, seed=False):
+def send_to_targets(text, targets, dry=False):
+    posts = []
+    for chat_id, token, label in targets:
+        if dry:
+            posts.append({"chat_id": chat_id, "label": label, "dry_run": True})
+            continue
+        title = live_title(chat_id)
+        if title is None or token.lower() not in title.lower():
+            posts.append({"chat_id": chat_id, "label": label,
+                          "error": f"Live-Titel passt nicht: {title!r} != {token}"})
+            continue
+        res = telegram_post.call("sendMessage", {"chat_id": chat_id, "text": text,
+                                                 "disable_web_page_preview": True})
+        if res.get("ok"):
+            posts.append({"chat_id": chat_id, "label": label, "live_title": title,
+                          "message_id": (res.get("result") or {}).get("message_id")})
+        else:
+            posts.append({"chat_id": chat_id, "label": label,
+                          "error": res.get("description") or str(res)[:200]})
+        time.sleep(0.4)
+    return posts
+
+
+def run_once(dry=False, seed=False, google_force=False):
     st = load_json(STATE, {"seen": [], "posted": [], "runs": 0})
     seen = set(st.get("seen", []))
     rss_seen = load_json(RSS_SEEN, {})
@@ -297,10 +511,15 @@ def run_once(dry=False, seed=False):
     idx = targets_index()
     result = {"sources": sources, "found": len(reports), "posted": [], "skipped": []}
     if seed:
-        st["seen"] = sorted(seen | {r["id"] for r in reports})
+        greports, gsources = collect_google_news()
+        st["seen"] = sorted(seen | {r["id"] for r in reports} | {r["id"] for r in greports})
         st["seeded_at"] = datetime.now(timezone.utc).isoformat()
+        st["google_news_seeded_at"] = st["seeded_at"]
+        st["google_news_last_fetch"] = st["seeded_at"]
         save_state(st)
         result["seeded"] = len(reports)
+        result["google_seeded"] = len(greports)
+        result["sources"] = sources + gsources
         log({"event": "seed", **result})
         return result
     for rep in reports:
@@ -343,7 +562,108 @@ def run_once(dry=False, seed=False):
                                                 "source": rep["source"], "posts": ok_posts,
                                                 "at": datetime.now(timezone.utc).isoformat()})
         result["posted"].append({"id": rep["id"], "title": rep["title"][:100], "posts": posts})
-    st["seen"] = sorted(seen)[-5000:]
+    # --- Google News: 30-Min-Abruf, Seed beim ersten Mal, akut sofort, Rest Buendel ---
+    now_utc = datetime.now(timezone.utc)
+    last_fetch = st.get("google_news_last_fetch")
+    fetch_due = google_force or dry
+    if last_fetch and not fetch_due:
+        try:
+            fetch_due = (now_utc - datetime.fromisoformat(last_fetch)) >= timedelta(minutes=GOOGLE_FETCH_MIN)
+        except Exception:
+            fetch_due = True
+    elif not last_fetch:
+        fetch_due = True
+    result["google"] = {"fetch_due": fetch_due, "found": 0, "acute_posted": [],
+                        "queued": 0, "queued_titles": [], "bundles": [], "skipped": []}
+    if fetch_due:
+        greports, gsources = collect_google_news()
+        sources.extend(gsources)
+        result["google"]["found"] = len(greports)
+        result["google"]["sources"] = gsources
+        if not dry:
+            st["google_news_last_fetch"] = now_utc.isoformat()
+        if not st.get("google_news_seeded_at") and not dry:
+            # Erster Lauf: Bestand seeden, keine Alt-Flut posten.
+            for rep in greports:
+                seen.add(rep["id"])
+            st["google_news_seeded_at"] = now_utc.isoformat()
+            result["google"]["seeded"] = len(greports)
+            greports = []
+        pending = st.setdefault("google_pending", [])
+        pending_ids = {p["id"] for p in pending}
+        acute_count = 0
+        for rep in greports:
+            if rep["id"] in seen or rep["id"] in monitor_seen or rep["id"] in pending_ids:
+                result["google"]["skipped"].append({"id": rep["id"], "reason": "dedup"})
+                continue
+            targets = route_google(rep, idx)
+            if not targets:
+                seen.add(rep["id"])
+                result["google"]["skipped"].append(
+                    {"id": rep["id"], "title": rep["title"][:80],
+                     "reason": "kein sicheres Routing"})
+                continue
+            if rep["acute"] and acute_count < 5:
+                posts = send_to_targets(format_post(rep), targets, dry=dry)
+                ok = [p for p in posts if p.get("message_id")]
+                if dry or ok:
+                    seen.add(rep["id"])
+                    acute_count += 1
+                if ok:
+                    monitor_seen.add(rep["id"])
+                    st.setdefault("posted", []).append(
+                        {"id": rep["id"], "title": rep["title"], "source": rep["source"],
+                         "posts": ok, "at": now_utc.isoformat()})
+                result["google"]["acute_posted"].append(
+                    {"id": rep["id"], "title": rep["title"][:100], "posts": posts})
+            else:
+                seen.add(rep["id"])
+                if not dry:
+                    pending.append({**rep, "targets": [list(t) for t in targets],
+                                    "queued_at": now_utc.isoformat()})
+                result["google"]["queued"] += 1
+                result["google"]["queued_titles"].append(rep["title"][:100])
+        # Abgelaufene Pending (>6 Std.) verwerfen
+        fresh_pending = []
+        for p in pending:
+            try:
+                age_h = (now_utc - datetime.fromisoformat(p["published"])).total_seconds() / 3600
+            except Exception:
+                age_h = 99
+            if age_h <= GOOGLE_MAX_AGE_H:
+                fresh_pending.append(p)
+        st["google_pending"] = fresh_pending
+        pending = fresh_pending
+    else:
+        pending = st.get("google_pending", [])
+    # Buendel-Fenster: 06-22 Uhr Berlin, gerade Stunde, Minute <10, einmal je Fenster
+    local = now_utc.astimezone(BERLIN_TZ)
+    bundle_key = local.strftime("%Y-%m-%dT%H")
+    bundle_due = (GOOGLE_BUNDLE_HOURS[0] <= local.hour < GOOGLE_BUNDLE_HOURS[1]
+                  and local.hour % 2 == 0 and local.minute < 10
+                  and st.get("google_last_bundle") != bundle_key)
+    result["google"]["bundle_due"] = bundle_due
+    result["google"]["pending"] = len(pending)
+    if bundle_due and pending:
+        by_target = {}
+        for p in pending:
+            for chat_id, token, label in p["targets"]:
+                by_target.setdefault((chat_id, token, label), []).append(p)
+        sent_ids = set()
+        for (chat_id, token, label), items in by_target.items():
+            posts = send_to_targets(format_bundle(items, label),
+                                    [(chat_id, token, label)], dry=dry)
+            result["google"]["bundles"].append(
+                {"label": label, "items": len(items[:8]), "posts": posts})
+            if dry or any(p.get("message_id") for p in posts):
+                sent_ids.update(p["id"] for p in items[:8])
+        if not dry:
+            st["google_last_bundle"] = bundle_key
+            st["google_pending"] = [p for p in pending if p["id"] not in sent_ids]
+            for pid in sent_ids:
+                monitor_seen.add(pid)
+        result["google"]["pending_after"] = len(st.get("google_pending", [])) if not dry else len(pending)
+    st["seen"] = sorted(seen)[-8000:]
     st["runs"] = st.get("runs", 0) + 1
     st["last_run"] = datetime.now(timezone.utc).isoformat()
     st["last_sources"] = sources
@@ -359,7 +679,8 @@ def run_once(dry=False, seed=False):
                                     rep["title"].replace("|", "/"), rep["url"],
                                     rep["text"].replace("|", "/")[:300], status]) + "\n")
     log({"event": "dry_run" if dry else "run", "found": result["found"],
-         "posted": result["posted"], "skipped": result["skipped"], "sources": sources})
+         "posted": result["posted"], "skipped": result["skipped"],
+         "google": result.get("google"), "sources": sources})
     return result
 
 
@@ -370,6 +691,8 @@ def main():
     ap.add_argument("--seed", action="store_true")
     ap.add_argument("--daemon", action="store_true")
     ap.add_argument("--interval", type=int, default=300)
+    ap.add_argument("--google-force", action="store_true",
+                    help="Google-News-Abruf erzwingen (Test)")
     args = ap.parse_args()
     HIDDEN.mkdir(parents=True, exist_ok=True)
     lock_f = LOCK.open("w")
@@ -388,7 +711,9 @@ def main():
                 log({"event": "error", "error": str(e)})
             time.sleep(args.interval)
     else:
-        print(json.dumps(run_once(dry=args.dry_run, seed=args.seed), ensure_ascii=False, indent=1))
+        print(json.dumps(run_once(dry=args.dry_run, seed=args.seed,
+                                  google_force=args.google_force),
+                         ensure_ascii=False, indent=1))
     return 0
 
 
