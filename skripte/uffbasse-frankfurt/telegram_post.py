@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post Uffbasse sightings to Betreiber's Telegram group via @Uffbasse_bot.
+"""Post Uffbasse sightings to Klaus's Telegram group via @Uffbasse_bot.
 
 Prepared 2026-12-11, before the bot token was connected. The token must
 live in the registered custom connector (expected name: custom.telegram,
@@ -16,7 +16,7 @@ Usage once connected:
   python3 telegram_post.py updates --offset <n>   # incl. voice_file_id/from_name
   python3 telegram_post.py download-voice --file-id <id> --out <file.ogg>
 
-Group chat_id discovery: after Betreiber adds @Uffbasse_bot to the group
+Group chat_id discovery: after Klaus adds @Uffbasse_bot to the group
 "📸 ! ＵＦＦＢＡＳＳＥ ! 📸", `chats` reads getUpdates and lists every
 chat the bot has seen (my_chat_member / message updates). Store the
 verified group chat_id in the Uffbasse state file, then wire this script
@@ -29,6 +29,8 @@ welcome/test chatter beyond one agreed test sighting.
 import argparse
 import json
 import mimetypes
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -40,6 +42,63 @@ from dynamic_credentials import read_json_response, url_with_surrogate_path_segm
 
 CREDENTIAL = "custom.telegram"
 HOST = "api.telegram.org"
+
+# Klaus, 27.12.2026 00:41 CET: Nachrichten im internen ukrainischen
+# Kanal immer mit passender Länderflagge des Meldungslandes versehen
+# (ukrainisch, kein Uffbasse-Branding/Links/Cross-Promo). Die Chat-ID
+# steht nur im privaten State bzw. in der Umgebung, nie im Code.
+_COUNTRY_FLAGS = [
+    ("🇩🇪", r"німеччин|deutschland|germany|bundesrepublik"),
+    ("🇦🇹", r"австрі|österreich|oesterreich|austria|asfinag|öamtc|oeamtc"),
+    ("🇨🇭", r"швейцарі|schweiz|switzerland|suisse|svizzera"),
+    ("🇵🇱", r"польщ|polen|poland|polska"),
+    ("🇨🇿", r"чехі|tschechien|czech|česko|cesko"),
+    ("🇳🇱", r"нідерланд|niederlande|netherlands|nederland"),
+    ("🇧🇪", r"бельгі|belgien|belgium|belgië|belgie|belgique"),
+    ("🇮🇹", r"італі|italien|italy|italia|südtirol|suedtirol"),
+    ("🇺🇦", r"україн|ukraine|ukraina"),
+    ("🇭🇺", r"угорщин|ungarn|hungary|magyar"),
+    ("🇸🇰", r"словаччин|slowakei|slovakia|slovensko"),
+    ("🇫🇷", r"франці|frankreich|france"),
+    ("🇱🇺", r"люксембург|luxemburg|luxembourg"),
+]
+_ALL_FLAGS = [flag for flag, _ in _COUNTRY_FLAGS]
+
+
+def _ukraine_chat_id() -> str | None:
+    env = os.environ.get("UFFBASSE_UKRAINE_CHAT_ID", "").strip()
+    if env:
+        return env
+    state = (Path.home() / "workspace/goals/"
+             "mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/"
+             "state.json")
+    try:
+        data = json.loads(state.read_text())
+        chat_id = (data.get("telegram_ukraine_autobahn") or {}).get("chat_id")
+        return str(chat_id) if chat_id else None
+    except (OSError, ValueError):
+        return None
+
+
+def ensure_ukraine_country_flag(chat_id: str, text: str) -> str:
+    """Safety net: flag every post to the internal Ukrainian channel.
+
+    The monitor puts the flag at the start of each report block; this
+    only prepends the inferred flag(s) when the text has none at all,
+    so correctly flagged collectives stay untouched. Country is read
+    from explicit country words/hashtags (Ukrainian/German/English);
+    with no country named, the channel's German-autobahn scope applies.
+    """
+    if not text or str(chat_id) != _ukraine_chat_id():
+        return text
+    if any(flag in text for flag in _ALL_FLAGS):
+        return text
+    lowered = text.lower()
+    flags = [flag for flag, pattern in _COUNTRY_FLAGS
+             if re.search(pattern, lowered)]
+    if not flags:
+        flags = ["🇩🇪"]
+    return " ".join(flags) + " " + text
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -77,6 +136,7 @@ def call(method: str, payload: dict | None = None) -> dict:
 
 
 def send_photo(chat_id: str, photo: Path, caption: str) -> dict:
+    caption = ensure_ukraine_country_flag(chat_id, caption)
     if len(caption) > 1024:
         raise SystemExit(
             f"caption too long: {len(caption)} chars (Telegram photo caption max 1024). "
@@ -535,7 +595,7 @@ def main() -> int:
     elif args.command == "chat-member":
         out = call("getChatMember", {"chat_id": args.chat_id, "user_id": args.user_id})
     elif args.command == "set-description":
-        # Betreiber 16.12.2026: Beschreibung max. 255 Zeichen, Botname muss
+        # Klaus 16.12.2026: Beschreibung max. 255 Zeichen, Botname muss
         # vollständig sichtbar bleiben. Nie still abschneiden (das hat
         # @Uffbasse_bot am Ende gekappt) – zu langen Text ablehnen.
         if len(args.description) > 255:
@@ -578,10 +638,12 @@ def main() -> int:
             "can_manage_topics": False})
     elif args.command == "edit-message":
         out = call("editMessageText", {"chat_id": args.chat_id,
-            "message_id": args.message_id, "text": args.text[:4096]})
+            "message_id": args.message_id,
+            "text": ensure_ukraine_country_flag(args.chat_id, args.text)[:4096]})
     elif args.command == "edit-caption":
         out = call("editMessageCaption", {"chat_id": args.chat_id,
-            "message_id": args.message_id, "caption": args.caption[:1024]})
+            "message_id": args.message_id,
+            "caption": ensure_ukraine_country_flag(args.chat_id, args.caption)[:1024]})
     elif args.command == "member-count":
         out = call("getChatMemberCount", {"chat_id": args.chat_id})
     elif args.command == "set-permissions":
@@ -618,7 +680,8 @@ def main() -> int:
     elif args.command == "set-chat-photo":
         out = set_chat_photo(args.chat_id, args.photo)
     elif args.command == "send-message":
-        payload = {"chat_id": args.chat_id, "text": args.text[:4096]}
+        payload = {"chat_id": args.chat_id,
+            "text": ensure_ukraine_country_flag(args.chat_id, args.text)[:4096]}
         if args.reply_to:
             payload["reply_parameters"] = {"message_id": args.reply_to}
         if args.receiver_user_id:
