@@ -46,6 +46,12 @@ SOURCES = {
 TRAFFIC_WORDS = re.compile(
     r"blitzer|kontrolle|polizei|stau|sperr|unfall|baustelle|verkehr|"
     r"geschwindigkeit|radar|anhänger|anhaenger|rotlicht|geisterfahrer", re.I)
+# Klaus, 26.12.2026 23:15 CET: Blitzeranhänger-Stories werden auch dann
+# übernommen, wenn sie bis zu 24 Stunden alt sind (statt 3-Stunden-Grenze).
+TRAILER_WORDS = re.compile(
+    r"anhänger|anhaenger|superblitzer|blitzeranhänger|messanhänger|"
+    r"semistationär|semistationaer|trailer", re.I)
+TRAILER_MAX_AGE_HOURS = 24
 
 
 def load_json(p, default):
@@ -241,7 +247,8 @@ def main():
         if args.seed:
             entry["status"] = "seed_gesehen"
             summary["seed"] += 1
-        elif age_h > args.max_age_hours:
+        elif age_h > (TRAILER_MAX_AGE_HOURS if TRAILER_WORDS.search(story["caption"])
+                      else args.max_age_hours):
             entry["status"] = "zu_alt_nicht_gepostet"
             summary["zu_alt"] += 1
         elif h in seen_hashes:
