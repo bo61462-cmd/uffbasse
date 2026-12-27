@@ -1,0 +1,417 @@
+# 📸 Blitzer und Verkehr in deiner Stadt – Uffbasse
+
+**Blitzer, Polizeikontrolle, Stau oder Sperrung in deiner Stadt?** Uffbasse sammelt inoffiziell, aber fast in Echtzeit Meldungen für alle unten genannten Städte, Gemeinden und Regionen in Deutschland und den Nachbarländern Österreich, Schweiz, Niederlande, Polen, Belgien, Tschechien und Italien.
+
+## 👉 Live nur auf Telegram
+
+- 📸 Hauptgruppe Rhein-Main: https://bit.ly/uffbasse
+- Stadtgruppen „Blitzer.<Stadt> & ÖPNV“, Länderkanäle und Autobahnblitzer findest du im Verzeichnis in der Hauptgruppe.
+- 💬 Sichtung melden per DM an @Uffbasse_bot
+
+## Städte und Regionen
+
+- Blitzer Aachen · Verkehr Aachen · Polizeikontrolle Aachen · Stau Aachen · Sperrung Aachen
+- Blitzer Aachen-Eifel · Verkehr Aachen-Eifel · Polizeikontrolle Aachen-Eifel · Stau Aachen-Eifel · Sperrung Aachen-Eifel
+- Blitzer Aalen · Verkehr Aalen · Polizeikontrolle Aalen · Stau Aalen · Sperrung Aalen
+- Blitzer Altenburger Land · Verkehr Altenburger Land · Polizeikontrolle Altenburger Land · Stau Altenburger Land · Sperrung Altenburger Land
+- Blitzer Amberg · Verkehr Amberg · Polizeikontrolle Amberg · Stau Amberg · Sperrung Amberg
+- Blitzer Anhalt-Bitterfeld · Verkehr Anhalt-Bitterfeld · Polizeikontrolle Anhalt-Bitterfeld · Stau Anhalt-Bitterfeld · Sperrung Anhalt-Bitterfeld
+- Blitzer Anklam-Usedom-Świnoujście · Verkehr Anklam-Usedom-Świnoujście · Polizeikontrolle Anklam-Usedom-Świnoujście · Stau Anklam-Usedom-Świnoujście · Sperrung Anklam-Usedom-Świnoujście
+- Blitzer Ansbach · Verkehr Ansbach · Polizeikontrolle Ansbach · Stau Ansbach · Sperrung Ansbach
+- Blitzer Arnsberg · Verkehr Arnsberg · Polizeikontrolle Arnsberg · Stau Arnsberg · Sperrung Arnsberg
+- Blitzer Arnsberg-Hochsauerland-Winterberg · Verkehr Arnsberg-Hochsauerland-Winterberg · Polizeikontrolle Arnsberg-Hochsauerland-Winterberg · Stau Arnsberg-Hochsauerland-Winterberg · Sperrung Arnsberg-Hochsauerland-Winterberg
+- Blitzer Aschaffenburg-Spessart · Verkehr Aschaffenburg-Spessart · Polizeikontrolle Aschaffenburg-Spessart · Stau Aschaffenburg-Spessart · Sperrung Aschaffenburg-Spessart
+- Blitzer Augsburg · Verkehr Augsburg · Polizeikontrolle Augsburg · Stau Augsburg · Sperrung Augsburg
+- Blitzer Augsburg-Bayerisch-Schwaben · Verkehr Augsburg-Bayerisch-Schwaben · Polizeikontrolle Augsburg-Bayerisch-Schwaben · Stau Augsburg-Bayerisch-Schwaben · Sperrung Augsburg-Bayerisch-Schwaben
+- Blitzer Augsburg-Bayerisch-Schwaben-Donau-Ries · Verkehr Augsburg-Bayerisch-Schwaben-Donau-Ries · Polizeikontrolle Augsburg-Bayerisch-Schwaben-Donau-Ries · Stau Augsburg-Bayerisch-Schwaben-Donau-Ries · Sperrung Augsburg-Bayerisch-Schwaben-Donau-Ries
+- Blitzer Aurich · Verkehr Aurich · Polizeikontrolle Aurich · Stau Aurich · Sperrung Aurich
+- Blitzer Bad Hersfeld · Verkehr Bad Hersfeld · Polizeikontrolle Bad Hersfeld · Stau Bad Hersfeld · Sperrung Bad Hersfeld
+- Blitzer Bad Kissingen · Verkehr Bad Kissingen · Polizeikontrolle Bad Kissingen · Stau Bad Kissingen · Sperrung Bad Kissingen
+- Blitzer Bad-Dürkheim · Verkehr Bad-Dürkheim · Polizeikontrolle Bad-Dürkheim · Stau Bad-Dürkheim · Sperrung Bad-Dürkheim
+- Blitzer Baden-Wuerttemberg · Verkehr Baden-Wuerttemberg · Polizeikontrolle Baden-Wuerttemberg · Stau Baden-Wuerttemberg · Sperrung Baden-Wuerttemberg
+- Blitzer Baden-Wuerttemberg237 Foto · Verkehr Baden-Wuerttemberg237 Foto · Polizeikontrolle Baden-Wuerttemberg237 Foto · Stau Baden-Wuerttemberg237 Foto · Sperrung Baden-Wuerttemberg237 Foto
+- Blitzer Baden-Württemberg · Verkehr Baden-Württemberg · Polizeikontrolle Baden-Württemberg · Stau Baden-Württemberg · Sperrung Baden-Württemberg
+- Blitzer Bamberg · Verkehr Bamberg · Polizeikontrolle Bamberg · Stau Bamberg · Sperrung Bamberg
+- Blitzer Barnim · Verkehr Barnim · Polizeikontrolle Barnim · Stau Barnim · Sperrung Barnim
+- Blitzer Bautzen · Verkehr Bautzen · Polizeikontrolle Bautzen · Stau Bautzen · Sperrung Bautzen
+- Blitzer Bautzen-Görlitz-Zittau · Verkehr Bautzen-Görlitz-Zittau · Polizeikontrolle Bautzen-Görlitz-Zittau · Stau Bautzen-Görlitz-Zittau · Sperrung Bautzen-Görlitz-Zittau
+- Blitzer Bayerischer Wald · Verkehr Bayerischer Wald · Polizeikontrolle Bayerischer Wald · Stau Bayerischer Wald · Sperrung Bayerischer Wald
+- Blitzer Bayern · Verkehr Bayern · Polizeikontrolle Bayern · Stau Bayern · Sperrung Bayern
+- Blitzer Bayern-Nord · Verkehr Bayern-Nord · Polizeikontrolle Bayern-Nord · Stau Bayern-Nord · Sperrung Bayern-Nord
+- Blitzer Bayern-Nord + Bayern · Verkehr Bayern-Nord + Bayern · Polizeikontrolle Bayern-Nord + Bayern · Stau Bayern-Nord + Bayern · Sperrung Bayern-Nord + Bayern
+- Blitzer Bayern-Süd · Verkehr Bayern-Süd · Polizeikontrolle Bayern-Süd · Stau Bayern-Süd · Sperrung Bayern-Süd
+- Blitzer Bayern-Süd + Bayern · Verkehr Bayern-Süd + Bayern · Polizeikontrolle Bayern-Süd + Bayern · Stau Bayern-Süd + Bayern · Sperrung Bayern-Süd + Bayern
+- Blitzer Bayreuth · Verkehr Bayreuth · Polizeikontrolle Bayreuth · Stau Bayreuth · Sperrung Bayreuth
+- Blitzer Bayreuth-Bamberg-Hof · Verkehr Bayreuth-Bamberg-Hof · Polizeikontrolle Bayreuth-Bamberg-Hof · Stau Bayreuth-Bamberg-Hof · Sperrung Bayreuth-Bamberg-Hof
+- Blitzer Bergisches Städtedreieck · Verkehr Bergisches Städtedreieck · Polizeikontrolle Bergisches Städtedreieck · Stau Bergisches Städtedreieck · Sperrung Bergisches Städtedreieck
+- Blitzer Bergstraße · Verkehr Bergstraße · Polizeikontrolle Bergstraße · Stau Bergstraße · Sperrung Bergstraße
+- Blitzer Bernkastel-Wittlich · Verkehr Bernkastel-Wittlich · Polizeikontrolle Bernkastel-Wittlich · Stau Bernkastel-Wittlich · Sperrung Bernkastel-Wittlich
+- Blitzer Biberach-Oberschwaben · Verkehr Biberach-Oberschwaben · Polizeikontrolle Biberach-Oberschwaben · Stau Biberach-Oberschwaben · Sperrung Biberach-Oberschwaben
+- Blitzer Bielefeld · Verkehr Bielefeld · Polizeikontrolle Bielefeld · Stau Bielefeld · Sperrung Bielefeld
+- Blitzer Bielefeld-Gütersloh · Verkehr Bielefeld-Gütersloh · Polizeikontrolle Bielefeld-Gütersloh · Stau Bielefeld-Gütersloh · Sperrung Bielefeld-Gütersloh
+- Blitzer Bochum · Verkehr Bochum · Polizeikontrolle Bochum · Stau Bochum · Sperrung Bochum
+- Blitzer Bochum-Gelsenkirchen-Ennepe-Ruhr · Verkehr Bochum-Gelsenkirchen-Ennepe-Ruhr · Polizeikontrolle Bochum-Gelsenkirchen-Ennepe-Ruhr · Stau Bochum-Gelsenkirchen-Ennepe-Ruhr · Sperrung Bochum-Gelsenkirchen-Ennepe-Ruhr
+- Blitzer Bodensee · Verkehr Bodensee · Polizeikontrolle Bodensee · Stau Bodensee · Sperrung Bodensee
+- Blitzer Bonn · Verkehr Bonn · Polizeikontrolle Bonn · Stau Bonn · Sperrung Bonn
+- Blitzer Bonn-Rhein-Sieg · Verkehr Bonn-Rhein-Sieg · Polizeikontrolle Bonn-Rhein-Sieg · Stau Bonn-Rhein-Sieg · Sperrung Bonn-Rhein-Sieg
+- Blitzer Bonn-Rhein-Sieg-Ahrweiler-Euskirchen · Verkehr Bonn-Rhein-Sieg-Ahrweiler-Euskirchen · Polizeikontrolle Bonn-Rhein-Sieg-Ahrweiler-Euskirchen · Stau Bonn-Rhein-Sieg-Ahrweiler-Euskirchen · Sperrung Bonn-Rhein-Sieg-Ahrweiler-Euskirchen
+- Blitzer Borken-Coesfeld · Verkehr Borken-Coesfeld · Polizeikontrolle Borken-Coesfeld · Stau Borken-Coesfeld · Sperrung Borken-Coesfeld
+- Blitzer Brandenburg · Verkehr Brandenburg · Polizeikontrolle Brandenburg · Stau Brandenburg · Sperrung Brandenburg
+- Blitzer Brandenburg-Havel · Verkehr Brandenburg-Havel · Polizeikontrolle Brandenburg-Havel · Stau Brandenburg-Havel · Sperrung Brandenburg-Havel
+- Blitzer Brandenburg-Uckermark · Verkehr Brandenburg-Uckermark · Polizeikontrolle Brandenburg-Uckermark · Stau Brandenburg-Uckermark · Sperrung Brandenburg-Uckermark
+- Blitzer Braunschweig · Verkehr Braunschweig · Polizeikontrolle Braunschweig · Stau Braunschweig · Sperrung Braunschweig
+- Blitzer Braunschweig-Wolfsburg · Verkehr Braunschweig-Wolfsburg · Polizeikontrolle Braunschweig-Wolfsburg · Stau Braunschweig-Wolfsburg · Sperrung Braunschweig-Wolfsburg
+- Blitzer Braunschweig-Wolfsburg-Salzgitter · Verkehr Braunschweig-Wolfsburg-Salzgitter · Polizeikontrolle Braunschweig-Wolfsburg-Salzgitter · Stau Braunschweig-Wolfsburg-Salzgitter · Sperrung Braunschweig-Wolfsburg-Salzgitter
+- Blitzer Bremen · Verkehr Bremen · Polizeikontrolle Bremen · Stau Bremen · Sperrung Bremen
+- Blitzer Bremen eigen · Verkehr Bremen eigen · Polizeikontrolle Bremen eigen · Stau Bremen eigen · Sperrung Bremen eigen
+- Blitzer Bremen-Umland · Verkehr Bremen-Umland · Polizeikontrolle Bremen-Umland · Stau Bremen-Umland · Sperrung Bremen-Umland
+- Blitzer Bremen-Umland-Rotenburg · Verkehr Bremen-Umland-Rotenburg · Polizeikontrolle Bremen-Umland-Rotenburg · Stau Bremen-Umland-Rotenburg · Sperrung Bremen-Umland-Rotenburg
+- Blitzer Bremerhaven-Cuxhaven-Bremervörde · Verkehr Bremerhaven-Cuxhaven-Bremervörde · Polizeikontrolle Bremerhaven-Cuxhaven-Bremervörde · Stau Bremerhaven-Cuxhaven-Bremervörde · Sperrung Bremerhaven-Cuxhaven-Bremervörde
+- Blitzer Broadcast · Verkehr Broadcast · Polizeikontrolle Broadcast · Stau Broadcast · Sperrung Broadcast
+- Blitzer Broadcast msg24 · Verkehr Broadcast msg24 · Polizeikontrolle Broadcast msg24 · Stau Broadcast msg24 · Sperrung Broadcast msg24
+- Blitzer Burghausen-Mühldorf-Altötting · Verkehr Burghausen-Mühldorf-Altötting · Polizeikontrolle Burghausen-Mühldorf-Altötting · Stau Burghausen-Mühldorf-Altötting · Sperrung Burghausen-Mühldorf-Altötting
+- Blitzer Böblingen-Sindelfingen · Verkehr Böblingen-Sindelfingen · Polizeikontrolle Böblingen-Sindelfingen · Stau Böblingen-Sindelfingen · Sperrung Böblingen-Sindelfingen
+- Blitzer Börde · Verkehr Börde · Polizeikontrolle Börde · Stau Börde · Sperrung Börde
+- Blitzer Calw · Verkehr Calw · Polizeikontrolle Calw · Stau Calw · Sperrung Calw
+- Blitzer Celle · Verkehr Celle · Polizeikontrolle Celle · Stau Celle · Sperrung Celle
+- Blitzer Celle + Niedersachsen, Autobahn zusätzlich · Verkehr Celle + Niedersachsen, Autobahn zusätzlich · Polizeikontrolle Celle + Niedersachsen, Autobahn zusätzlich · Stau Celle + Niedersachsen, Autobahn zusätzlich · Sperrung Celle + Niedersachsen, Autobahn zusätzlich
+- Blitzer Cham · Verkehr Cham · Polizeikontrolle Cham · Stau Cham · Sperrung Cham
+- Blitzer Chemnitz · Verkehr Chemnitz · Polizeikontrolle Chemnitz · Stau Chemnitz · Sperrung Chemnitz
+- Blitzer Chemnitz-Plauen-Vogtland-Erzgebirge · Verkehr Chemnitz-Plauen-Vogtland-Erzgebirge · Polizeikontrolle Chemnitz-Plauen-Vogtland-Erzgebirge · Stau Chemnitz-Plauen-Vogtland-Erzgebirge · Sperrung Chemnitz-Plauen-Vogtland-Erzgebirge
+- Blitzer Cloppenburg · Verkehr Cloppenburg · Polizeikontrolle Cloppenburg · Stau Cloppenburg · Sperrung Cloppenburg
+- Blitzer Coburg-Oberfranken · Verkehr Coburg-Oberfranken · Polizeikontrolle Coburg-Oberfranken · Stau Coburg-Oberfranken · Sperrung Coburg-Oberfranken
+- Blitzer Coburg-Oberfranken-Südthüringen · Verkehr Coburg-Oberfranken-Südthüringen · Polizeikontrolle Coburg-Oberfranken-Südthüringen · Stau Coburg-Oberfranken-Südthüringen · Sperrung Coburg-Oberfranken-Südthüringen
+- Blitzer Cottbus – Blitzer · Verkehr Cottbus – Blitzer · Polizeikontrolle Cottbus – Blitzer · Stau Cottbus – Blitzer · Sperrung Cottbus – Blitzer
+- Blitzer Cottbus-Lausitz · Verkehr Cottbus-Lausitz · Polizeikontrolle Cottbus-Lausitz · Stau Cottbus-Lausitz · Sperrung Cottbus-Lausitz
+- Blitzer Dachau · Verkehr Dachau · Polizeikontrolle Dachau · Stau Dachau · Sperrung Dachau
+- Blitzer Dahme-Spreewald · Verkehr Dahme-Spreewald · Polizeikontrolle Dahme-Spreewald · Stau Dahme-Spreewald · Sperrung Dahme-Spreewald
+- Blitzer Darmstadt · Verkehr Darmstadt · Polizeikontrolle Darmstadt · Stau Darmstadt · Sperrung Darmstadt
+- Blitzer Deggendorf · Verkehr Deggendorf · Polizeikontrolle Deggendorf · Stau Deggendorf · Sperrung Deggendorf
+- Blitzer Delmenhorst · Verkehr Delmenhorst · Polizeikontrolle Delmenhorst · Stau Delmenhorst · Sperrung Delmenhorst
+- Blitzer Dessau-Anhalt-Wittenberg · Verkehr Dessau-Anhalt-Wittenberg · Polizeikontrolle Dessau-Anhalt-Wittenberg · Stau Dessau-Anhalt-Wittenberg · Sperrung Dessau-Anhalt-Wittenberg
+- Blitzer Dessau-Wittenberg · Verkehr Dessau-Wittenberg · Polizeikontrolle Dessau-Wittenberg · Stau Dessau-Wittenberg · Sperrung Dessau-Wittenberg
+- Blitzer Diepholz · Verkehr Diepholz · Polizeikontrolle Diepholz · Stau Diepholz · Sperrung Diepholz
+- Blitzer Dorsten · Verkehr Dorsten · Polizeikontrolle Dorsten · Stau Dorsten · Sperrung Dorsten
+- Blitzer Dortmund · Verkehr Dortmund · Polizeikontrolle Dortmund · Stau Dortmund · Sperrung Dortmund
+- Blitzer Dortmund-Kreis Unna · Verkehr Dortmund-Kreis Unna · Polizeikontrolle Dortmund-Kreis Unna · Stau Dortmund-Kreis Unna · Sperrung Dortmund-Kreis Unna
+- Blitzer Dresden · Verkehr Dresden · Polizeikontrolle Dresden · Stau Dresden · Sperrung Dresden
+- Blitzer Dresden Gruppe · Verkehr Dresden Gruppe · Polizeikontrolle Dresden Gruppe · Stau Dresden Gruppe · Sperrung Dresden Gruppe
+- Blitzer Dresden-Sächsische Schweiz-Freiberg · Verkehr Dresden-Sächsische Schweiz-Freiberg · Polizeikontrolle Dresden-Sächsische Schweiz-Freiberg · Stau Dresden-Sächsische Schweiz-Freiberg · Sperrung Dresden-Sächsische Schweiz-Freiberg
+- Blitzer Dresden-Sächsische Schweiz-Osterzgebirge · Verkehr Dresden-Sächsische Schweiz-Osterzgebirge · Polizeikontrolle Dresden-Sächsische Schweiz-Osterzgebirge · Stau Dresden-Sächsische Schweiz-Osterzgebirge · Sperrung Dresden-Sächsische Schweiz-Osterzgebirge
+- Blitzer Duisburg · Verkehr Duisburg · Polizeikontrolle Duisburg · Stau Duisburg · Sperrung Duisburg
+- Blitzer Duisburg-Moers · Verkehr Duisburg-Moers · Polizeikontrolle Duisburg-Moers · Stau Duisburg-Moers · Sperrung Duisburg-Moers
+- Blitzer Düren · Verkehr Düren · Polizeikontrolle Düren · Stau Düren · Sperrung Düren
+- Blitzer Düren – Blitzer · Verkehr Düren – Blitzer · Polizeikontrolle Düren – Blitzer · Stau Düren – Blitzer · Sperrung Düren – Blitzer
+- Blitzer Düsseldorf · Verkehr Düsseldorf · Polizeikontrolle Düsseldorf · Stau Düsseldorf · Sperrung Düsseldorf
+- Blitzer Düsseldorf-Neuss · Verkehr Düsseldorf-Neuss · Polizeikontrolle Düsseldorf-Neuss · Stau Düsseldorf-Neuss · Sperrung Düsseldorf-Neuss
+- Blitzer Düsseldorf-Neuss-Mettmann · Verkehr Düsseldorf-Neuss-Mettmann · Polizeikontrolle Düsseldorf-Neuss-Mettmann · Stau Düsseldorf-Neuss-Mettmann · Sperrung Düsseldorf-Neuss-Mettmann
+- Blitzer Ebersberg · Verkehr Ebersberg · Polizeikontrolle Ebersberg · Stau Ebersberg · Sperrung Ebersberg
+- Blitzer Eberswalde · Verkehr Eberswalde · Polizeikontrolle Eberswalde · Stau Eberswalde · Sperrung Eberswalde
+- Blitzer Eisenach-Wartburg · Verkehr Eisenach-Wartburg · Polizeikontrolle Eisenach-Wartburg · Stau Eisenach-Wartburg · Sperrung Eisenach-Wartburg
+- Blitzer Elbe-Elster-Oberspreewald · Verkehr Elbe-Elster-Oberspreewald · Polizeikontrolle Elbe-Elster-Oberspreewald · Stau Elbe-Elster-Oberspreewald · Sperrung Elbe-Elster-Oberspreewald
+- Blitzer Emden-Ostfriesland · Verkehr Emden-Ostfriesland · Polizeikontrolle Emden-Ostfriesland · Stau Emden-Ostfriesland · Sperrung Emden-Ostfriesland
+- Blitzer Erding · Verkehr Erding · Polizeikontrolle Erding · Stau Erding · Sperrung Erding
+- Blitzer Erfurt · Verkehr Erfurt · Polizeikontrolle Erfurt · Stau Erfurt · Sperrung Erfurt
+- Blitzer Erfurt-Weimar-Jena · Verkehr Erfurt-Weimar-Jena · Polizeikontrolle Erfurt-Weimar-Jena · Stau Erfurt-Weimar-Jena · Sperrung Erfurt-Weimar-Jena
+- Blitzer Erzgebirge · Verkehr Erzgebirge · Polizeikontrolle Erzgebirge · Stau Erzgebirge · Sperrung Erzgebirge
+- Blitzer Essen · Verkehr Essen · Polizeikontrolle Essen · Stau Essen · Sperrung Essen
+- Blitzer Europa – Fernstraßennetz Europa · Verkehr Europa – Fernstraßennetz Europa · Polizeikontrolle Europa – Fernstraßennetz Europa · Stau Europa – Fernstraßennetz Europa · Sperrung Europa – Fernstraßennetz Europa
+- Blitzer Europa – Transitachsen · Verkehr Europa – Transitachsen · Polizeikontrolle Europa – Transitachsen · Stau Europa – Transitachsen · Sperrung Europa – Transitachsen
+- Blitzer Forchheim · Verkehr Forchheim · Polizeikontrolle Forchheim · Stau Forchheim · Sperrung Forchheim
+- Blitzer Franken · Verkehr Franken · Polizeikontrolle Franken · Stau Franken · Sperrung Franken
+- Blitzer Frankfurt · Verkehr Frankfurt · Polizeikontrolle Frankfurt · Stau Frankfurt · Sperrung Frankfurt
+- Blitzer Freiburg · Verkehr Freiburg · Polizeikontrolle Freiburg · Stau Freiburg · Sperrung Freiburg
+- Blitzer Freiburg9 Baden-Württemberg259 · Verkehr Freiburg9 Baden-Württemberg259 · Polizeikontrolle Freiburg9 Baden-Württemberg259 · Stau Freiburg9 Baden-Württemberg259 · Sperrung Freiburg9 Baden-Württemberg259
+- Blitzer Freilassing-Salzburg · Verkehr Freilassing-Salzburg · Polizeikontrolle Freilassing-Salzburg · Stau Freilassing-Salzburg · Sperrung Freilassing-Salzburg
+- Blitzer Freising · Verkehr Freising · Polizeikontrolle Freising · Stau Freising · Sperrung Freising
+- Blitzer Friedrichshafen · Verkehr Friedrichshafen · Polizeikontrolle Friedrichshafen · Stau Friedrichshafen · Sperrung Friedrichshafen
+- Blitzer Friedrichshafen-Bodensee · Verkehr Friedrichshafen-Bodensee · Polizeikontrolle Friedrichshafen-Bodensee · Stau Friedrichshafen-Bodensee · Sperrung Friedrichshafen-Bodensee
+- Blitzer Fulda · Verkehr Fulda · Polizeikontrolle Fulda · Stau Fulda · Sperrung Fulda
+- Blitzer Fulda-Vogelsberg · Verkehr Fulda-Vogelsberg · Polizeikontrolle Fulda-Vogelsberg · Stau Fulda-Vogelsberg · Sperrung Fulda-Vogelsberg
+- Blitzer Fürstenfeldbruck · Verkehr Fürstenfeldbruck · Polizeikontrolle Fürstenfeldbruck · Stau Fürstenfeldbruck · Sperrung Fürstenfeldbruck
+- Blitzer Fürth-Erlangen · Verkehr Fürth-Erlangen · Polizeikontrolle Fürth-Erlangen · Stau Fürth-Erlangen · Sperrung Fürth-Erlangen
+- Blitzer Gera-Ostthüringen · Verkehr Gera-Ostthüringen · Polizeikontrolle Gera-Ostthüringen · Stau Gera-Ostthüringen · Sperrung Gera-Ostthüringen
+- Blitzer Germersheim · Verkehr Germersheim · Polizeikontrolle Germersheim · Stau Germersheim · Sperrung Germersheim
+- Blitzer Gießen · Verkehr Gießen · Polizeikontrolle Gießen · Stau Gießen · Sperrung Gießen
+- Blitzer Gießen-Vogelsberg · Verkehr Gießen-Vogelsberg · Polizeikontrolle Gießen-Vogelsberg · Stau Gießen-Vogelsberg · Sperrung Gießen-Vogelsberg
+- Blitzer Goslar · Verkehr Goslar · Polizeikontrolle Goslar · Stau Goslar · Sperrung Goslar
+- Blitzer Gotha · Verkehr Gotha · Polizeikontrolle Gotha · Stau Gotha · Sperrung Gotha
+- Blitzer Grafschaft Bentheim · Verkehr Grafschaft Bentheim · Polizeikontrolle Grafschaft Bentheim · Stau Grafschaft Bentheim · Sperrung Grafschaft Bentheim
+- Blitzer Grand Est · Verkehr Grand Est · Polizeikontrolle Grand Est · Stau Grand Est · Sperrung Grand Est
+- Blitzer Greifswald-Vorpommern · Verkehr Greifswald-Vorpommern · Polizeikontrolle Greifswald-Vorpommern · Stau Greifswald-Vorpommern · Sperrung Greifswald-Vorpommern
+- Blitzer Greifswald-Vorpommern-Rügen · Verkehr Greifswald-Vorpommern-Rügen · Polizeikontrolle Greifswald-Vorpommern-Rügen · Stau Greifswald-Vorpommern-Rügen · Sperrung Greifswald-Vorpommern-Rügen
+- Blitzer Groß-Gerau · Verkehr Groß-Gerau · Polizeikontrolle Groß-Gerau · Stau Groß-Gerau · Sperrung Groß-Gerau
+- Blitzer Gummersbach-Oberberg · Verkehr Gummersbach-Oberberg · Polizeikontrolle Gummersbach-Oberberg · Stau Gummersbach-Oberberg · Sperrung Gummersbach-Oberberg
+- Blitzer Göppingen · Verkehr Göppingen · Polizeikontrolle Göppingen · Stau Göppingen · Sperrung Göppingen
+- Blitzer Görlitz-Oberlausitz · Verkehr Görlitz-Oberlausitz · Polizeikontrolle Görlitz-Oberlausitz · Stau Görlitz-Oberlausitz · Sperrung Görlitz-Oberlausitz
+- Blitzer Göttingen · Verkehr Göttingen · Polizeikontrolle Göttingen · Stau Göttingen · Sperrung Göttingen
+- Blitzer Göttingen-Nordhessen · Verkehr Göttingen-Nordhessen · Polizeikontrolle Göttingen-Nordhessen · Stau Göttingen-Nordhessen · Sperrung Göttingen-Nordhessen
+- Blitzer Göttinger-Land · Verkehr Göttinger-Land · Polizeikontrolle Göttinger-Land · Stau Göttinger-Land · Sperrung Göttinger-Land
+- Blitzer Günzburg · Verkehr Günzburg · Polizeikontrolle Günzburg · Stau Günzburg · Sperrung Günzburg
+- Blitzer Hagen · Verkehr Hagen · Polizeikontrolle Hagen · Stau Hagen · Sperrung Hagen
+- Blitzer Halle · Verkehr Halle · Polizeikontrolle Halle · Stau Halle · Sperrung Halle
+- Blitzer Halle-Saalekreis · Verkehr Halle-Saalekreis · Polizeikontrolle Halle-Saalekreis · Stau Halle-Saalekreis · Sperrung Halle-Saalekreis
+- Blitzer Halle-Saalekreis-Burgenland · Verkehr Halle-Saalekreis-Burgenland · Polizeikontrolle Halle-Saalekreis-Burgenland · Stau Halle-Saalekreis-Burgenland · Sperrung Halle-Saalekreis-Burgenland
+- Blitzer Hamburg · Verkehr Hamburg · Polizeikontrolle Hamburg · Stau Hamburg · Sperrung Hamburg
+- Blitzer Hamburg-Umland · Verkehr Hamburg-Umland · Polizeikontrolle Hamburg-Umland · Stau Hamburg-Umland · Sperrung Hamburg-Umland
+- Blitzer Hamburg2610 · Verkehr Hamburg2610 · Polizeikontrolle Hamburg2610 · Stau Hamburg2610 · Sperrung Hamburg2610
+- Blitzer Hamburg2795 · Verkehr Hamburg2795 · Polizeikontrolle Hamburg2795 · Stau Hamburg2795 · Sperrung Hamburg2795
+- Blitzer Hameln-Weserbergland · Verkehr Hameln-Weserbergland · Polizeikontrolle Hameln-Weserbergland · Stau Hameln-Weserbergland · Sperrung Hameln-Weserbergland
+- Blitzer Hamm · Verkehr Hamm · Polizeikontrolle Hamm · Stau Hamm · Sperrung Hamm
+- Blitzer Hamm-Soest-Hellweg · Verkehr Hamm-Soest-Hellweg · Polizeikontrolle Hamm-Soest-Hellweg · Stau Hamm-Soest-Hellweg · Sperrung Hamm-Soest-Hellweg
+- Blitzer Hanau · Verkehr Hanau · Polizeikontrolle Hanau · Stau Hanau · Sperrung Hanau
+- Blitzer Hannover · Verkehr Hannover · Polizeikontrolle Hannover · Stau Hannover · Sperrung Hannover
+- Blitzer Hannover-Hildesheim · Verkehr Hannover-Hildesheim · Polizeikontrolle Hannover-Hildesheim · Stau Hannover-Hildesheim · Sperrung Hannover-Hildesheim
+- Blitzer Harburg · Verkehr Harburg · Polizeikontrolle Harburg · Stau Harburg · Sperrung Harburg
+- Blitzer Harz · Verkehr Harz · Polizeikontrolle Harz · Stau Harz · Sperrung Harz
+- Blitzer Hauptquartier · Verkehr Hauptquartier · Polizeikontrolle Hauptquartier · Stau Hauptquartier · Sperrung Hauptquartier
+- Blitzer Havelland · Verkehr Havelland · Polizeikontrolle Havelland · Stau Havelland · Sperrung Havelland
+- Blitzer Heidekreis · Verkehr Heidekreis · Polizeikontrolle Heidekreis · Stau Heidekreis · Sperrung Heidekreis
+- Blitzer Heidelberg · Verkehr Heidelberg · Polizeikontrolle Heidelberg · Stau Heidelberg · Sperrung Heidelberg
+- Blitzer Heidenheim · Verkehr Heidenheim · Polizeikontrolle Heidenheim · Stau Heidenheim · Sperrung Heidenheim
+- Blitzer Heilbronn · Verkehr Heilbronn · Polizeikontrolle Heilbronn · Stau Heilbronn · Sperrung Heilbronn
+- Blitzer Heilbronn-Hohenlohe · Verkehr Heilbronn-Hohenlohe · Polizeikontrolle Heilbronn-Hohenlohe · Stau Heilbronn-Hohenlohe · Sperrung Heilbronn-Hohenlohe
+- Blitzer Helmstedt · Verkehr Helmstedt · Polizeikontrolle Helmstedt · Stau Helmstedt · Sperrung Helmstedt
+- Blitzer Herne-Recklinghausen · Verkehr Herne-Recklinghausen · Polizeikontrolle Herne-Recklinghausen · Stau Herne-Recklinghausen · Sperrung Herne-Recklinghausen
+- Blitzer Herzogtum-Lauenburg · Verkehr Herzogtum-Lauenburg · Polizeikontrolle Herzogtum-Lauenburg · Stau Herzogtum-Lauenburg · Sperrung Herzogtum-Lauenburg
+- Blitzer Hessen · Verkehr Hessen · Polizeikontrolle Hessen · Stau Hessen · Sperrung Hessen
+- Blitzer Hessen msg216 · Verkehr Hessen msg216 · Polizeikontrolle Hessen msg216 · Stau Hessen msg216 · Sperrung Hessen msg216
+- Blitzer Hildesheim · Verkehr Hildesheim · Polizeikontrolle Hildesheim · Stau Hildesheim · Sperrung Hildesheim
+- Blitzer Hochsauerland · Verkehr Hochsauerland · Polizeikontrolle Hochsauerland · Stau Hochsauerland · Sperrung Hochsauerland
+- Blitzer Hochtaunuskreis · Verkehr Hochtaunuskreis · Polizeikontrolle Hochtaunuskreis · Stau Hochtaunuskreis · Sperrung Hochtaunuskreis
+- Blitzer Hof · Verkehr Hof · Polizeikontrolle Hof · Stau Hof · Sperrung Hof
+- Blitzer Holzminden · Verkehr Holzminden · Polizeikontrolle Holzminden · Stau Holzminden · Sperrung Holzminden
+- Blitzer Ilm-Saalfeld · Verkehr Ilm-Saalfeld · Polizeikontrolle Ilm-Saalfeld · Stau Ilm-Saalfeld · Sperrung Ilm-Saalfeld
+- Blitzer Ingolstadt · Verkehr Ingolstadt · Polizeikontrolle Ingolstadt · Stau Ingolstadt · Sperrung Ingolstadt
+- Blitzer Ingolstadt + Bayern, Autobahn zusätzlich · Verkehr Ingolstadt + Bayern, Autobahn zusätzlich · Polizeikontrolle Ingolstadt + Bayern, Autobahn zusätzlich · Stau Ingolstadt + Bayern, Autobahn zusätzlich · Sperrung Ingolstadt + Bayern, Autobahn zusätzlich
+- Blitzer Ingolstadt-Altmühl · Verkehr Ingolstadt-Altmühl · Polizeikontrolle Ingolstadt-Altmühl · Stau Ingolstadt-Altmühl · Sperrung Ingolstadt-Altmühl
+- Blitzer Iserlohn · Verkehr Iserlohn · Polizeikontrolle Iserlohn · Stau Iserlohn · Sperrung Iserlohn
+- Blitzer Jena · Verkehr Jena · Polizeikontrolle Jena · Stau Jena · Sperrung Jena
+- Blitzer Jerichower-Land · Verkehr Jerichower-Land · Polizeikontrolle Jerichower-Land · Stau Jerichower-Land · Sperrung Jerichower-Land
+- Blitzer Kaiserslautern-Westpfalz · Verkehr Kaiserslautern-Westpfalz · Polizeikontrolle Kaiserslautern-Westpfalz · Stau Kaiserslautern-Westpfalz · Sperrung Kaiserslautern-Westpfalz
+- Blitzer Karlsruhe · Verkehr Karlsruhe · Polizeikontrolle Karlsruhe · Stau Karlsruhe · Sperrung Karlsruhe
+- Blitzer Kassel · Verkehr Kassel · Polizeikontrolle Kassel · Stau Kassel · Sperrung Kassel
+- Blitzer Kempten-Allgäu · Verkehr Kempten-Allgäu · Polizeikontrolle Kempten-Allgäu · Stau Kempten-Allgäu · Sperrung Kempten-Allgäu
+- Blitzer Kiel · Verkehr Kiel · Polizeikontrolle Kiel · Stau Kiel · Sperrung Kiel
+- Blitzer Kiel-Rendsburg-Eckernförde-Plön · Verkehr Kiel-Rendsburg-Eckernförde-Plön · Polizeikontrolle Kiel-Rendsburg-Eckernförde-Plön · Stau Kiel-Rendsburg-Eckernförde-Plön · Sperrung Kiel-Rendsburg-Eckernförde-Plön
+- Blitzer Klagenfurt · Verkehr Klagenfurt · Polizeikontrolle Klagenfurt · Stau Klagenfurt · Sperrung Klagenfurt
+- Blitzer Koblenz · Verkehr Koblenz · Polizeikontrolle Koblenz · Stau Koblenz · Sperrung Koblenz
+- Blitzer Koblenz-Mayen-Koblenz-Cochem-Zell · Verkehr Koblenz-Mayen-Koblenz-Cochem-Zell · Polizeikontrolle Koblenz-Mayen-Koblenz-Cochem-Zell · Stau Koblenz-Mayen-Koblenz-Cochem-Zell · Sperrung Koblenz-Mayen-Koblenz-Cochem-Zell
+- Blitzer Koblenz-Mayen-Koblenz-Neuwied · Verkehr Koblenz-Mayen-Koblenz-Neuwied · Polizeikontrolle Koblenz-Mayen-Koblenz-Neuwied · Stau Koblenz-Mayen-Koblenz-Neuwied · Sperrung Koblenz-Mayen-Koblenz-Neuwied
+- Blitzer Konstanz-Hegau · Verkehr Konstanz-Hegau · Polizeikontrolle Konstanz-Hegau · Stau Konstanz-Hegau · Sperrung Konstanz-Hegau
+- Blitzer Konstanz-Hegau-Schaffhausen · Verkehr Konstanz-Hegau-Schaffhausen · Polizeikontrolle Konstanz-Hegau-Schaffhausen · Stau Konstanz-Hegau-Schaffhausen · Sperrung Konstanz-Hegau-Schaffhausen
+- Blitzer Krefeld · Verkehr Krefeld · Polizeikontrolle Krefeld · Stau Krefeld · Sperrung Krefeld
+- Blitzer Kreis Mettmann · Verkehr Kreis Mettmann · Polizeikontrolle Kreis Mettmann · Stau Kreis Mettmann · Sperrung Kreis Mettmann
+- Blitzer Kulmbach · Verkehr Kulmbach · Polizeikontrolle Kulmbach · Stau Kulmbach · Sperrung Kulmbach
+- Blitzer Köln · Verkehr Köln · Polizeikontrolle Köln · Stau Köln · Sperrung Köln
+- Blitzer Köln-Rhein-Erft · Verkehr Köln-Rhein-Erft · Polizeikontrolle Köln-Rhein-Erft · Stau Köln-Rhein-Erft · Sperrung Köln-Rhein-Erft
+- Blitzer Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen · Verkehr Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen · Polizeikontrolle Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen · Stau Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen · Sperrung Köln-Rhein-Erft-Bergisch Gladbach-Leverkusen
+- Blitzer Lahn-Dill · Verkehr Lahn-Dill · Polizeikontrolle Lahn-Dill · Stau Lahn-Dill · Sperrung Lahn-Dill
+- Blitzer Lahn-Dill-Siegerland · Verkehr Lahn-Dill-Siegerland · Polizeikontrolle Lahn-Dill-Siegerland · Stau Lahn-Dill-Siegerland · Sperrung Lahn-Dill-Siegerland
+- Blitzer Landsberg-am-Lech · Verkehr Landsberg-am-Lech · Polizeikontrolle Landsberg-am-Lech · Stau Landsberg-am-Lech · Sperrung Landsberg-am-Lech
+- Blitzer Landshut-Niederbayern · Verkehr Landshut-Niederbayern · Polizeikontrolle Landshut-Niederbayern · Stau Landshut-Niederbayern · Sperrung Landshut-Niederbayern
+- Blitzer Leer · Verkehr Leer · Polizeikontrolle Leer · Stau Leer · Sperrung Leer
+- Blitzer Leipzig · Verkehr Leipzig · Polizeikontrolle Leipzig · Stau Leipzig · Sperrung Leipzig
+- Blitzer Leipzig-Borna-Torgau · Verkehr Leipzig-Borna-Torgau · Polizeikontrolle Leipzig-Borna-Torgau · Stau Leipzig-Borna-Torgau · Sperrung Leipzig-Borna-Torgau
+- Blitzer Leipzig-Borna-Torgau-Altenburg · Verkehr Leipzig-Borna-Torgau-Altenburg · Polizeikontrolle Leipzig-Borna-Torgau-Altenburg · Stau Leipzig-Borna-Torgau-Altenburg · Sperrung Leipzig-Borna-Torgau-Altenburg
+- Blitzer Leverkusen · Verkehr Leverkusen · Polizeikontrolle Leverkusen · Stau Leverkusen · Sperrung Leverkusen
+- Blitzer Ludwigsburg · Verkehr Ludwigsburg · Polizeikontrolle Ludwigsburg · Stau Ludwigsburg · Sperrung Ludwigsburg
+- Blitzer Ludwigshafen · Verkehr Ludwigshafen · Polizeikontrolle Ludwigshafen · Stau Ludwigshafen · Sperrung Ludwigshafen
+- Blitzer Luxemburg · Verkehr Luxemburg · Polizeikontrolle Luxemburg · Stau Luxemburg · Sperrung Luxemburg
+- Blitzer Lörrach-Basel-Mulhouse · Verkehr Lörrach-Basel-Mulhouse · Polizeikontrolle Lörrach-Basel-Mulhouse · Stau Lörrach-Basel-Mulhouse · Sperrung Lörrach-Basel-Mulhouse
+- Blitzer Lübeck · Verkehr Lübeck · Polizeikontrolle Lübeck · Stau Lübeck · Sperrung Lübeck
+- Blitzer Lübeck-Ostholstein · Verkehr Lübeck-Ostholstein · Polizeikontrolle Lübeck-Ostholstein · Stau Lübeck-Ostholstein · Sperrung Lübeck-Ostholstein
+- Blitzer Lüchow-Dannenberg · Verkehr Lüchow-Dannenberg · Polizeikontrolle Lüchow-Dannenberg · Stau Lüchow-Dannenberg · Sperrung Lüchow-Dannenberg
+- Blitzer Lüneburg-Heide · Verkehr Lüneburg-Heide · Polizeikontrolle Lüneburg-Heide · Stau Lüneburg-Heide · Sperrung Lüneburg-Heide
+- Blitzer Lüneburger-Land · Verkehr Lüneburger-Land · Polizeikontrolle Lüneburger-Land · Stau Lüneburger-Land · Sperrung Lüneburger-Land
+- Blitzer Magdeburg · Verkehr Magdeburg · Polizeikontrolle Magdeburg · Stau Magdeburg · Sperrung Magdeburg
+- Blitzer Magdeburg Gruppe · Verkehr Magdeburg Gruppe · Polizeikontrolle Magdeburg Gruppe · Stau Magdeburg Gruppe · Sperrung Magdeburg Gruppe
+- Blitzer Magdeburg-Altmark-Salzland · Verkehr Magdeburg-Altmark-Salzland · Polizeikontrolle Magdeburg-Altmark-Salzland · Stau Magdeburg-Altmark-Salzland · Sperrung Magdeburg-Altmark-Salzland
+- Blitzer Main-Tauber · Verkehr Main-Tauber · Polizeikontrolle Main-Tauber · Stau Main-Tauber · Sperrung Main-Tauber
+- Blitzer Main-Taunus-Kreis · Verkehr Main-Taunus-Kreis · Polizeikontrolle Main-Taunus-Kreis · Stau Main-Taunus-Kreis · Sperrung Main-Taunus-Kreis
+- Blitzer Mainz · Verkehr Mainz · Polizeikontrolle Mainz · Stau Mainz · Sperrung Mainz
+- Blitzer Mannheim · Verkehr Mannheim · Polizeikontrolle Mannheim · Stau Mannheim · Sperrung Mannheim
+- Blitzer Mannheim-Heidelberg-Rhein-Neckar · Verkehr Mannheim-Heidelberg-Rhein-Neckar · Polizeikontrolle Mannheim-Heidelberg-Rhein-Neckar · Stau Mannheim-Heidelberg-Rhein-Neckar · Sperrung Mannheim-Heidelberg-Rhein-Neckar
+- Blitzer Marburg-Biedenkopf · Verkehr Marburg-Biedenkopf · Polizeikontrolle Marburg-Biedenkopf · Stau Marburg-Biedenkopf · Sperrung Marburg-Biedenkopf
+- Blitzer Mecklenburg-Vorpommern · Verkehr Mecklenburg-Vorpommern · Polizeikontrolle Mecklenburg-Vorpommern · Stau Mecklenburg-Vorpommern · Sperrung Mecklenburg-Vorpommern
+- Blitzer Memmingen-Unterallgäu · Verkehr Memmingen-Unterallgäu · Polizeikontrolle Memmingen-Unterallgäu · Stau Memmingen-Unterallgäu · Sperrung Memmingen-Unterallgäu
+- Blitzer Minden · Verkehr Minden · Polizeikontrolle Minden · Stau Minden · Sperrung Minden
+- Blitzer Minden-Herford · Verkehr Minden-Herford · Polizeikontrolle Minden-Herford · Stau Minden-Herford · Sperrung Minden-Herford
+- Blitzer Mittelhessen · Verkehr Mittelhessen · Polizeikontrolle Mittelhessen · Stau Mittelhessen · Sperrung Mittelhessen
+- Blitzer Märkisch-Oderland · Verkehr Märkisch-Oderland · Polizeikontrolle Märkisch-Oderland · Stau Märkisch-Oderland · Sperrung Märkisch-Oderland
+- Blitzer Mönchengladbach · Verkehr Mönchengladbach · Polizeikontrolle Mönchengladbach · Stau Mönchengladbach · Sperrung Mönchengladbach
+- Blitzer München · Verkehr München · Polizeikontrolle München · Stau München · Sperrung München
+- Blitzer München Kanal · Verkehr München Kanal · Polizeikontrolle München Kanal · Stau München Kanal · Sperrung München Kanal
+- Blitzer München-Umland · Verkehr München-Umland · Polizeikontrolle München-Umland · Stau München-Umland · Sperrung München-Umland
+- Blitzer Münster · Verkehr Münster · Polizeikontrolle Münster · Stau Münster · Sperrung Münster
+- Blitzer Münster Gruppe · Verkehr Münster Gruppe · Polizeikontrolle Münster Gruppe · Stau Münster Gruppe · Sperrung Münster Gruppe
+- Blitzer Münster-Münsterland-Warendorf · Verkehr Münster-Münsterland-Warendorf · Polizeikontrolle Münster-Münsterland-Warendorf · Stau Münster-Münsterland-Warendorf · Sperrung Münster-Münsterland-Warendorf
+- Blitzer NRW · Verkehr NRW · Polizeikontrolle NRW · Stau NRW · Sperrung NRW
+- Blitzer Neu-Ulm · Verkehr Neu-Ulm · Polizeikontrolle Neu-Ulm · Stau Neu-Ulm · Sperrung Neu-Ulm
+- Blitzer Neubrandenburg-Mecklenburgische Seenplatte · Verkehr Neubrandenburg-Mecklenburgische Seenplatte · Polizeikontrolle Neubrandenburg-Mecklenburgische Seenplatte · Stau Neubrandenburg-Mecklenburgische Seenplatte · Sperrung Neubrandenburg-Mecklenburgische Seenplatte
+- Blitzer Neumarkt · Verkehr Neumarkt · Polizeikontrolle Neumarkt · Stau Neumarkt · Sperrung Neumarkt
+- Blitzer Neumünster · Verkehr Neumünster · Polizeikontrolle Neumünster · Stau Neumünster · Sperrung Neumünster
+- Blitzer Neunkirchen-Homburg · Verkehr Neunkirchen-Homburg · Polizeikontrolle Neunkirchen-Homburg · Stau Neunkirchen-Homburg · Sperrung Neunkirchen-Homburg
+- Blitzer Neuruppin-Prignitz · Verkehr Neuruppin-Prignitz · Polizeikontrolle Neuruppin-Prignitz · Stau Neuruppin-Prignitz · Sperrung Neuruppin-Prignitz
+- Blitzer Neustadt-Landau-Südliche Weinstraße · Verkehr Neustadt-Landau-Südliche Weinstraße · Polizeikontrolle Neustadt-Landau-Südliche Weinstraße · Stau Neustadt-Landau-Südliche Weinstraße · Sperrung Neustadt-Landau-Südliche Weinstraße
+- Blitzer Neuwied · Verkehr Neuwied · Polizeikontrolle Neuwied · Stau Neuwied · Sperrung Neuwied
+- Blitzer Niedersachsen · Verkehr Niedersachsen · Polizeikontrolle Niedersachsen · Stau Niedersachsen · Sperrung Niedersachsen
+- Blitzer Nienburg-Weser · Verkehr Nienburg-Weser · Polizeikontrolle Nienburg-Weser · Stau Nienburg-Weser · Sperrung Nienburg-Weser
+- Blitzer Nordfriesland-Dithmarschen · Verkehr Nordfriesland-Dithmarschen · Polizeikontrolle Nordfriesland-Dithmarschen · Stau Nordfriesland-Dithmarschen · Sperrung Nordfriesland-Dithmarschen
+- Blitzer Nordhausen · Verkehr Nordhausen · Polizeikontrolle Nordhausen · Stau Nordhausen · Sperrung Nordhausen
+- Blitzer Nordhessen · Verkehr Nordhessen · Polizeikontrolle Nordhessen · Stau Nordhessen · Sperrung Nordhessen
+- Blitzer Nordrhein-Westfalen · Verkehr Nordrhein-Westfalen · Polizeikontrolle Nordrhein-Westfalen · Stau Nordrhein-Westfalen · Sperrung Nordrhein-Westfalen
+- Blitzer Northeim · Verkehr Northeim · Polizeikontrolle Northeim · Stau Northeim · Sperrung Northeim
+- Blitzer Nuernberg · Verkehr Nuernberg · Polizeikontrolle Nuernberg · Stau Nuernberg · Sperrung Nuernberg
+- Blitzer Nürnberg · Verkehr Nürnberg · Polizeikontrolle Nürnberg · Stau Nürnberg · Sperrung Nürnberg
+- Blitzer Nürnberg-Fürth-Erlangen · Verkehr Nürnberg-Fürth-Erlangen · Polizeikontrolle Nürnberg-Fürth-Erlangen · Stau Nürnberg-Fürth-Erlangen · Sperrung Nürnberg-Fürth-Erlangen
+- Blitzer Nürnberger-Land · Verkehr Nürnberger-Land · Polizeikontrolle Nürnberger-Land · Stau Nürnberger-Land · Sperrung Nürnberger-Land
+- Blitzer Oberfranken · Verkehr Oberfranken · Polizeikontrolle Oberfranken · Stau Oberfranken · Sperrung Oberfranken
+- Blitzer Oberhausen · Verkehr Oberhausen · Polizeikontrolle Oberhausen · Stau Oberhausen · Sperrung Oberhausen
+- Blitzer Oberhausen-Bottrop-Mülheim · Verkehr Oberhausen-Bottrop-Mülheim · Polizeikontrolle Oberhausen-Bottrop-Mülheim · Stau Oberhausen-Bottrop-Mülheim · Sperrung Oberhausen-Bottrop-Mülheim
+- Blitzer Oberhavel · Verkehr Oberhavel · Polizeikontrolle Oberhavel · Stau Oberhavel · Sperrung Oberhavel
+- Blitzer Odenwald · Verkehr Odenwald · Polizeikontrolle Odenwald · Stau Odenwald · Sperrung Odenwald
+- Blitzer Oder-Spree · Verkehr Oder-Spree · Polizeikontrolle Oder-Spree · Stau Oder-Spree · Sperrung Oder-Spree
+- Blitzer Offenbach · Verkehr Offenbach · Polizeikontrolle Offenbach · Stau Offenbach · Sperrung Offenbach
+- Blitzer Oldenburg · Verkehr Oldenburg · Polizeikontrolle Oldenburg · Stau Oldenburg · Sperrung Oldenburg
+- Blitzer Oldenburg-Ammerland · Verkehr Oldenburg-Ammerland · Polizeikontrolle Oldenburg-Ammerland · Stau Oldenburg-Ammerland · Sperrung Oldenburg-Ammerland
+- Blitzer Oldenburger-Land · Verkehr Oldenburger-Land · Polizeikontrolle Oldenburger-Land · Stau Oldenburger-Land · Sperrung Oldenburger-Land
+- Blitzer Oranienburg · Verkehr Oranienburg · Polizeikontrolle Oranienburg · Stau Oranienburg · Sperrung Oranienburg
+- Blitzer Osnabrück · Verkehr Osnabrück · Polizeikontrolle Osnabrück · Stau Osnabrück · Sperrung Osnabrück
+- Blitzer Osnabrück-Emsland · Verkehr Osnabrück-Emsland · Polizeikontrolle Osnabrück-Emsland · Stau Osnabrück-Emsland · Sperrung Osnabrück-Emsland
+- Blitzer Osnabrücker-Land · Verkehr Osnabrücker-Land · Polizeikontrolle Osnabrücker-Land · Stau Osnabrücker-Land · Sperrung Osnabrücker-Land
+- Blitzer Osterholz · Verkehr Osterholz · Polizeikontrolle Osterholz · Stau Osterholz · Sperrung Osterholz
+- Blitzer Ostwestfalen · Verkehr Ostwestfalen · Polizeikontrolle Ostwestfalen · Stau Ostwestfalen · Sperrung Ostwestfalen
+- Blitzer Paderborn · Verkehr Paderborn · Polizeikontrolle Paderborn · Stau Paderborn · Sperrung Paderborn
+- Blitzer Paderborn-Hochstift-Höxter · Verkehr Paderborn-Hochstift-Höxter · Polizeikontrolle Paderborn-Hochstift-Höxter · Stau Paderborn-Hochstift-Höxter · Sperrung Paderborn-Hochstift-Höxter
+- Blitzer Paderborn-Hochstift-Lippe · Verkehr Paderborn-Hochstift-Lippe · Polizeikontrolle Paderborn-Hochstift-Lippe · Stau Paderborn-Hochstift-Lippe · Sperrung Paderborn-Hochstift-Lippe
+- Blitzer Passau – Blitzer · Verkehr Passau – Blitzer · Polizeikontrolle Passau – Blitzer · Stau Passau – Blitzer · Sperrung Passau – Blitzer
+- Blitzer Passau-Niederbayern · Verkehr Passau-Niederbayern · Polizeikontrolle Passau-Niederbayern · Stau Passau-Niederbayern · Sperrung Passau-Niederbayern
+- Blitzer Peine · Verkehr Peine · Polizeikontrolle Peine · Stau Peine · Sperrung Peine
+- Blitzer Pforzheim – Blitzer · Verkehr Pforzheim – Blitzer · Polizeikontrolle Pforzheim – Blitzer · Stau Pforzheim – Blitzer · Sperrung Pforzheim – Blitzer
+- Blitzer Pforzheim-Nordschwarzwald · Verkehr Pforzheim-Nordschwarzwald · Polizeikontrolle Pforzheim-Nordschwarzwald · Stau Pforzheim-Nordschwarzwald · Sperrung Pforzheim-Nordschwarzwald
+- Blitzer Pinneberg · Verkehr Pinneberg · Polizeikontrolle Pinneberg · Stau Pinneberg · Sperrung Pinneberg
+- Blitzer Pirmasens-Zweibrücken · Verkehr Pirmasens-Zweibrücken · Polizeikontrolle Pirmasens-Zweibrücken · Stau Pirmasens-Zweibrücken · Sperrung Pirmasens-Zweibrücken
+- Blitzer Pirna · Verkehr Pirna · Polizeikontrolle Pirna · Stau Pirna · Sperrung Pirna
+- Blitzer Potsdam · Verkehr Potsdam · Polizeikontrolle Potsdam · Stau Potsdam · Sperrung Potsdam
+- Blitzer Potsdam-Mittelmark · Verkehr Potsdam-Mittelmark · Polizeikontrolle Potsdam-Mittelmark · Stau Potsdam-Mittelmark · Sperrung Potsdam-Mittelmark
+- Blitzer Rastatt · Verkehr Rastatt · Polizeikontrolle Rastatt · Stau Rastatt · Sperrung Rastatt
+- Blitzer Ratingen · Verkehr Ratingen · Polizeikontrolle Ratingen · Stau Ratingen · Sperrung Ratingen
+- Blitzer Ravensburg · Verkehr Ravensburg · Polizeikontrolle Ravensburg · Stau Ravensburg · Sperrung Ravensburg
+- Blitzer Recklinghausen · Verkehr Recklinghausen · Polizeikontrolle Recklinghausen · Stau Recklinghausen · Sperrung Recklinghausen
+- Blitzer Regensburg · Verkehr Regensburg · Polizeikontrolle Regensburg · Stau Regensburg · Sperrung Regensburg
+- Blitzer Regensburg-Oberpfalz · Verkehr Regensburg-Oberpfalz · Polizeikontrolle Regensburg-Oberpfalz · Stau Regensburg-Oberpfalz · Sperrung Regensburg-Oberpfalz
+- Blitzer Rhein-Erft-Kreis · Verkehr Rhein-Erft-Kreis · Polizeikontrolle Rhein-Erft-Kreis · Stau Rhein-Erft-Kreis · Sperrung Rhein-Erft-Kreis
+- Blitzer Rhein-Hunsrück · Verkehr Rhein-Hunsrück · Polizeikontrolle Rhein-Hunsrück · Stau Rhein-Hunsrück · Sperrung Rhein-Hunsrück
+- Blitzer Rhein-Lahn · Verkehr Rhein-Lahn · Polizeikontrolle Rhein-Lahn · Stau Rhein-Lahn · Sperrung Rhein-Lahn
+- Blitzer Rhein-Nahe · Verkehr Rhein-Nahe · Polizeikontrolle Rhein-Nahe · Stau Rhein-Nahe · Sperrung Rhein-Nahe
+- Blitzer Rhein-Nahe-Rheinhessen · Verkehr Rhein-Nahe-Rheinhessen · Polizeikontrolle Rhein-Nahe-Rheinhessen · Stau Rhein-Nahe-Rheinhessen · Sperrung Rhein-Nahe-Rheinhessen
+- Blitzer Rhein-Neckar · Verkehr Rhein-Neckar · Polizeikontrolle Rhein-Neckar · Stau Rhein-Neckar · Sperrung Rhein-Neckar
+- Blitzer Rhein-Neckar Kanal eigen · Verkehr Rhein-Neckar Kanal eigen · Polizeikontrolle Rhein-Neckar Kanal eigen · Stau Rhein-Neckar Kanal eigen · Sperrung Rhein-Neckar Kanal eigen
+- Blitzer Rhein-Sieg-Kreis · Verkehr Rhein-Sieg-Kreis · Polizeikontrolle Rhein-Sieg-Kreis · Stau Rhein-Sieg-Kreis · Sperrung Rhein-Sieg-Kreis
+- Blitzer Rheine · Verkehr Rheine · Polizeikontrolle Rheine · Stau Rheine · Sperrung Rheine
+- Blitzer Rheingau-Taunus-Kreis · Verkehr Rheingau-Taunus-Kreis · Polizeikontrolle Rheingau-Taunus-Kreis · Stau Rheingau-Taunus-Kreis · Sperrung Rheingau-Taunus-Kreis
+- Blitzer Rheinland-Pfalz · Verkehr Rheinland-Pfalz · Polizeikontrolle Rheinland-Pfalz · Stau Rheinland-Pfalz · Sperrung Rheinland-Pfalz
+- Blitzer Rosenheim · Verkehr Rosenheim · Polizeikontrolle Rosenheim · Stau Rosenheim · Sperrung Rosenheim
+- Blitzer Rosenheim-Chiemgau · Verkehr Rosenheim-Chiemgau · Polizeikontrolle Rosenheim-Chiemgau · Stau Rosenheim-Chiemgau · Sperrung Rosenheim-Chiemgau
+- Blitzer Rosenheim-Chiemgau-Kufstein · Verkehr Rosenheim-Chiemgau-Kufstein · Polizeikontrolle Rosenheim-Chiemgau-Kufstein · Stau Rosenheim-Chiemgau-Kufstein · Sperrung Rosenheim-Chiemgau-Kufstein
+- Blitzer Rostock · Verkehr Rostock · Polizeikontrolle Rostock · Stau Rostock · Sperrung Rostock
+- Blitzer Rostock-Mittleres Mecklenburg · Verkehr Rostock-Mittleres Mecklenburg · Polizeikontrolle Rostock-Mittleres Mecklenburg · Stau Rostock-Mittleres Mecklenburg · Sperrung Rostock-Mittleres Mecklenburg
+- Blitzer Rotenburg-Wümme · Verkehr Rotenburg-Wümme · Polizeikontrolle Rotenburg-Wümme · Stau Rotenburg-Wümme · Sperrung Rotenburg-Wümme
+- Blitzer Rottal-Inn · Verkehr Rottal-Inn · Polizeikontrolle Rottal-Inn · Stau Rottal-Inn · Sperrung Rottal-Inn
+- Blitzer Rügen · Verkehr Rügen · Polizeikontrolle Rügen · Stau Rügen · Sperrung Rügen
+- Blitzer Saarbrücken · Verkehr Saarbrücken · Polizeikontrolle Saarbrücken · Stau Saarbrücken · Sperrung Saarbrücken
+- Blitzer Saarland · Verkehr Saarland · Polizeikontrolle Saarland · Stau Saarland · Sperrung Saarland
+- Blitzer Saarlouis-Dillingen-Merzig · Verkehr Saarlouis-Dillingen-Merzig · Polizeikontrolle Saarlouis-Dillingen-Merzig · Stau Saarlouis-Dillingen-Merzig · Sperrung Saarlouis-Dillingen-Merzig
+- Blitzer Sachsen · Verkehr Sachsen · Polizeikontrolle Sachsen · Stau Sachsen · Sperrung Sachsen
+- Blitzer Sachsen-Anhalt · Verkehr Sachsen-Anhalt · Polizeikontrolle Sachsen-Anhalt · Stau Sachsen-Anhalt · Sperrung Sachsen-Anhalt
+- Blitzer Salzgitter · Verkehr Salzgitter · Polizeikontrolle Salzgitter · Stau Salzgitter · Sperrung Salzgitter
+- Blitzer Salzlandkreis · Verkehr Salzlandkreis · Polizeikontrolle Salzlandkreis · Stau Salzlandkreis · Sperrung Salzlandkreis
+- Blitzer Sangerhausen-Südharz · Verkehr Sangerhausen-Südharz · Polizeikontrolle Sangerhausen-Südharz · Stau Sangerhausen-Südharz · Sperrung Sangerhausen-Südharz
+- Blitzer Schaumburg · Verkehr Schaumburg · Polizeikontrolle Schaumburg · Stau Schaumburg · Sperrung Schaumburg
+- Blitzer Schleswig-Holstein · Verkehr Schleswig-Holstein · Polizeikontrolle Schleswig-Holstein · Stau Schleswig-Holstein · Sperrung Schleswig-Holstein
+- Blitzer Schwalm-Eder · Verkehr Schwalm-Eder · Polizeikontrolle Schwalm-Eder · Stau Schwalm-Eder · Sperrung Schwalm-Eder
+- Blitzer Schwandorf · Verkehr Schwandorf · Polizeikontrolle Schwandorf · Stau Schwandorf · Sperrung Schwandorf
+- Blitzer Schwarzwald-Freudenstadt · Verkehr Schwarzwald-Freudenstadt · Polizeikontrolle Schwarzwald-Freudenstadt · Stau Schwarzwald-Freudenstadt · Sperrung Schwarzwald-Freudenstadt
+- Blitzer Schweinfurt · Verkehr Schweinfurt · Polizeikontrolle Schweinfurt · Stau Schweinfurt · Sperrung Schweinfurt
+- Blitzer Schweiz · Verkehr Schweiz · Polizeikontrolle Schweiz · Stau Schweiz · Sperrung Schweiz
+- Blitzer Schwerin unter MV · Verkehr Schwerin unter MV · Polizeikontrolle Schwerin unter MV · Stau Schwerin unter MV · Sperrung Schwerin unter MV
+- Blitzer Schwerin – Blitzer · Verkehr Schwerin – Blitzer · Polizeikontrolle Schwerin – Blitzer · Stau Schwerin – Blitzer · Sperrung Schwerin – Blitzer
+- Blitzer Schwerin-Westmecklenburg · Verkehr Schwerin-Westmecklenburg · Polizeikontrolle Schwerin-Westmecklenburg · Stau Schwerin-Westmecklenburg · Sperrung Schwerin-Westmecklenburg
+- Blitzer Schwerin-Westmecklenburg-Parchim · Verkehr Schwerin-Westmecklenburg-Parchim · Polizeikontrolle Schwerin-Westmecklenburg-Parchim · Stau Schwerin-Westmecklenburg-Parchim · Sperrung Schwerin-Westmecklenburg-Parchim
+- Blitzer Schwerin-Wismar · Verkehr Schwerin-Wismar · Polizeikontrolle Schwerin-Wismar · Stau Schwerin-Wismar · Sperrung Schwerin-Wismar
+- Blitzer Schwäbisch Gmünd · Verkehr Schwäbisch Gmünd · Polizeikontrolle Schwäbisch Gmünd · Stau Schwäbisch Gmünd · Sperrung Schwäbisch Gmünd
+- Blitzer Schwäbisch Hall · Verkehr Schwäbisch Hall · Polizeikontrolle Schwäbisch Hall · Stau Schwäbisch Hall · Sperrung Schwäbisch Hall
+- Blitzer Segeberg · Verkehr Segeberg · Polizeikontrolle Segeberg · Stau Segeberg · Sperrung Segeberg
+- Blitzer Siegen-Wittgenstein-Olpe · Verkehr Siegen-Wittgenstein-Olpe · Polizeikontrolle Siegen-Wittgenstein-Olpe · Stau Siegen-Wittgenstein-Olpe · Sperrung Siegen-Wittgenstein-Olpe
+- Blitzer Soest-Hellweg · Verkehr Soest-Hellweg · Polizeikontrolle Soest-Hellweg · Stau Soest-Hellweg · Sperrung Soest-Hellweg
+- Blitzer Solingen · Verkehr Solingen · Polizeikontrolle Solingen · Stau Solingen · Sperrung Solingen
+- Blitzer Sonneberg · Verkehr Sonneberg · Polizeikontrolle Sonneberg · Stau Sonneberg · Sperrung Sonneberg
+- Blitzer Speyer · Verkehr Speyer · Polizeikontrolle Speyer · Stau Speyer · Sperrung Speyer
+- Blitzer Speyer-Frankenthal-Ludwigshafen · Verkehr Speyer-Frankenthal-Ludwigshafen · Polizeikontrolle Speyer-Frankenthal-Ludwigshafen · Stau Speyer-Frankenthal-Ludwigshafen · Sperrung Speyer-Frankenthal-Ludwigshafen
+- Blitzer Spree-Neiße · Verkehr Spree-Neiße · Polizeikontrolle Spree-Neiße · Stau Spree-Neiße · Sperrung Spree-Neiße
+- Blitzer St-Wendel · Verkehr St-Wendel · Polizeikontrolle St-Wendel · Stau St-Wendel · Sperrung St-Wendel
+- Blitzer Stade-Elbe-Weser · Verkehr Stade-Elbe-Weser · Polizeikontrolle Stade-Elbe-Weser · Stau Stade-Elbe-Weser · Sperrung Stade-Elbe-Weser
+- Blitzer Starnberg · Verkehr Starnberg · Polizeikontrolle Starnberg · Stau Starnberg · Sperrung Starnberg
+- Blitzer Steinburg · Verkehr Steinburg · Polizeikontrolle Steinburg · Stau Steinburg · Sperrung Steinburg
+- Blitzer Stendal · Verkehr Stendal · Polizeikontrolle Stendal · Stau Stendal · Sperrung Stendal
+- Blitzer Stormarn · Verkehr Stormarn · Polizeikontrolle Stormarn · Stau Stormarn · Sperrung Stormarn
+- Blitzer Straubing · Verkehr Straubing · Polizeikontrolle Straubing · Stau Straubing · Sperrung Straubing
+- Blitzer Stuttgart · Verkehr Stuttgart · Polizeikontrolle Stuttgart · Stau Stuttgart · Sperrung Stuttgart
+- Blitzer Stuttgart-Umland · Verkehr Stuttgart-Umland · Polizeikontrolle Stuttgart-Umland · Stau Stuttgart-Umland · Sperrung Stuttgart-Umland
+- Blitzer Stuttgart-Umland-Esslingen · Verkehr Stuttgart-Umland-Esslingen · Polizeikontrolle Stuttgart-Umland-Esslingen · Stau Stuttgart-Umland-Esslingen · Sperrung Stuttgart-Umland-Esslingen
+- Blitzer Suhl-Südthüringen · Verkehr Suhl-Südthüringen · Polizeikontrolle Suhl-Südthüringen · Stau Suhl-Südthüringen · Sperrung Suhl-Südthüringen
+- Blitzer Taunus · Verkehr Taunus · Polizeikontrolle Taunus · Stau Taunus · Sperrung Taunus
+- Blitzer Teltow-Fläming · Verkehr Teltow-Fläming · Polizeikontrolle Teltow-Fläming · Stau Teltow-Fläming · Sperrung Teltow-Fläming
+- Blitzer Thueringen · Verkehr Thueringen · Polizeikontrolle Thueringen · Stau Thueringen · Sperrung Thueringen
+- Blitzer Thüringen · Verkehr Thüringen · Polizeikontrolle Thüringen · Stau Thüringen · Sperrung Thüringen
+- Blitzer Thüringen-Kyffhäuser · Verkehr Thüringen-Kyffhäuser · Polizeikontrolle Thüringen-Kyffhäuser · Stau Thüringen-Kyffhäuser · Sperrung Thüringen-Kyffhäuser
+- Blitzer Tirol · Verkehr Tirol · Polizeikontrolle Tirol · Stau Tirol · Sperrung Tirol
+- Blitzer Traunstein · Verkehr Traunstein · Polizeikontrolle Traunstein · Stau Traunstein · Sperrung Traunstein
+- Blitzer Trier · Verkehr Trier · Polizeikontrolle Trier · Stau Trier · Sperrung Trier
+- Blitzer Trier neu · Verkehr Trier neu · Polizeikontrolle Trier neu · Stau Trier neu · Sperrung Trier neu
+- Blitzer Trier-Eifel-Mosel-Hunsrück · Verkehr Trier-Eifel-Mosel-Hunsrück · Polizeikontrolle Trier-Eifel-Mosel-Hunsrück · Stau Trier-Eifel-Mosel-Hunsrück · Sperrung Trier-Eifel-Mosel-Hunsrück
+- Blitzer Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien · Verkehr Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien · Polizeikontrolle Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien · Stau Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien · Sperrung Trier-Eifel-Mosel-Hunsrück-Luxemburg-Belgien
+- Blitzer Tuttlingen-Rottweil · Verkehr Tuttlingen-Rottweil · Polizeikontrolle Tuttlingen-Rottweil · Stau Tuttlingen-Rottweil · Sperrung Tuttlingen-Rottweil
+- Blitzer Tübingen-Reutlingen · Verkehr Tübingen-Reutlingen · Polizeikontrolle Tübingen-Reutlingen · Stau Tübingen-Reutlingen · Sperrung Tübingen-Reutlingen
+- Blitzer Tübingen-Reutlingen-Zollernalb · Verkehr Tübingen-Reutlingen-Zollernalb · Polizeikontrolle Tübingen-Reutlingen-Zollernalb · Stau Tübingen-Reutlingen-Zollernalb · Sperrung Tübingen-Reutlingen-Zollernalb
+- Blitzer Uelzen · Verkehr Uelzen · Polizeikontrolle Uelzen · Stau Uelzen · Sperrung Uelzen
+- Blitzer Ulm · Verkehr Ulm · Polizeikontrolle Ulm · Stau Ulm · Sperrung Ulm
+- Blitzer Ulm-Alb-Donau · Verkehr Ulm-Alb-Donau · Polizeikontrolle Ulm-Alb-Donau · Stau Ulm-Alb-Donau · Sperrung Ulm-Alb-Donau
+- Blitzer Vechta · Verkehr Vechta · Polizeikontrolle Vechta · Stau Vechta · Sperrung Vechta
+- Blitzer Verden · Verkehr Verden · Polizeikontrolle Verden · Stau Verden · Sperrung Verden
+- Blitzer Villingen-Schwenningen · Verkehr Villingen-Schwenningen · Polizeikontrolle Villingen-Schwenningen · Stau Villingen-Schwenningen · Sperrung Villingen-Schwenningen
+- Blitzer Vogelsberg · Verkehr Vogelsberg · Polizeikontrolle Vogelsberg · Stau Vogelsberg · Sperrung Vogelsberg
+- Blitzer Vorarlberg · Verkehr Vorarlberg · Polizeikontrolle Vorarlberg · Stau Vorarlberg · Sperrung Vorarlberg
+- Blitzer Waiblingen-Rems-Murr · Verkehr Waiblingen-Rems-Murr · Polizeikontrolle Waiblingen-Rems-Murr · Stau Waiblingen-Rems-Murr · Sperrung Waiblingen-Rems-Murr
+- Blitzer Waldeck-Frankenberg · Verkehr Waldeck-Frankenberg · Polizeikontrolle Waldeck-Frankenberg · Stau Waldeck-Frankenberg · Sperrung Waldeck-Frankenberg
+- Blitzer Waldshut-Hochrhein · Verkehr Waldshut-Hochrhein · Polizeikontrolle Waldshut-Hochrhein · Stau Waldshut-Hochrhein · Sperrung Waldshut-Hochrhein
+- Blitzer Weiden · Verkehr Weiden · Polizeikontrolle Weiden · Stau Weiden · Sperrung Weiden
+- Blitzer Weilheim-Schongau · Verkehr Weilheim-Schongau · Polizeikontrolle Weilheim-Schongau · Stau Weilheim-Schongau · Sperrung Weilheim-Schongau
+- Blitzer Weimar · Verkehr Weimar · Polizeikontrolle Weimar · Stau Weimar · Sperrung Weimar
+- Blitzer Werra-Meißner · Verkehr Werra-Meißner · Polizeikontrolle Werra-Meißner · Stau Werra-Meißner · Sperrung Werra-Meißner
+- Blitzer Wesel · Verkehr Wesel · Polizeikontrolle Wesel · Stau Wesel · Sperrung Wesel
+- Blitzer Wesermarsch · Verkehr Wesermarsch · Polizeikontrolle Wesermarsch · Stau Wesermarsch · Sperrung Wesermarsch
+- Blitzer Wetterau · Verkehr Wetterau · Polizeikontrolle Wetterau · Stau Wetterau · Sperrung Wetterau
+- Blitzer Wien · Verkehr Wien · Polizeikontrolle Wien · Stau Wien · Sperrung Wien
+- Blitzer Wiesbaden · Verkehr Wiesbaden · Polizeikontrolle Wiesbaden · Stau Wiesbaden · Sperrung Wiesbaden
+- Blitzer Wilhelmshaven-Friesland · Verkehr Wilhelmshaven-Friesland · Polizeikontrolle Wilhelmshaven-Friesland · Stau Wilhelmshaven-Friesland · Sperrung Wilhelmshaven-Friesland
+- Blitzer Witten-Hagen · Verkehr Witten-Hagen · Polizeikontrolle Witten-Hagen · Stau Witten-Hagen · Sperrung Witten-Hagen
+- Blitzer Witten-Hagen-Märkischer Kreis · Verkehr Witten-Hagen-Märkischer Kreis · Polizeikontrolle Witten-Hagen-Märkischer Kreis · Stau Witten-Hagen-Märkischer Kreis · Sperrung Witten-Hagen-Märkischer Kreis
+- Blitzer Wittmund · Verkehr Wittmund · Polizeikontrolle Wittmund · Stau Wittmund · Sperrung Wittmund
+- Blitzer Wolfenbüttel · Verkehr Wolfenbüttel · Polizeikontrolle Wolfenbüttel · Stau Wolfenbüttel · Sperrung Wolfenbüttel
+- Blitzer Wolfsburg-Gifhorn · Verkehr Wolfsburg-Gifhorn · Polizeikontrolle Wolfsburg-Gifhorn · Stau Wolfsburg-Gifhorn · Sperrung Wolfsburg-Gifhorn
+- Blitzer Wuppertal · Verkehr Wuppertal · Polizeikontrolle Wuppertal · Stau Wuppertal · Sperrung Wuppertal
+- Blitzer Würzburg · Verkehr Würzburg · Polizeikontrolle Würzburg · Stau Würzburg · Sperrung Würzburg
+- Blitzer Würzburg-Schweinfurt-Main-Tauber · Verkehr Würzburg-Schweinfurt-Main-Tauber · Polizeikontrolle Würzburg-Schweinfurt-Main-Tauber · Stau Würzburg-Schweinfurt-Main-Tauber · Sperrung Würzburg-Schweinfurt-Main-Tauber
+- Blitzer Zollernalb · Verkehr Zollernalb · Polizeikontrolle Zollernalb · Stau Zollernalb · Sperrung Zollernalb
+- Blitzer Zwickau · Verkehr Zwickau · Polizeikontrolle Zwickau · Stau Zwickau · Sperrung Zwickau
+- Blitzer Zwickau-Plauen-Vogtland · Verkehr Zwickau-Plauen-Vogtland · Polizeikontrolle Zwickau-Plauen-Vogtland · Stau Zwickau-Plauen-Vogtland · Sperrung Zwickau-Plauen-Vogtland
+
+## ℹ️ Inoffiziell
+
+Inoffizielles Community-Projekt, keine Verbindung zu Polizei, Behörden oder Betreibern. Alle Angaben ohne Gewähr.
+
+---
+
+*Blitzer · Verkehr · Polizeikontrolle · Stau · Sperrung · Radar · mobiler Blitzer · Blitzeranhänger · #Blitzer #Verkehr #Uffbasse*
