@@ -122,6 +122,48 @@ def main():
                    "last_batch": len(new_updates)})
         save_atomic(PSTATE, ps)
         prune_queue(state.get("telegram_offset") or 0)
+        # Standort-Umkreis (Klaus 27.12.2026 23:38 CET): private
+        # Location-DMs und /standort sofort token-frei beantworten.
+        # Dedup je update_id, User-Koordinaten werden nicht gespeichert.
+        if new_updates:
+            try:
+                from standort import ASK_TEXT, KEYBOARD, reply_text
+                from telegram_post import call as tg_call
+                sstate_path = BASE / "standort-state.json"
+                sstate = load_json(sstate_path, {"done": [], "giron4": {}})
+                done = set(sstate.get("done") or [])
+                today = datetime.now(TZ).strftime("%Y-%m-%d")
+                for u in new_updates:
+                    msg = u.get("message") or {}
+                    chat = msg.get("chat") or {}
+                    if chat.get("type") != "private":
+                        continue
+                    uid = u.get("update_id")
+                    if uid in done:
+                        continue
+                    text = (msg.get("text") or "").strip().lower()
+                    loc = msg.get("location") or {}
+                    if text.startswith("/standort"):
+                        tg_call("sendMessage", {
+                            "chat_id": chat["id"], "text": ASK_TEXT,
+                            "reply_markup": KEYBOARD})
+                        done.add(uid)
+                    elif loc.get("latitude") is not None:
+                        giron = sstate.setdefault("giron4", {}).get(
+                            str(chat["id"])) != today
+                        tg_call("sendMessage", {
+                            "chat_id": chat["id"],
+                            "text": reply_text(float(loc["latitude"]),
+                                               float(loc["longitude"]),
+                                               giron4=giron),
+                            "reply_markup": {"remove_keyboard": True}})
+                        if giron:
+                            sstate["giron4"][str(chat["id"])] = today
+                        done.add(uid)
+                sstate["done"] = sorted(done)[-500:]
+                save_atomic(sstate_path, sstate)
+            except Exception:
+                pass
         logbuch = None
         if new_updates:
             parsed = parse_updates(new_updates, offset)
