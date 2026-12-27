@@ -6,7 +6,7 @@ Uffbasse sammelt inoffiziell, aber fast in Echtzeit Verkehrsmeldungen: Stau, Vol
 
 ## 👉 Live nur auf Telegram
 
-- 📸 [Uffbasse Hauptgruppe Rhein-Main](https://t.me/+aW-wB7hcHQgzODEy)
+- 📸 [Uffbasse Hauptgruppe Rhein-Main](https://bit.ly/uffbasse)
 - 🚌🚆 [FlixBus/FlixTrain.Ticker](https://t.me/+dlklkB-fIOI5MGIy)
 - 🇩🇪 [Bahn.Ticker](https://t.me/+K8mK_2mNpCs0Nzc6) · 🇦🇹 [ÖBB.Ticker](https://t.me/+SONPQsaP0XE0ZjZi) · 🇨🇭 [SBB.Ticker](https://t.me/+jVqHZAJyxcswY2Ey)
 

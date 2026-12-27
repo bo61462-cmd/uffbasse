@@ -6,7 +6,7 @@ Uffbasse sammelt inoffiziell, aber fast in Echtzeit Blitzer, mobile Blitzer, Bli
 
 ## 👉 Live nur auf Telegram
 
-- 📸 [Uffbasse Hauptgruppe Rhein-Main](https://t.me/+aW-wB7hcHQgzODEy)
+- 📸 [Uffbasse Hauptgruppe Rhein-Main](https://bit.ly/uffbasse)
 - 🚗 Autobahnblitzer, Stadtgruppen „Blitzer.<Stadt> & ÖPNV“ und Länderkanäle findest du im Verzeichnis in der Hauptgruppe.
 
 ## 💬 Sichtung melden
