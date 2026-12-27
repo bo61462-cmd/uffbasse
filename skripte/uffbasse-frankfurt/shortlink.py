@@ -5,7 +5,7 @@ import json, re, urllib.parse, urllib.request
 from pathlib import Path
 
 CACHE = Path(__file__).resolve().parents[2] / "goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/shortlink-cache.json"
-URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
+URL_RE = re.compile(r"(?:https?://|(?<![\w/])(?:bit\.ly|kutt\.it)/)[^\s<>\"\')\]]+")
 KEEP = ("is.gd/",)
 
 def _cache():
