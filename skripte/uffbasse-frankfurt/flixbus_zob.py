@@ -27,6 +27,14 @@ ZOBS = [
     "Essen Hauptbahnhof", "Mannheim Hauptbahnhof", "Karlsruhe Hauptbahnhof",
     "Freiburg Hauptbahnhof", "Wiesbaden Hauptbahnhof", "Mainz Hauptbahnhof",
     "Kassel Hauptbahnhof",
+    # Oesterreich/Schweiz (Klaus, 27.12.2026 14:19 CET): nur Halte mit
+    # eindeutig aufloesbarem COACH-Treffer; Innsbruck/Linz/Zuerich HB/
+    # Bern/St. Gallen lieferten mehrdeutige Treffer und bleiben draussen,
+    # bis sie sicher zuordenbar sind (nichts raten).
+    "Wien Hauptbahnhof", "Wien Erdberg Busterminal",
+    "Salzburg Hauptbahnhof", "Graz Hauptbahnhof",
+    "Klagenfurt Hauptbahnhof",
+    "Basel SBB", "Luzern Bahnhof", "Genève Gare", "Zürich Carparkplatz",
 ]
 
 
