@@ -6,14 +6,14 @@ from pathlib import Path
 
 CACHE = Path(__file__).resolve().parents[2] / "goals/mehr-buchungen-f-r-meinen-fahrdienst/hidden_files/uffbasse/shortlink-cache.json"
 URL_RE = re.compile(r"https?://[^\s<>\"')\]]+")
-KEEP = ("bit.ly/", "kutt.it/", "is.gd/", "t.me/+", "wa.me/")
+KEEP = ("is.gd/",)
 
 def _cache():
     try: return json.loads(CACHE.read_text())
     except Exception: return {}
 
 def shorten(url: str) -> str:
-    if len(url) <= 42 or any(k in url for k in KEEP):
+    if any(k in url for k in KEEP):
         return url
     c = _cache()
     if url in c: return c[url]
@@ -32,4 +32,11 @@ def shorten(url: str) -> str:
     return url
 
 def shorten_text(text: str) -> str:
-    return URL_RE.sub(lambda m: shorten(m.group(0).rstrip(".,;")), text)
+    def repl(m):
+        url = m.group(0)
+        trail = ""
+        while url and url[-1] in ".,;":
+            trail = url[-1] + trail
+            url = url[:-1]
+        return shorten(url) + trail
+    return URL_RE.sub(repl, text)
