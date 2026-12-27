@@ -462,6 +462,8 @@ def main() -> int:
     msg.add_argument("--text", required=True)
     msg.add_argument("--reply-to", type=int, default=None,
                      help="message_id to reply to (reply_parameters)")
+    msg.add_argument("--korrektur-button", action="store_true",
+                     help="URL button Korrektur an Flöckchen (Bot-DM)")
     msg.add_argument("--confirm-buttons", action="store_true",
                      help="inline buttons Steht noch / Ist weg (Klaus 27.12.2026)")
     msg.add_argument("--map-query", default=None,
@@ -706,11 +708,17 @@ def main() -> int:
         payload = {"chat_id": args.chat_id,
             "text": ensure_ukraine_country_flag(args.chat_id, text)[:4096],
             "disable_web_page_preview": True}
+        rows = []
         if args.confirm_buttons:
-            payload["reply_markup"] = {"inline_keyboard": [[
+            rows.append([
                 {"text": "✅ Steht noch", "callback_data": "confirm:still"},
                 {"text": "❌ Ist weg", "callback_data": "confirm:gone"},
-            ]]}
+            ])
+        if args.korrektur_button:
+            rows.append([{"text": "💬 Korrektur an Flöckchen",
+                          "url": "https://t.me/Uffbasse_bot?start=korrektur"}])
+        if rows:
+            payload["reply_markup"] = {"inline_keyboard": rows}
         if args.reply_to:
             payload["reply_parameters"] = {"message_id": args.reply_to}
         if args.receiver_user_id:
