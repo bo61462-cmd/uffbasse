@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fern- und Regionalverkehr >30 Min. plus Ausfälle für den ÖBB.Ticker (Österreich).
 
-Betreiber 23.12.2026 14:00 CET: wie Bahn.Ticker, nur Österreich (ÖBB/Westbahn u. a.).
+Klaus 23.12.2026 14:00 CET: wie Bahn.Ticker, nur Österreich (ÖBB/Westbahn u. a.).
 
-Betreiber 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
+Klaus 14.12.2026 22:24 CET: auch Regionalzüge (RE/RB/IRE) >30 Min.,
 Zugausfälle Fern+Regional außerhalb des städtischen Nahverkehrs
 (keine S-Bahn/U-Bahn/Tram/Bus – die bleiben Regional-/Stadtverkehr-Ticker)
 und Stellwerk-/Signal-/Streckenstörungen aus API-Alerts, nichts erfinden.
@@ -17,10 +17,10 @@ DB API Marketplace OpenBoards (kostenloser Key, DB-Client-Id/DB-Api-Key) –
 ohne Key ehrlich ohne Begründung, nichts erfinden. Kein HAFAS-/bahn.de-Scraping.
 Ausgabe JSON: candidates = neu oder deutlich verschlechtert (Dedup-State).
 
-Sortierung (Betreiber 14.12.2026 22:43 CET): Ausfälle zuerst, dann
+Sortierung (Klaus 14.12.2026 22:43 CET): Ausfälle zuerst, dann
 Verspätungen; je Block nach Zugkategorie (ICE, IC, EC, NJ/Nightjet,
 FlixTrain, TGV, RJ, sonstiger Fernverkehr, IRE, RE, RB, MEX, sonstiger
-Regionalverkehr, zuletzt S-Bahnen – Betreiber 22:50 CET, falls S-Bahn-
+Regionalverkehr, zuletzt S-Bahnen – Klaus 22:50 CET, falls S-Bahn-
 Treffer überhaupt auftauchen; städtischer Nahverkehr bleibt sonst
 ÖPNV-Ticker). Ausfälle je Kategorie nach planmäßiger Zeit,
 Verspätungen je Kategorie nach Verspätung absteigend, dann Planzeit.
@@ -43,7 +43,7 @@ FERN_MODES = {"HIGHSPEED_RAIL", "LONG_DISTANCE", "NIGHT_RAIL"}
 STOERUNG_WORTE = ("stellwerk", "signal", "weiche", "streckensperrung",
                   "strecke gesperrt", "oberleitung", "fahrzeugstörung",
                   "technische störung", "polizeieinsatz", "notarzteinsatz")
-# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Betreiber 22:43 CET).
+# Zugkategorie-Reihenfolge für die Bahn.Ticker-Liste (Klaus 22:43 CET).
 # Längste/spezifischste Präfixe zuerst prüfen (ICE vor IC, ECE vor EC).
 KATEGORIEN = [
     (10, "ICE", ("ICE",)),
@@ -70,7 +70,7 @@ SORTIERUNG = ("Ausfälle zuerst, dann Verspätungen; je Block nach Zugkategorie 
 def zugkategorie(train, category, mode=""):
     """(Rang, Label) aus dem Zugnamen, z. B. 'ICE 929' -> (10, 'ICE').
 
-    S-Bahnen zuletzt (Betreiber 14.12.2026 22:50 CET): Rang 140, nach
+    S-Bahnen zuletzt (Klaus 14.12.2026 22:50 CET): Rang 140, nach
     RB/MEX/sonstigem Regionalverkehr, falls sie überhaupt auftauchen.
     """
     name = "".join(ch for ch in str(train).upper() if ch.isalpha() or ch.isdigit())
@@ -100,7 +100,7 @@ def _norm_name(s):
     return " ".join(str(s or "").lower().replace(".", " ").split())
 
 def resolve_route(st, station):
-    """(from, to, corrected) – Plausibilitaets-Guard (Betreiber 25.12.2026 02:37 CET).
+    """(from, to, corrected) – Plausibilitaets-Guard (Klaus 25.12.2026 02:37 CET).
 
     Transitous teilt Zuege am Betreiberwechsel (z. B. Basel SBB DB/SBB):
     tripFrom == tripTo == Basel SBB, obwohl der Zug z. B. Frankfurt ->
@@ -132,7 +132,7 @@ def resolve_route(st, station):
     return frm, None, True
 
 def coverage_note(ok, total):
-    """Ehrlicher Abdeckungs-Hinweis (Betreiber 25.12.2026 02:38 CET):
+    """Ehrlicher Abdeckungs-Hinweis (Klaus 25.12.2026 02:38 CET):
     nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
     if total and ok < total:
         return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
@@ -225,6 +225,7 @@ def main():
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
                    "mode": mode, "cancelled": cancelled,
+                   "ausfall_art": ("komplett" if st.get("tripCancelled") else "teilweise") if cancelled else None,
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": p.get("name") or name,

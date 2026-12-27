@@ -257,9 +257,11 @@ def format_post(records, stand=None):
         return ""
     stand = stand or datetime.now(BERLIN).strftime("%H:%M")
     lines = [f"🇩🇪🚆 Bahn.Ticker – Stand {stand} Uhr", ""]
-    for cancelled, title in ((True, "❌ Ausfälle"),
-                             (False, "⏱️ Verspätungen über 30 Minuten")):
-        block = [r for r in records if bool(r["cancelled"]) == cancelled]
+    for cancelled, title, art in ((True, "❌ Komplettausfälle", "komplett"),
+                                  (True, "◐ Teilausfälle", "teilweise"),
+                                  (False, "⏱️ Verspätungen über 30 Minuten", None)):
+        block = [r for r in records if bool(r["cancelled"]) == cancelled
+                 and (art is None or (r.get("ausfall_art") or "komplett") == art)]
         if not block:
             continue
         lines.append(f"━━ {title} ({len(block)}) ━━")
@@ -269,7 +271,7 @@ def format_post(records, stand=None):
                 last_kat = r["zugkategorie"]
                 lines.append(f"▸ {last_kat}")
             route = " → ".join(x for x in (r.get("from"), r.get("to")) if x)
-            icon = "🚌" if r.get("sev") else ("❌" if cancelled else "⏱️")
+            icon = "🚌" if r.get("sev") else ("◐" if art == "teilweise" else "❌" if cancelled else "⏱️")
             head = f"{icon} {r['train']}"
             if not cancelled:
                 head += f"  +{r['delay_min']} Min."
@@ -603,7 +605,7 @@ def distribute_regional(candidates, post_fn, dry_run=False,
             if r.get("station"):
                 sub.append(f"ab {r['station']}")
             if r["cancelled"]:
-                sub.append("fällt aus")
+                sub.append("Teilausfall" if r.get("ausfall_art") == "teilweise" else "fällt komplett aus")
             lines.append("• " + head + (f", {', '.join(sub)}" if sub else ""))
         region = name.replace("Blitzer.", "ÖPNV ").replace(" & ÖPNV", "")
         header = f"🚊 {region} – Großlage {now:%H:%M} Uhr"
@@ -804,6 +806,7 @@ def main():
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
                    "mode": mode, "cancelled": cancelled, "sev": sev,
+                   "ausfall_art": ("komplett" if st.get("tripCancelled") else "teilweise") if cancelled else None,
                    "disruption": bool(reason and any(
                        w in reason.lower() for w in STOERUNG_WORTE)),
                    "station": grund_deutsch(p.get("name") or name),
