@@ -733,7 +733,7 @@ def main() -> int:
             text = text.rstrip() + "\n🗺️ Karte: https://www.openstreetmap.org/search?query=" + quote_plus(args.map_query)
         payload = {"chat_id": args.chat_id,
             "text": ensure_autobahn_foreign_flag(args.chat_id, ensure_ukraine_country_flag(args.chat_id, text))[:4096],
-            "disable_web_page_preview": True}
+            "disable_web_page_preview": False}
         rows = []
         if args.confirm_buttons:
             rows.append([

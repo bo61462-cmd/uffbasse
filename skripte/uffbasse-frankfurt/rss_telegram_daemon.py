@@ -491,7 +491,7 @@ def send_to_targets(text, targets, dry=False):
                           "error": f"Live-Titel passt nicht: {title!r} != {token}"})
             continue
         res = telegram_post.call("sendMessage", {"chat_id": chat_id, "text": text,
-                                                 "disable_web_page_preview": True})
+                                                 "disable_web_page_preview": False})
         if res.get("ok"):
             posts.append({"chat_id": chat_id, "label": label, "live_title": title,
                           "message_id": (res.get("result") or {}).get("message_id")})
@@ -545,7 +545,7 @@ def run_once(dry=False, seed=False, google_force=False):
                               "error": f"Live-Titel passt nicht: {title!r} != {token}"})
                 continue
             res = telegram_post.call("sendMessage", {"chat_id": chat_id, "text": text,
-                                                     "disable_web_page_preview": True})
+                                                     "disable_web_page_preview": False})
             if res.get("ok"):
                 posts.append({"chat_id": chat_id, "label": label, "live_title": title,
                               "message_id": (res.get("result") or {}).get("message_id")})
