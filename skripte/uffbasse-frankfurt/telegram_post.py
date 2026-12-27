@@ -218,7 +218,7 @@ def set_my_profile_photo(photo: Path) -> dict:
 
 
 ALLOWED_UPDATES = ["message", "edited_message", "poll", "channel_post",
-                   "my_chat_member", "chat_member"]
+                   "my_chat_member", "chat_member", "callback_query"]
 
 
 def fetch_raw_updates(offset: int, limit: int = 100) -> list:
@@ -238,6 +238,7 @@ def get_updates(offset: int) -> dict:
 
 def parse_updates(updates: list, offset: int = 0) -> dict:
     messages = []
+    callbacks = []
     polls = []
     joins = []
     leaves = []
@@ -254,6 +255,20 @@ def parse_updates(updates: list, offset: int = 0) -> dict:
                     "update_id": update.get("update_id"),
                     "via": key,
                 }
+        cb = update.get("callback_query") or {}
+        if cb:
+            cb_msg = cb.get("message") or {}
+            callbacks.append({
+                "update_id": update.get("update_id"),
+                "callback_id": cb.get("id"),
+                "data": cb.get("data") or "",
+                "from_id": (cb.get("from") or {}).get("id"),
+                "from_username": (cb.get("from") or {}).get("username"),
+                "chat_id": (cb_msg.get("chat") or {}).get("id"),
+                "chat_title": (cb_msg.get("chat") or {}).get("title"),
+                "message_id": cb_msg.get("message_id"),
+                "message_text": cb_msg.get("text") or cb_msg.get("caption") or "",
+            })
         poll = update.get("poll")
         if poll:
             polls.append({
@@ -382,7 +397,7 @@ def parse_updates(updates: list, offset: int = 0) -> dict:
             }
         )
     next_offset = max((u.get("update_id", 0) for u in updates), default=offset - 1) + 1
-    return {"ok": True, "messages": messages, "polls": polls, "joins": joins, "leaves": leaves,
+    return {"ok": True, "messages": messages, "callbacks": callbacks, "polls": polls, "joins": joins, "leaves": leaves,
             "chats": list(chats.values()), "next_offset": next_offset}
 
 
@@ -447,6 +462,10 @@ def main() -> int:
     msg.add_argument("--text", required=True)
     msg.add_argument("--reply-to", type=int, default=None,
                      help="message_id to reply to (reply_parameters)")
+    msg.add_argument("--confirm-buttons", action="store_true",
+                     help="inline buttons Steht noch / Ist weg (Klaus 27.12.2026)")
+    msg.add_argument("--map-query", default=None,
+                     help="safe location query; adds OpenStreetMap link line")
     msg.add_argument("--receiver-user-id", type=int, default=None,
                      help="ephemeral message visible only to this user (groups)")
     pic = sub.add_parser("send-photo")
@@ -680,8 +699,18 @@ def main() -> int:
     elif args.command == "set-chat-photo":
         out = set_chat_photo(args.chat_id, args.photo)
     elif args.command == "send-message":
+        text = args.text
+        if args.map_query:
+            from urllib.parse import quote_plus
+            text = text.rstrip() + "\n🗺️ Karte: https://www.openstreetmap.org/search?query=" + quote_plus(args.map_query)
         payload = {"chat_id": args.chat_id,
-            "text": ensure_ukraine_country_flag(args.chat_id, args.text)[:4096]}
+            "text": ensure_ukraine_country_flag(args.chat_id, text)[:4096],
+            "disable_web_page_preview": True}
+        if args.confirm_buttons:
+            payload["reply_markup"] = {"inline_keyboard": [[
+                {"text": "✅ Steht noch", "callback_data": "confirm:still"},
+                {"text": "❌ Ist weg", "callback_data": "confirm:gone"},
+            ]]}
         if args.reply_to:
             payload["reply_parameters"] = {"message_id": args.reply_to}
         if args.receiver_user_id:
