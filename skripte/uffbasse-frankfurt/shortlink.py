@@ -38,5 +38,6 @@ def shorten_text(text: str) -> str:
         while url and url[-1] in ".,;":
             trail = url[-1] + trail
             url = url[:-1]
-        return shorten(url) + trail
+        full = url if url.startswith("http") else "https://" + url
+        return shorten(full) + trail
     return URL_RE.sub(repl, text)
