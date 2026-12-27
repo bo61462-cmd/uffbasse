@@ -16,7 +16,7 @@ Orientierung, damit der Fehler nicht wieder passiert:
    Ausnahmen nur: Hauptquartier (reines Verzeichnis),
    OePNV-Ticker (28 Regionalticker inkl. OePNV.Muenster +
    OePNV.Zentrale, eigener Takt), Bahn.Ticker (eigener
-   5-Minuten-Takt), FlixBus.Ticker, RheinMain.Aktuell (nur
+   5-Minuten-Takt), FlixBus/FlixTrain.Ticker, RheinMain.Aktuell (nur
    Grosslagen-Kopplung), Talk with the Bot (Austausch, keine
    Sichtungen), Plauder-Info (nur Promo), internes Ziel
    (eigenes internes Stunden-Update, nie oeffentlich nennen/
@@ -170,7 +170,7 @@ NICHT_VERFEHLEN = [
 # city-only in Blitzer.<Stadt> & OePNV (25 Stadt-nur-Regionen).
 OEPNV_TICKER = [
     "ÖPNV.Zentrale", "🇩🇪 Bahn.Ticker", "🇦🇹 ÖBB.Ticker", "🇨🇭 SBB.Ticker", "ÖPNV.Rhein-Neckar",
-    "ÖPNV.Rhein-Main", "ÖPNV.Ruhrgebiet", "FlixBus.Ticker",
+    "ÖPNV.Rhein-Main", "ÖPNV.Ruhrgebiet", "FlixBus/FlixTrain.Ticker",
 ]
 
 
