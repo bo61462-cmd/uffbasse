@@ -101,7 +101,7 @@ def ensure_ukraine_country_flag(chat_id: str, text: str) -> str:
     return " ".join(flags) + " " + text
 
 
-AUTOBAHNBLITZER_CHATS = {"-1001385426530", "-1001313009281"}
+AUTOBAHNBLITZER_CHATS = {"-1001385426530", "-1001313009281", "-1001316443140"}  # + Blitzer.Europa
 
 
 def ensure_autobahn_foreign_flag(chat_id: str, text: str) -> str:
@@ -116,6 +116,8 @@ def ensure_autobahn_foreign_flag(chat_id: str, text: str) -> str:
     lowered = text.lower()
     flags = [flag for flag, pattern in _COUNTRY_FLAGS
              if flag != "🇩🇪" and re.search(pattern, lowered)]
+    if not flags and re.search(r"\b(a12|inntal|brenner|tauern|asfinag|innsbruck|salzburg|wien|graz|klagenfurt|linz)\b", lowered):
+        flags = ["🇦🇹"]  # A12 Inntal u.a. oesterreichische Fernstrassen
     if not flags:
         return text
     return " ".join(flags) + " " + text
@@ -138,6 +140,10 @@ def api_url(method: str) -> str:
 
 
 def call(method: str, payload: dict | None = None) -> dict:
+    if payload and method in ("sendMessage", "editMessageText") and payload.get("text"):
+        payload = dict(payload)
+        payload["text"] = ensure_autobahn_foreign_flag(
+            str(payload.get("chat_id", "")), payload["text"])
     data = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(
         api_url(method),
