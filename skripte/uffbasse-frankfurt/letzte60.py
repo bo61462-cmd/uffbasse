@@ -32,6 +32,13 @@ def collect(minutes=60):
             continue
         if isinstance(texts, dict):
             texts = list(texts.values())
+        flat = []
+        for item in texts:
+            if isinstance(item, list):
+                flat.extend(str(x) for x in item)
+            else:
+                flat.append(str(item))
+        texts = flat
         for text in texts:
             for line in str(text).splitlines():
                 line = line.strip()
