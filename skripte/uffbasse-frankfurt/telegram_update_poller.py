@@ -6,7 +6,7 @@ einmalig ab (botweiter Offset liegt NUR hier), schreibt sie roh in eine
 lokale Queue (JSONL) und protokolliert Zu-/Abgaenge sofort ins interne
 Logbuch. Der 5-Min-Monitor liest danach die Queue
 (telegram_post.py queue-updates --offset <state.telegram_offset>)
-statt selbst getUpdates zu rufen; so geht keine Betreiber-/Bot-DM verloren
+statt selbst getUpdates zu rufen; so geht keine Klaus-/Bot-DM verloren
 und nichts wird doppelt bestaetigt.
 
 Ablauf je Lauf: flock -> Offset laden (Init: state.telegram_offset)
@@ -133,6 +133,14 @@ def main():
                     input=json.dumps(parsed), capture_output=True,
                     text=True, timeout=60)
                 logbuch = proc.stdout.strip()[-300:]
+                # Willkommen 069/030 (Klaus 27.12.2026): jeder Neuzugang
+                # bekommt automatisch die Willkommensnachricht mit
+                # Verzeichnis aller Gruppen.
+                try:
+                    from willkommen import welcome_joins
+                    welcome_joins(parsed)
+                except Exception:
+                    pass
                 if proc.returncode != 0:
                     print(json.dumps({"ok": False, "fetched": len(new_updates),
                                       "offset": offset,
