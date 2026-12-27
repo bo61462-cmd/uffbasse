@@ -14,7 +14,8 @@ FOOTER = (
     "• Hauptgruppe: bit.ly/uffbasse\n"
     "• Autobahn-Gruppe: kutt.it/BundesBlitzer\n"
     "{regional}"
-    "• Instagram: @uffbasse.069"
+    "• Instagram: @uffbasse.069\n"
+    "• Wiki mit allen Gruppen & Funktionen: https://github.com/bo61462-cmd/uffbasse/wiki"
 )
 
 
