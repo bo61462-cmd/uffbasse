@@ -38,7 +38,24 @@ const FEEDS = [
     url: 'https://news.google.com/rss/search?q=' +
       encodeURIComponent('Frankfurt OR Rhein-Main Bahn OR S-Bahn OR Unwetter OR Glatteis Großstörung OR Streik OR Sperrung OR Zugausfälle when:1d') +
       '&hl=de&gl=DE&ceid=DE:de'
-  }
+  }  ,
+  // Auslaendische Kanaele (Klaus, 27.12.2026 14:31 CET): CH/PL/BE/AT/CZ/NL/IT
+  // je Land ein Google-News-Verkehrsfeed, Quelle traegt das Land fuer Routing
+  // in den passenden Auslands-Kanal + Europa + Autobahn-Spiegel.
+  { source: 'Google News AT Verkehr', feed: 'Google News Österreich Verkehr',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Österreich Autobahn OR Schnellstraße Sperrung OR Unfall OR Stau OR Kontrolle OR Geisterfahrer when:1d') + '&hl=de&gl=AT&ceid=AT:de' },
+  { source: 'Google News CH Verkehr', feed: 'Google News Schweiz Verkehr',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Schweiz Autobahn Gotthard OR Brenner OR San Bernardino Sperrung OR Unfall OR Stau OR Kontrolle when:1d') + '&hl=de&gl=CH&ceid=CH:de' },
+  { source: 'Google News NL Verkeer', feed: 'Google News Nederland Verkeer',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Nederland snelweg file OR ongeluk OR afsluiting OR controle when:1d') + '&hl=nl&gl=NL&ceid=NL:nl' },
+  { source: 'Google News PL Ruch', feed: 'Google News Polska Ruch',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Polska autostrada wypadek OR korek OR zamknięta OR kontrola when:1d') + '&hl=pl&gl=PL&ceid=PL:pl' },
+  { source: 'Google News BE Verkeer', feed: 'Google News België Verkeer',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('België snelweg file OR ongeval OR afgesloten OR controle when:1d') + '&hl=nl&gl=BE&ceid=BE:nl' },
+  { source: 'Google News CZ Doprava', feed: 'Google News Česko Doprava',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Česko dálnice nehoda OR kolona OR uzavírka OR kontrola when:1d') + '&hl=cs&gl=CZ&ceid=CZ:cs' },
+  { source: 'Google News IT Traffico', feed: 'Google News Italia Traffico',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Italia autostrada incidente OR coda OR chiusa OR controllo Brennero when:1d') + '&hl=it&gl=IT&ceid=IT:it' }
 ];
 
 function setup() {
