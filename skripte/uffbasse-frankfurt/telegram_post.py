@@ -101,6 +101,26 @@ def ensure_ukraine_country_flag(chat_id: str, text: str) -> str:
     return " ".join(flags) + " " + text
 
 
+AUTOBAHNBLITZER_CHATS = {"-1001385426530", "-1001313009281"}
+
+
+def ensure_autobahn_foreign_flag(chat_id: str, text: str) -> str:
+    """Klaus 27.12.2026: auslaendische Meldungen im Autobahnblitzer
+    (Kanal + Gruppe) immer mit Laenderflagge. Nur ergaenzen, wenn ein
+    fremdes Land eindeutig im Text steht und noch keine Flagge da ist;
+    deutsche Meldungen bleiben ohne Flagge."""
+    if not text or str(chat_id) not in AUTOBAHNBLITZER_CHATS:
+        return text
+    if any(flag in text for flag in _ALL_FLAGS):
+        return text
+    lowered = text.lower()
+    flags = [flag for flag, pattern in _COUNTRY_FLAGS
+             if flag != "🇩🇪" and re.search(pattern, lowered)]
+    if not flags:
+        return text
+    return " ".join(flags) + " " + text
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         raise RuntimeError("redirect refused, verify the endpoint")
@@ -136,7 +156,7 @@ def call(method: str, payload: dict | None = None) -> dict:
 
 
 def send_photo(chat_id: str, photo: Path, caption: str) -> dict:
-    caption = ensure_ukraine_country_flag(chat_id, caption)
+    caption = ensure_autobahn_foreign_flag(chat_id, ensure_ukraine_country_flag(chat_id, caption))
     if len(caption) > 1024:
         raise SystemExit(
             f"caption too long: {len(caption)} chars (Telegram photo caption max 1024). "
@@ -660,11 +680,11 @@ def main() -> int:
     elif args.command == "edit-message":
         out = call("editMessageText", {"chat_id": args.chat_id,
             "message_id": args.message_id,
-            "text": ensure_ukraine_country_flag(args.chat_id, args.text)[:4096]})
+            "text": ensure_autobahn_foreign_flag(args.chat_id, ensure_ukraine_country_flag(args.chat_id, args.text))[:4096]})
     elif args.command == "edit-caption":
         out = call("editMessageCaption", {"chat_id": args.chat_id,
             "message_id": args.message_id,
-            "caption": ensure_ukraine_country_flag(args.chat_id, args.caption)[:1024]})
+            "caption": ensure_autobahn_foreign_flag(args.chat_id, ensure_ukraine_country_flag(args.chat_id, args.caption))[:1024]})
     elif args.command == "member-count":
         out = call("getChatMemberCount", {"chat_id": args.chat_id})
     elif args.command == "set-permissions":
@@ -706,7 +726,7 @@ def main() -> int:
             from urllib.parse import quote_plus
             text = text.rstrip() + "\n🗺️ Karte: https://www.openstreetmap.org/search?query=" + quote_plus(args.map_query)
         payload = {"chat_id": args.chat_id,
-            "text": ensure_ukraine_country_flag(args.chat_id, text)[:4096],
+            "text": ensure_autobahn_foreign_flag(args.chat_id, ensure_ukraine_country_flag(args.chat_id, text))[:4096],
             "disable_web_page_preview": True}
         rows = []
         if args.confirm_buttons:
