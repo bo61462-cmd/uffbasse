@@ -1,0 +1,203 @@
+/**
+ * Uffbasse GAS-RSS-Backup (Klaus, 27.12.2026)
+ *
+ * Tokenfreies Backup statt IFTTT/Latenode: Google Apps Script holt RSS/Atom
+ * alle 10 Minuten und schreibt neue Einträge dedupliziert in ein Google Sheet.
+ * Kein Telegram-Token, kein Direkt-Post. Flöckchen/Monitor liest die Queue,
+ * prüft, routet und markiert den Status.
+ *
+ * Einrichtung: Siehe README.md. Danach einmal setup() ausführen und
+ * die Google-Berechtigungen bestätigen.
+ */
+
+const SHEET_NAME = 'GAS-RSS-Queue';
+const HEADERS = ['source', 'published', 'feed', 'title', 'url', 'content', 'status', 'fingerprint', 'received_at'];
+const MAX_DEDUP_ROWS = 3000;
+
+const FEEDS = [
+  {
+    source: 'Presseportal Blaulicht',
+    feed: 'Presseportal Blaulicht RSS',
+    url: 'https://www.presseportal.de/rss/blaulicht.rss2'
+  },
+  {
+    source: 'ASFINAG',
+    feed: 'ASFINAG Verkehr Österreich',
+    url: 'https://publiccontent.asfinag.at/rss/feed/de/trafficmessages'
+  },
+  {
+    source: 'Google News Rhein-Main',
+    feed: 'Google News Rhein-Main Verkehr',
+    url: 'https://news.google.com/rss/search?q=' +
+      encodeURIComponent('Frankfurt OR Wiesbaden OR Mainz OR Darmstadt OR Offenbach OR Hanau Sperrung OR Unfall OR Stau OR Kontrolle when:1d') +
+      '&hl=de&gl=DE&ceid=DE:de'
+  },
+  {
+    source: 'Google News Bahn/Wetter',
+    feed: 'Google News Bahn Wetter Rhein-Main',
+    url: 'https://news.google.com/rss/search?q=' +
+      encodeURIComponent('Frankfurt OR Rhein-Main Bahn OR S-Bahn OR Unwetter OR Glatteis Großstörung OR Streik OR Sperrung OR Zugausfälle when:1d') +
+      '&hl=de&gl=DE&ceid=DE:de'
+  }
+];
+
+function setup() {
+  const sheet = getOrCreateSheet_();
+  ensureHeaders_(sheet);
+  installTrigger_();
+  collectRss();
+  Logger.log('Uffbasse GAS-RSS-Backup eingerichtet: ' + sheet.getName());
+}
+
+function installTrigger_() {
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === 'collectRss')
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+  ScriptApp.newTrigger('collectRss')
+    .timeBased()
+    .everyMinutes(10)
+    .create();
+}
+
+function collectRss() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    Logger.log('collectRss übersprungen: anderer Lauf aktiv');
+    return;
+  }
+  try {
+    const sheet = getOrCreateSheet_();
+    ensureHeaders_(sheet);
+    const known = knownFingerprints_(sheet);
+    const firstRun = sheet.getLastRow() <= 1;
+    const rows = [];
+    const now = new Date().toISOString();
+
+    FEEDS.forEach(feed => {
+      try {
+        fetchFeed_(feed).forEach(entry => {
+          const fingerprint = fingerprint_(feed.source, entry.url || entry.title);
+          if (known.has(fingerprint)) return;
+          known.add(fingerprint);
+          rows.push([
+            feed.source,
+            entry.published || '',
+            feed.feed,
+            entry.title || '',
+            entry.url || '',
+            (entry.content || '').slice(0, 1000),
+            firstRun ? 'seeded' : 'new',
+            fingerprint,
+            now
+          ]);
+        });
+      } catch (error) {
+        Logger.log(feed.source + ' Fehler: ' + error.message);
+      }
+    });
+
+    if (rows.length) {
+      sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, HEADERS.length).setValues(rows);
+    }
+    Logger.log('collectRss fertig: ' + rows.length + ' neue Zeilen, firstRun=' + firstRun);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function health() {
+  const sheet = getOrCreateSheet_();
+  const result = {
+    sheet: sheet.getName(),
+    rows: Math.max(0, sheet.getLastRow() - 1),
+    triggers: ScriptApp.getProjectTriggers().map(trigger => trigger.getHandlerFunction())
+  };
+  Logger.log(JSON.stringify(result));
+  return result;
+}
+
+function getSpreadsheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function getOrCreateSheet_() {
+  const spreadsheet = getSpreadsheet_();
+  if (!spreadsheet) {
+    throw new Error('Kein Spreadsheet: Script an Tabelle binden oder SPREADSHEET_ID setzen.');
+  }
+  return spreadsheet.getSheetByName(SHEET_NAME) || spreadsheet.insertSheet(SHEET_NAME);
+}
+
+function ensureHeaders_(sheet) {
+  const current = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+  if (current.join('|') !== HEADERS.join('|')) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+}
+
+function knownFingerprints_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return new Set();
+  const start = Math.max(2, lastRow - MAX_DEDUP_ROWS + 1);
+  const values = sheet.getRange(start, 8, lastRow - start + 1, 1).getValues();
+  return new Set(values.map(row => String(row[0] || '')).filter(Boolean));
+}
+
+function fetchFeed_(feed) {
+  const response = UrlFetchApp.fetch(feed.url, {
+    method: 'get',
+    muteHttpExceptions: true,
+    followRedirects: true,
+    headers: { 'User-Agent': 'Uffbasse-Monitor/1.0 (GAS RSS Backup)' }
+  });
+  const code = response.getResponseCode();
+  if (code < 200 || code >= 300) {
+    throw new Error('HTTP ' + code);
+  }
+  const root = XmlService.parse(response.getContentText()).getRootElement();
+  const items = [];
+  collectElements_(root, ['item', 'entry'], items);
+  return items.slice(0, 50).map(item => ({
+    title: clean_(childText_(item, ['title'])),
+    url: clean_(childText_(item, ['link', 'id'])),
+    published: clean_(childText_(item, ['pubDate', 'published', 'updated', 'date'])),
+    content: clean_(childText_(item, ['description', 'summary', 'content']))
+  })).filter(entry => entry.title);
+}
+
+function collectElements_(element, names, out) {
+  if (names.indexOf(element.getName()) !== -1) out.push(element);
+  element.getChildren().forEach(child => collectElements_(child, names, out));
+}
+
+function childText_(element, names) {
+  const children = element.getChildren();
+  for (let i = 0; i < children.length; i++) {
+    if (names.indexOf(children[i].getName()) !== -1) {
+      const href = children[i].getAttribute('href');
+      return href ? href.getValue() : children[i].getText();
+    }
+  }
+  return '';
+}
+
+function clean_(value) {
+  return String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function fingerprint_(source, value) {
+  const bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_1,
+    source + '|' + value,
+    Utilities.Charset.UTF_8
+  );
+  return bytes.map(byte => {
+    const hex = (byte < 0 ? byte + 256 : byte).toString(16);
+    return hex.length === 1 ? '0' + hex : hex;
+  }).join('').slice(0, 24);
+}
