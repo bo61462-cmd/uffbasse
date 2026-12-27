@@ -6,12 +6,12 @@ Willkommen im Wiki von **Uffbasse** – Blitzer, Polizeikontrollen, Verkehr und 
 
 ## Einstieg
 - 📲 Hauptgruppe: https://bit.ly/uffbasse
-- 🏙️ Alle Städte & Gruppen: [Städteverzeichnis](../staedte/README.md)
-- 📷 Blitzer-Verzeichnis: [blitzer/](../blitzer/README.md)
-- 🚗 Verkehr-Verzeichnis: [verkehr/](../verkehr/README.md)
+- 🏙️ Alle Städte & Gruppen: [Städteverzeichnis](https://github.com/bo61462-cmd/uffbasse/tree/main/staedte)
+- 📷 Blitzer-Verzeichnis: [blitzer/](https://github.com/bo61462-cmd/uffbasse/tree/main/blitzer)
+- 🚗 Verkehr-Verzeichnis: [verkehr/](https://github.com/bo61462-cmd/uffbasse/tree/main/verkehr)
 - 🤖 Sichtung melden: DM an [@Uffbasse_bot](https://t.me/Uffbasse_bot)
 
 ## Wiki-Seiten
-- [Projekte](Projekte.md) – alle Uffbasse-Projekte im Überblick
+- [Projekte](https://github.com/bo61462-cmd/uffbasse/wiki/Projekte) – alle Uffbasse-Projekte im Überblick
 - [FAQ](FAQ.md) – häufige Fragen
-- [Mitmachen](Mitmachen.md) – Sichtungen melden, Regeln, Bot-Befehle
+- [Mitmachen](https://github.com/bo61462-cmd/uffbasse/wiki/Mitmachen) – Sichtungen melden, Regeln, Bot-Befehle

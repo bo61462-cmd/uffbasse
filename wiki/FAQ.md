@@ -10,7 +10,7 @@ Meldungen werden geprüft, entdoppelt und regional zugeordnet. Ältere Meldungen
 Nein. Uffbasse ist ein inoffizielles Community-Projekt ohne Verbindung zu Polizei oder Behörden. Alle Angaben ohne Gewähr – fahr bitte immer angepasst und rücksichtsvoll.
 
 **Wo finde ich meine Stadt?**
-Im [Städteverzeichnis](../staedte/README.md) mit allen Gruppen und Kanälen.
+Im [Städteverzeichnis](https://github.com/bo61462-cmd/uffbasse/tree/main/staedte) mit allen Gruppen und Kanälen.
 
 ## Wie melde ich eine Sichtung?
 Per DM an @Uffbasse_bot oder direkt in der passenden Gruppe. Bitte Ort, Straße, Richtung und Uhrzeit dazu – wir bedanken uns und verteilen die Meldung in alle passenden Gruppen.
