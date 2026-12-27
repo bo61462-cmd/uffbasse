@@ -65,8 +65,17 @@ def parse_command(text):
     if rm and kind == "strasse":
         road = rm.group(1).upper().replace(" ", "")
         rest = (rest[:rm.start()] + " " + rest[rm.end():]).strip()
+    zeiten = []
+    zm = re.search(r"zeit\s+([0-9:,-]+)", rest, re.IGNORECASE)
+    if zm:
+        for teil in zm.group(1).split(","):
+            mm = re.match(r"(\d{1,2})(?::(\d{2}))?-(\d{1,2})(?::(\d{2}))?$", teil)
+            if mm:
+                zeiten.append([int(mm.group(1))*60+int(mm.group(2) or 0),
+                               int(mm.group(3))*60+int(mm.group(4) or 0)])
+        rest = (rest[:zm.start()] + " " + rest[zm.end():]).strip()
     places = [p for p in re.split(r"[\s,;]+", rest) if len(p) > 2]
-    return (kind, road, places)
+    return (kind, road, places, zeiten)
 
 
 def handle(chat_id, text):
@@ -89,7 +98,7 @@ def handle(chat_id, text):
             return f"Abo gelöscht: {gone['label']}"
         return "Diese Nummer gibt es nicht. /strecken zeigt deine Abos."
     if parsed[0] in ("strasse", "bahn"):
-        kind, road, places = parsed
+        kind, road, places, zeiten = parsed
         if not places and not road:
             return "Bitte Strecke angeben, z. B. /strecke A3 Frankfurt Würzburg oder /bahn Frankfurt Kassel"
         label = ("🚆 Bahn " if kind == "bahn" else "🛣️ ")
@@ -100,7 +109,9 @@ def handle(chat_id, text):
             return f"Das Abo hast du schon: {label}"
         if len(subs) >= 10:
             return "Maximal 10 Abos. Bitte erst eines löschen: /strecken"
-        subs.append({"kind": kind, "road": road, "places": places,
+        if zeiten:
+            label += " ⏰ " + ", ".join(f"{a//60}:{a%60:02d}-{b//60}:{b%60:02d}" for a, b in zeiten)
+        subs.append({"kind": kind, "road": road, "places": places, "zeiten": zeiten,
                      "label": label,
                      "created": datetime.now(timezone.utc).isoformat()})
         save(state)
@@ -108,6 +119,16 @@ def handle(chat_id, text):
                 "Du bekommst passende Meldungen hier per DM. "
                 "Alle Abos: /strecken")
     return None
+
+
+def in_zeitfenster(sub, jetzt=None):
+    zeiten = sub.get("zeiten") or []
+    if not zeiten:
+        return True
+    from zoneinfo import ZoneInfo
+    now = jetzt or datetime.now(ZoneInfo("Europe/Berlin"))
+    minute = now.hour * 60 + now.minute
+    return any(a <= minute <= b for a, b in zeiten)
 
 
 def matches(sub, report_text):
@@ -137,7 +158,7 @@ def match(report_text):
     out = []
     for chat_id, subs in state["subscriptions"].items():
         for s in subs:
-            if matches(s, report_text):
+            if matches(s, report_text) and in_zeitfenster(s):
                 key = f"{fp}:{chat_id}"
                 if key in state["sent"]:
                     continue
