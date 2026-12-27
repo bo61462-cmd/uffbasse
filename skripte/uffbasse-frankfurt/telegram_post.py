@@ -144,6 +144,8 @@ def call(method: str, payload: dict | None = None) -> dict:
         payload = dict(payload)
         payload["text"] = ensure_autobahn_foreign_flag(
             str(payload.get("chat_id", "")), payload["text"])
+        from shortlink import shorten_text
+        payload["text"] = shorten_text(payload["text"])
     data = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(
         api_url(method),
