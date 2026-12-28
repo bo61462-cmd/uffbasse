@@ -15,3 +15,8 @@ Willkommen im Wiki von **Uffbasse** – Blitzer, Polizeikontrollen, Verkehr und 
 - [Projekte](https://github.com/bo61462-cmd/uffbasse/wiki/Projekte) – alle Uffbasse-Projekte im Überblick
 - [FAQ](FAQ.md) – häufige Fragen
 - [Mitmachen](https://github.com/bo61462-cmd/uffbasse/wiki/Mitmachen) – Sichtungen melden, Regeln, Bot-Befehle
+
+- 🌍 [Ausland & Blitzer.Europa](Ausland.md) – Europa international, Relevanzfilter, Tunnel & Pässe
+- 🇨🇭 [Schweiz – Suisse – Svizzera](Schweiz.md) – dreisprachig DE/FR/IT
+- [Quellen & Qualität](Quellen-und-Qualitaet.md) – Routing-Audit, Entwarnungen regional, Qualitätssicherung
+- [Ticker](Ticker.md) – Bahn/ÖBB/SBB/FlixBus

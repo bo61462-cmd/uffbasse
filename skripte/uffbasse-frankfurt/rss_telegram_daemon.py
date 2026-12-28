@@ -234,6 +234,105 @@ GAS_EVENT = re.compile(r"(sperr|gesperrt|stau|unfall|geisterfahrer|falschfahrer|
                        r"bouchon|fermée|contrôle|ellenőrzés|kontrola)", re.I)
 
 
+
+# Klaus 28.12.2026 20:28 CET: Ausland fuer deutschsprachige Nutzer lesbar.
+# Orts-/Strassennamen original, Meldungstext deutsch, Flagge + Quelle.
+# Tokenfreies Verkehrs-Glossar (NL/BE/PL/CZ/IT/HU/DK/SI/FR/ES/PT/HR/SK/LU),
+# kein externer Uebersetzungsdienst, keine erfundenen Details.
+FOREIGN_GLOSSARY = [
+    (r"balesetről|balesethez|balesetben|balesetet", "Unfall"),
+    (r"autópályán|autópályára", "auf der Autobahn"),
+    (r"torlódás|torlódást", "Stau"),
+    (r"volledig dicht|completamente chiusa|totalmente cortada|totalmente encerrada|potpuno zatvorena|úplne uzavretá|úplně uzavřená|całkowicie zamknięta|teljesen lezárva|helt spærret|popolnoma zaprta|entièrement fermée", "vollständig gesperrt"),
+    (r"spookrijder|kierowca pod prąd|řidič v protisměru|contromano|szembehajtó|spøgelsesbilist|voznik v nasprotni smeri|conducteur à contresens|conductor en sentido contrario|condutor em contramão|vozač u suprotnom smjeru|vodič v protismere", "Geisterfahrer"),
+    (r"zwaar ongeval|ciężki wypadek|vážná nehoda|incidente grave|súlyos baleset|alvorlig ulykke|huda nesreča|accident grave|accidente grave|acidente grave|teška nesreća|vážna nehoda", "schwerer Unfall"),
+    (r"dodelijk ongeval|wypadek śmiertelny|smrtelná nehoda|incidente mortale|halálos baleset|dødsulykke|smrtna nesreča|accident mortel|accidente mortal|acidente mortal|smrtna nesreća|smrteľná nehoda", "tödlicher Unfall"),
+    (r"afrit afgesloten|zjazd zamknięty|sjezd uzavřen|uscita chiusa|kijárat lezárva|afkørsel spærret|izvoz zaprt|sortie fermée|salida cortada|saída encerrada|izlaz zatvoren|výjazd uzavretý", "Ausfahrt gesperrt"),
+    (r"oprit afgesloten|wjazd zamknięty|nájezd uzavřen|entrata chiusa|felhajtó lezárva|tilkørsel spærret|uvoz zaprt|entrée fermée|entrada cortada|entrada encerrada|ulaz zatvoren|vjazd uzavretý", "Auffahrt gesperrt"),
+    (r"sneeuwkettingen|łańcuchy śniegowe|sněhové řetězy|catene da neve|hólánc|snekæder|snežne verige|chaînes à neige|cadenas de nieve|correntes de neve|lanci za snijeg|snehové reťaze", "Schneekettenpflicht"),
+    (r"ongeluk|ongeval|wypadek|nehoda|incidente|baleset|ulykke|nesreča|accident|accidente|acidente|nesreća", "Unfall"),
+    (r"afgesloten|afsluiting|zamknięta|zamknięty|uzavírka|uzavřená|uzavřen|chiusa|chiuso|lezárva|lezárás|spærret|afspærring|zaprta|zaprtje|fermée|fermé|fermeture|cortada|cierre|encerrada|encerramento|zatvorena|zatvoren|uzavretá|uzavretý", "gesperrt"),
+    (r"file|korek|kolona|coda|torlódás|kø|zastoj|bouchon|atasco|fila|zápcha|gužva", "Stau"),
+    (r"snelweg|autostrada|dálnice|autópálya|motorvej|avtocesta|autoroute|autopista|autoestrada|autocesta|diaľnica", "Autobahn"),
+    (r"controle|kontrola|controllo|ellenőrzés|kontrol|contrôle|control|controlo|kontrola", "Kontrolle"),
+    (r"flitser|fotoradar|radar|autovelox|traffipax|fartkontrol|hitrostna kontrola|radar automatique", "Blitzer"),
+    (r"omleiding|objazd|objížďka|deviazione|terelés|omkørsel|obvoz|déviation|desvío|desvio|obilazak|obchádzka", "Umleitung"),
+    (r"werkzaamheden|roboty drogowe|práce na silnici|lavori|útmunka|vejarbejde|dela na cesti|travaux|obras|radovi|práce na ceste", "Baustelle"),
+    (r"gladheid|gołoledź|náledí|ghiaccio|jeges út|glatføre|poledica|verglas|hielo|gelo|poledica|poľadovica", "Glatteis"),
+    (r"sneeuw|śnieg|sníh|neve|hó|sne|sneg|neige|nieve|neve|snijeg|sneh", "Schnee"),
+    (r"richting|w kierunku|směr|direzione|irány|retning|smer|direction|dirección|direção|smjer|smer", "Richtung"),
+    (r"bij|koło|u|presso|közelében|ved|pri|près de|cerca de|perto de|kod|pri", "bei"),
+    (r"vertraging|opóźnienie|zpoždění|ritardo|késés|forsinkelse|zamuda|retard|retraso|atraso|kašnjenje|meškanie", "Verspätung"),
+    (r"uur|godziny|hodiny|ore|óra|timer|ur|heures|horas|horas|sati|hodín", "Stunden"),
+    (r"minuten|minut|minut|minuti|perc|minutter|minut|minutes|minutos|minutos|minuta|minút", "Minuten"),
+]
+FOREIGN_CATEGORY = [
+    (r"geisterfahrer|spookrijder|pod prąd|protisměru|contromano|szembehajtó|spøgelsesbilist|nasprotni smeri|contresens|sentido contrario|contramão|suprotnom smjeru|protismere", "Geisterfahrer"),
+    (r"vollsperr|totalsperre|volledig dicht|całkowicie zamknięta|úplně uzavřená|completamente chiusa|teljesen lezárva|helt spærret|popolnoma zaprta|entièrement fermée|totalmente cortada|totalmente encerrada|potpuno zatvorena|úplne uzavretá", "Vollsperrung"),
+    (r"ausfahrt|afrit|zjazd|sjezd|uscita|kijárat|afkørsel|izvoz|sortie|salida|saída|izlaz|výjazd", "Ausfahrt gesperrt"),
+    (r"auffahrt|oprit|wjazd|nájezd|entrata|felhajtó|tilkørsel|uvoz|entrée|entrada|ulaz|vjazd", "Auffahrt gesperrt"),
+    (r"kettenpflicht|sneeuwkettingen|łańcuchy|sněhové řetězy|catene|hólánc|snekæder|snežne verige|chaînes|cadenas|correntes|lanci|snehové reťaze", "Schneekettenpflicht"),
+    (r"blockabfertigung", "Blockabfertigung"),
+    (r"tödlich|dodelijk|śmiertelny|smrtelná|mortale|halálos|døds|smrtna|mortel|mortal|smrteľná", "tödlicher Unfall"),
+    (r"schwer|zwaar|ciężki|vážná|grave|súlyos|alvorlig|huda|teška|vážna", "schwerer Unfall"),
+    (r"unfall|ongeluk|ongeval|wypadek|nehoda|incidente|baleset|ulykke|nesreča|accident|accidente|acidente|nesreća", "Unfall"),
+    (r"gesperrt|sperrung|afgesloten|afsluiting|zamknięt|uzavírka|uzavřen|chiusa|chiuso|lezárva|lezárás|spærret|afspærring|zaprta|zaprtje|fermée|fermeture|cortada|cierre|encerrada|zatvorena|uzavretá", "Sperrung"),
+    (r"kontrolle|blitzer|controle|kontrola|controllo|ellenőrzés|kontrol|contrôle|flitser|fotoradar|autovelox", "Kontrolle/Blitzer"),
+    (r"stau|file|korek|kolona|coda|torlódás|\bkø\b|zastoj|bouchon|atasco|fila|zápcha", "Stau"),
+    (r"umleitung|omleiding|objazd|objížďka|deviazione|terelés|omkørsel|obvoz|déviation|desvío|desvio|obilazak|obchádzka", "Umleitung"),
+]
+def german_foreign_title(title, source):
+    """Deutsch lesbare Fassung; AT/CH (deutsch) unveraendert.
+    Format: Kategorie + Strasse/Ort original, dann Original in Klammern,
+    damit nichts erfunden wird und Namen auffindbar bleiben."""
+    country = GAS_SOURCE_COUNTRY.get(source, "")
+    if not country or country in ("Österreich", "Schweiz"):
+        return title
+    cat = next((de for pat, de in FOREIGN_CATEGORY if re.search(pat, title, re.I)), "Verkehrsmeldung")
+    road = re.search(r"\b([AMNED])\s?(\d{1,3})\b", title)
+    road_txt = f" {road.group(1)}{road.group(2)}" if road else ""
+    km = re.search(r"(\d+)\s*km", title, re.I)
+    extra = f", {km.group(1)} km Stau" if km and cat != "Stau" else (f" {km.group(1)} km" if km else "")
+    translated = title
+    for pat, de in FOREIGN_GLOSSARY:
+        translated = re.sub(r"(?<!\w)(?:" + pat + r")(?!\w)", de, translated, flags=re.I)
+    # Nur wenn Glossar wirklich etwas erklaert hat, sonst Kategorie-Zeile
+    if translated.lower() != title.lower():
+        return f"{cat}{road_txt}{extra} – {translated} (Original: {title})"
+    return f"{cat}{road_txt}{extra} ({country}) – Original: {title}"
+
+
+# Klaus 28.12.2026 20:28 CET: Schweiz dreisprachig DE/FR/IT.
+# DE Haupttext + FR/IT Kurzfassung (Kategorie + Strasse), Namen original.
+SWISS_CATEGORY = [
+    (r"geisterfahrer|falschfahrer", ("Geisterfahrer", "Conducteur à contresens", "Contromano")),
+    (r"vollsperr|totalsperre", ("Vollsperrung", "Fermeture totale", "Chiusura totale")),
+    (r"ausfahrt.*gesperrt|gesperrt.*ausfahrt", ("Ausfahrt gesperrt", "Sortie fermée", "Uscita chiusa")),
+    (r"kettenpflicht|schneekette", ("Schneekettenpflicht", "Chaînes à neige obligatoires", "Catene da neve obbligatorie")),
+    (r"blockabfertigung", ("Blockabfertigung", "Régulation par blocs", "Regolazione a blocchi")),
+    (r"unfall", ("Unfall", "Accident", "Incidente")),
+    (r"gesperrt|sperrung", ("Sperrung", "Fermeture", "Chiusura")),
+    (r"kontrolle|blitzer|radarkontrolle", ("Kontrolle/Blitzer", "Contrôle/radar", "Controllo/autovelox")),
+    (r"stau", ("Stau", "Bouchon", "Coda")),
+    (r"umleitung", ("Umleitung", "Déviation", "Deviazione")),
+    (r"baustelle", ("Baustelle", "Travaux", "Lavori")),
+    (r"glatteis", ("Glatteis", "Verglas", "Ghiaccio")),
+]
+def swiss_trilingual(title):
+    cat = next((v for pat, v in SWISS_CATEGORY if re.search(pat, title, re.I)),
+               ("Verkehrsmeldung", "Information trafic", "Informazione sul traffico"))
+    road = re.search(r"\b([AMNE])\s?(\d{1,3})\b", title)
+    road_txt = f" {road.group(1)}{road.group(2)}" if road else ""
+    km = re.search(r"(\d+)\s*km", title, re.I)
+    km_txt = f", {km.group(1)} km" if km else ""
+    return (f"{title}\n🇫🇷 {cat[1]}{road_txt}{km_txt} · "
+            f"🇮🇹 {cat[2]}{road_txt}{km_txt}")
+def foreign_display_title(title, source):
+    country = GAS_SOURCE_COUNTRY.get(source, "")
+    if country == "Schweiz":
+        return swiss_trilingual(title)
+    return german_foreign_title(title, source)
+
 def clean(s):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
 
@@ -653,7 +752,7 @@ def format_bundle(items, label):
     lines = [f"📰 Google News – {label}"]
     for rep in items[:8]:
         flag = COUNTRY_FLAG.get(GAS_SOURCE_COUNTRY.get(rep.get("source", ""), ""), "")
-        lines.append(f"• {flag + ' ' if flag else ''}[{rep['topic']}] {rep['title']}"
+        lines.append(f"• {flag + ' ' if flag else ''}[{rep['topic']}] {foreign_display_title(rep['title'], rep.get('source',''))}"
                      + (f" ({rep['publisher']})" if rep.get("publisher") else "")
                      + (f"\n{rep['url']}" if rep.get("url") else ""))
     return "\n".join(lines)[:3500]
@@ -662,7 +761,7 @@ def format_bundle(items, label):
 def format_post(rep):
     icon = "👮" if re.search(r"(kontrolle|messstelle|blitzer)", rep["title"], re.I) else "🚧"
     flag = COUNTRY_FLAG.get(GAS_SOURCE_COUNTRY.get(rep.get("source", ""), ""), "")
-    lines = [f"{flag + ' ' if flag else ''}{icon} {rep['title']}"]
+    lines = [f"{flag + ' ' if flag else ''}{icon} {foreign_display_title(rep['title'], rep.get('source',''))}"]
     if rep["text"] and rep["text"][:120] not in rep["title"]:
         lines.append(rep["text"][:400])
     lines.append(f"Quelle: {rep['source']}" + (f" – {rep['url']}" if rep["url"] else ""))

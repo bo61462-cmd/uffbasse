@@ -1,0 +1,10 @@
+# 🇨🇭 Schweiz – Suisse – Svizzera
+
+## Deutsch
+Blitzer, Polizeikontrollen und Verkehrsmeldungen für die Schweiz – alle Fernstraßen, nicht nur Autobahnen. Meldungen erscheinen **dreisprachig**: deutscher Haupttext plus französische und italienische Kurzfassung. Schwerpunkte: Gotthard, San Bernardino, Großer St. Bernhard, Pässe geöffnet/geschlossen und Schneekettenpflicht in der Morgen-Info, nur aus offiziellen Quellen (ASTRA/TCS) mit Stand und Uhrzeit. Relevante Lagen: Vollsperrung, gesperrte Ausfahrt, Geisterfahrer, schwerer Unfall, Blockabfertigung, Kettenpflicht – kein kleiner Stau. Sichtung melden: DM an [@Uffbasse_bot](https://t.me/Uffbasse_bot). Hashtags: #BlitzerSchweiz #RadarSchweiz #VerkehrSchweiz
+
+## Français
+Radars, contrôles de police et informations trafic pour la Suisse – toutes les routes principales, pas seulement les autoroutes. Les messages paraissent **en trois langues** : texte principal en allemand, résumé en français et en italien. Priorités : Saint-Gothard, San Bernardino, Grand Saint-Bernard, cols ouverts ou fermés et chaînes à neige obligatoires dans l'info du matin, uniquement de sources officielles (OFROU/TCS) avec heure de mise à jour. Situations pertinentes : fermeture totale, sortie fermée, conducteur à contresens, accident grave, régulation par blocs, chaînes obligatoires. Signaler : DM à [@Uffbasse_bot](https://t.me/Uffbasse_bot). Hashtags : #RadarSuisse #ControleRoutier #TraficSuisse
+
+## Italiano
+Autovelox, controlli di polizia e informazioni sul traffico per la Svizzera – tutte le strade principali, non solo le autostrade. I messaggi escono **in tre lingue**: testo principale in tedesco, sintesi in francese e in italiano. Priorità: San Gottardo, San Bernardino, Gran San Bernardo, passi aperti o chiusi e catene da neve obbligatorie nell'info del mattino, solo da fonti ufficiali (USTRA/TCS) con orario di aggiornamento. Situazioni rilevanti: chiusura totale, uscita chiusa, contromano, incidente grave, regolazione a blocchi, catene obbligatorie. Segnalare: DM a [@Uffbasse_bot](https://t.me/Uffbasse_bot). Hashtag: #AutoveloxSvizzera #ControlloStradale #TrafficoSvizzera
