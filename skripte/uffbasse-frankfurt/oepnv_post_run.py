@@ -60,6 +60,11 @@ VERBUND_CHATS = {
     "ÖPNV.VBB": -1006050542337,
     "ÖPNV.VRS": -1005984482883,
     "ÖPNV.HVV": -1005758293557,
+    # Klaus 28.12.2026 21:25 CET: 3 neue 123-Platzhalter, groesste
+    # offene Verbunde zuerst (MVV/VVS/VGN vor VAB/VSN/VRT/NVM).
+    "ÖPNV.MVV": -1005829887578,
+    "ÖPNV.VVS": -1005815329122,
+    "ÖPNV.VGN": -1006053361111,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -69,6 +74,9 @@ REGION_VERBUND = {
     "ÖPNV.Berlin": ["ÖPNV.VBB"],
     "ÖPNV.Köln-Bonn": ["ÖPNV.VRS"],
     "ÖPNV.Hamburg": ["ÖPNV.HVV"],
+    "ÖPNV.München": ["ÖPNV.MVV"],
+    "ÖPNV.Stuttgart": ["ÖPNV.VVS"],
+    "ÖPNV.Nürnberg": ["ÖPNV.VGN"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
