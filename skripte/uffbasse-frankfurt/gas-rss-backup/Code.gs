@@ -218,3 +218,61 @@ function fingerprint_(source, value) {
     return hex.length === 1 ? '0' + hex : hex;
   }).join('').slice(0, 24);
 }
+
+/**
+ * Queue-Lesezugang fuer den Daemon (Klaus, 28.12.2026 20:13 CET).
+ * Web-App bereitstellen (Ausfuehren als: ich; Zugriff: jeder mit Link),
+ * Script-Eigenschaft QUEUE_SECRET setzen, URL + Secret nur in
+ * hidden_files/uffbasse/gas-queue-config.json auf der VM ablegen.
+ * GET  ?secret=...&limit=200  -> JSON {rows:[{row,source,published,feed,
+ *        title,url,content,status,fingerprint,received_at}]} nur status=new
+ * POST {secret, fingerprints:[...]} -> markiert Zeilen status=routed
+ */
+function doGet(e) {
+  if (!queueSecretOk_(e && e.parameter && e.parameter.secret)) return jsonOut_({error: 'forbidden'});
+  const limit = Math.min(500, parseInt((e.parameter.limit || '200'), 10) || 200);
+  const sheet = getOrCreateSheet_();
+  const last = sheet.getLastRow();
+  const rows = [];
+  if (last > 1) {
+    const values = sheet.getRange(2, 1, last - 1, HEADERS.length).getValues();
+    for (let i = values.length - 1; i >= 0 && rows.length < limit; i--) {
+      if (String(values[i][6]) !== 'new') continue;
+      const rec = {row: i + 2};
+      HEADERS.forEach((h, j) => rec[h] = String(values[i][j] || ''));
+      rows.push(rec);
+    }
+    rows.reverse();
+  }
+  return jsonOut_({rows: rows, total_new: rows.length});
+}
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents || '{}'); } catch (err) { /* leer */ }
+  if (!queueSecretOk_(body.secret)) return jsonOut_({error: 'forbidden'});
+  const fps = {};
+  (body.fingerprints || []).forEach(fp => fps[String(fp)] = true);
+  const sheet = getOrCreateSheet_();
+  const last = sheet.getLastRow();
+  let marked = 0;
+  if (last > 1 && Object.keys(fps).length) {
+    const range = sheet.getRange(2, 7, last - 1, 2); // status, fingerprint
+    const values = range.getValues();
+    values.forEach(v => {
+      if (fps[String(v[1])] && String(v[0]) === 'new') { v[0] = 'routed'; marked++; }
+    });
+    range.setValues(values);
+  }
+  return jsonOut_({marked: marked});
+}
+
+function queueSecretOk_(given) {
+  const secret = PropertiesService.getScriptProperties().getProperty('QUEUE_SECRET');
+  return !!secret && !!given && String(given) === String(secret);
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

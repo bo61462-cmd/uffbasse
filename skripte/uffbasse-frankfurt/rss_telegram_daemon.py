@@ -41,7 +41,8 @@ LOG = HIDDEN / "rss-telegram-daemon.log.jsonl"
 PID = HIDDEN / "rss-telegram-daemon.pid"
 LOCK = HIDDEN / "rss-telegram-daemon.lock"
 RSS_SEEN = HIDDEN / "rss-verkehr-seen.json"
-QUEUE = HIDDEN / "rss-telegram-queue.tsv"  # Sheets-Spaltenstruktur: source|||published|||feed|||title|||url|||content|||status
+QUEUE = HIDDEN / "rss-telegram-queue.tsv"
+GAS_CONFIG = HIDDEN / "gas-queue-config.json"  # {endpoint, secret}, nie in Git  # Sheets-Spaltenstruktur: source|||published|||feed|||title|||url|||content|||status
 UFF_STATE = HIDDEN / "state.json"
 sys.path.insert(0, str(BASE))
 import telegram_post  # noqa: E402
@@ -112,7 +113,7 @@ GOOGLE_EXCLUDE = re.compile(r"(wettervorhersage|regenradar|14-tage|blitzerstando
                             r"blitzerwarner|warnapp|bußgeld|ratgeber|so vermeiden|"
                             r"gewinnspiel|rabatt|angebot|kaufen|testbericht|"
                             r"meinung|kommentar|politik|legalisieren|abzocke|"
-                            r"horoskop|rezept|promi|fußball|transfer|staumelder|verkehrslage.*überblick|"
+                            r"horoskop|rezept|promi|fußball|transfer|stauprognose|prognose|staumelder|verkehrslage.*überblick|"
                             r"aktuelle lage|pegel|wasserstand|niedrigwasser|2027|2028)", re.I)
 # Stadt -> (Land, Hauptgruppe?) fuer Google-Routing, nur exakter Name im Titel
 GOOGLE_CITIES = {
@@ -144,6 +145,25 @@ GOOGLE_FOREIGN = {"Österreich": (-1005655619854, "Österreich"),
                   "Polen": (-1005917134993, "PL"),
                   "Tschechien": (-1005600958602, "CZ"),
                   "Italien": (-1005666868364, "IT")}
+# GAS-RSS-Queue (Klaus 28.12.2026 20:13 CET): Queue-Reader + Direkt-Spiegel
+# derselben Auslands-Feeds, bis Klaus Web-App/Freigabe eingerichtet hat.
+# Dedup ueber identischen Titel-Fingerprint in beiden Wegen.
+GAS_SOURCE_COUNTRY = {"Google News AT Verkehr": "Österreich", "ASFINAG": "Österreich",
+    "Google News CH Verkehr": "Schweiz", "Google News NL Verkeer": "Niederlande",
+    "Google News PL Ruch": "Polen", "Google News BE Verkeer": "Belgien",
+    "Google News CZ Doprava": "Tschechien", "Google News IT Traffico": "Italien"}
+GAS_FOREIGN_FEEDS = [
+    ("Google News AT Verkehr", "Österreich Autobahn OR Schnellstraße Sperrung OR Unfall OR Stau OR Kontrolle OR Geisterfahrer when:1d", "de", "AT"),
+    ("Google News CH Verkehr", "Schweiz Autobahn Gotthard OR Brenner OR San Bernardino Sperrung OR Unfall OR Stau OR Kontrolle when:1d", "de", "CH"),
+    ("Google News NL Verkeer", "Nederland snelweg file OR ongeluk OR afsluiting OR controle when:1d", "nl", "NL"),
+    ("Google News PL Ruch", "Polska autostrada wypadek OR korek OR zamknięta OR kontrola when:1d", "pl", "PL"),
+    ("Google News BE Verkeer", "België snelweg file OR ongeval OR afgesloten OR controle when:1d", "nl", "BE"),
+    ("Google News CZ Doprava", "Česko dálnice nehoda OR kolona OR uzavírka OR kontrola when:1d", "cs", "CZ"),
+    ("Google News IT Traffico", "Italia autostrada incidente OR coda OR chiusa OR controllo Brennero when:1d", "it", "IT"),
+]
+GAS_EVENT = re.compile(r"(sperr|gesperrt|stau|unfall|geisterfahrer|falschfahrer|kontrolle|"
+                       r"file|ongeluk|afsluiting|wypadek|korek|zamknięt|ongeval|afgesloten|"
+                       r"nehoda|kolona|uzavírka|incidente|coda|chiusa|blockiert|umleitung)", re.I)
 
 
 def clean(s):
@@ -457,6 +477,106 @@ def collect_google_news():
     return uniq, sources
 
 
+def gas_fingerprint(title):
+    return hashlib.sha1(re.sub(r"[^a-z0-9äöüß ]", "", title.lower()).encode()).hexdigest()[:16]
+
+
+def route_gas(rep, idx):
+    """GAS-Queue-Routing: Ausland -> Land + Europa + Autobahn-Spiegel (beide);
+    Inland streng regional ueber route_google, Entwarnungen nur eigenes Gebiet."""
+    country = GAS_SOURCE_COUNTRY.get(rep["source"])
+    out, seen_ids = [], set()
+    def add(cid, token, label):
+        if cid and int(cid) not in seen_ids:
+            seen_ids.add(int(cid)); out.append((int(cid), token, label))
+    if country:
+        # Grenzfall: deutscher Ort im Titel schlaegt Feed-Land (streng regional)
+        for city in GOOGLE_CITIES:
+            if re.search(rf"\b{re.escape(city)}\b", rep["title"]):
+                rep2 = dict(rep); rep2.setdefault("topic", "Ausland Fernstraßen")
+                return route_google(rep2, idx)
+        cid, token = GOOGLE_FOREIGN[country]
+        add(cid, token, f"Blitzer.{token}")
+        add(EUROPA, "Europa", "Blitzer.Europa")
+        if re.search(r"\bA\s?\d{1,3}\b|autobahn|snelweg|autostrada|dálnice", f"{rep['title']} {rep['text']}", re.I):
+            add(AUTOBAHN_CHANNEL, "Autobahnblitzer", "Autobahnblitzer-Kanal")
+            add(AUTOBAHN_GROUP, "Autobahnblitzer", "Autobahnblitzer-Gruppe")
+        return out
+    rep2 = dict(rep); rep2.setdefault("topic", "Rhein-Main")
+    return route_google(rep2, idx)
+
+
+def collect_gas_queue(test_file=None):
+    """Liest status=new aus GAS-Web-App (Config hidden) oder Test-JSON.
+    Ohne Config: ehrlich not_configured, Direkt-Spiegel traegt Ausland."""
+    if test_file:
+        data = json.loads(Path(test_file).read_text())
+        rows = data.get("rows", data if isinstance(data, list) else [])
+        return rows, {"status": "test_file", "rows": len(rows)}
+    cfg = load_json(GAS_CONFIG, {})
+    if not cfg.get("endpoint") or not cfg.get("secret"):
+        return [], {"status": "not_configured",
+                    "hint": "Klaus: GAS-Web-App bereitstellen + QUEUE_SECRET, URL/Secret in gas-queue-config.json"}
+    url = cfg["endpoint"] + "?" + urllib.parse.urlencode(
+        {"secret": cfg["secret"], "limit": 200})
+    data = json.loads(fetch(url))
+    if data.get("error"):
+        return [], {"status": f"error: {data['error']}"}
+    return data.get("rows", []), {"status": "ok", "rows": len(data.get("rows", []))}
+
+
+def gas_mark_routed(fingerprints):
+    cfg = load_json(GAS_CONFIG, {})
+    if not cfg.get("endpoint") or not cfg.get("secret") or not fingerprints:
+        return None
+    req = urllib.request.Request(cfg["endpoint"], method="POST",
+        data=json.dumps({"secret": cfg["secret"], "fingerprints": fingerprints}).encode(),
+        headers={**UA, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.loads(r.read())
+
+
+def collect_gas_foreign_direct():
+    """Direkt-Spiegel der 7 GAS-Auslands-Feeds (gleiche Queries wie Code.gs)."""
+    now = datetime.now(timezone.utc)
+    reports, sources = [], []
+    for source, query, hl, gl in GAS_FOREIGN_FEEDS:
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+            {"q": query, "hl": hl, "gl": gl, "ceid": f"{gl}:{hl}"})
+        try:
+            root = ET.fromstring(fetch(url))
+        except Exception as e:
+            sources.append({"name": source, "status": f"error: {e}"}); continue
+        items = list(root.iter("item"))[:25]; kept = 0
+        for it in items:
+            raw = clean(it.findtext("title")); link = clean(it.findtext("link"))
+            src_el = it.find("source")
+            publisher = clean(src_el.text if src_el is not None else "")
+            title = re.sub(rf"\s+-\s+{re.escape(publisher)}$", "", raw) if publisher else raw
+            try:
+                pub = parsedate_to_datetime(it.findtext("pubDate") or "")
+                if pub.tzinfo is None: pub = pub.replace(tzinfo=timezone.utc)
+            except Exception:
+                continue
+            if not (-1 <= (now - pub).total_seconds() / 3600 <= GOOGLE_MAX_AGE_H):
+                continue
+            if not GAS_EVENT.search(title) or GOOGLE_EXCLUDE.search(title):
+                continue
+            fp = gas_fingerprint(title)
+            reports.append({"id": "gas-" + fp, "fingerprint": fp, "source": source,
+                            "publisher": publisher, "topic": "Ausland Fernstraßen",
+                            "city_hint": "", "title": title, "text": "", "url": link,
+                            "published": pub.isoformat(),
+                            "acute": bool(GOOGLE_ACUTE.search(title))})
+            kept += 1
+        sources.append({"name": source, "status": "ok", "count": len(items), "kept": kept})
+    uniq, fps = [], set()
+    for r in sorted(reports, key=lambda x: x["published"], reverse=True):
+        if r["fingerprint"] not in fps:
+            fps.add(r["fingerprint"]); uniq.append(r)
+    return uniq, sources
+
+
 def format_bundle(items, label):
     lines = [f"📰 Google News – {label}"]
     for rep in items[:8]:
@@ -505,7 +625,7 @@ def send_to_targets(text, targets, dry=False):
     return posts
 
 
-def run_once(dry=False, seed=False, google_force=False):
+def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
     st = load_json(STATE, {"seen": [], "posted": [], "runs": 0})
     seen = set(st.get("seen", []))
     rss_seen = load_json(RSS_SEEN, {})
@@ -639,6 +759,89 @@ def run_once(dry=False, seed=False, google_force=False):
         pending = fresh_pending
     else:
         pending = st.get("google_pending", [])
+    # --- GAS-Queue + Auslands-Direkt-Spiegel (Klaus 28.12.2026 20:13 CET) ---
+    result["gas_queue"] = {"acute_posted": [], "queued": 0, "skipped": []}
+    if fetch_due:
+        try:
+            qrows, qstat = collect_gas_queue(test_file=gas_test_file)
+        except Exception as e:
+            qrows, qstat = [], {"status": f"error: {e}"}
+        result["gas_queue"].update(qstat)
+        greps = []
+        for row in qrows:
+            title = clean(row.get("title"))
+            if not title:
+                continue
+            try:
+                pub = parsedate_to_datetime(row.get("published") or "")
+                if pub.tzinfo is None: pub = pub.replace(tzinfo=timezone.utc)
+            except Exception:
+                try:
+                    pub = datetime.fromisoformat(str(row.get("received_at")).replace("Z", "+00:00"))
+                except Exception:
+                    continue
+            if not (-1 <= (now_utc - pub).total_seconds() / 3600 <= GOOGLE_MAX_AGE_H):
+                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "zu alt"})
+                continue
+            if not GAS_EVENT.search(title) and not GOOGLE_EVENT.search(title):
+                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "kein Ereignis"})
+                continue
+            fp = gas_fingerprint(title)
+            greps.append({"id": "gas-" + fp, "fingerprint": fp,
+                          "queue_fingerprint": row.get("fingerprint", ""),
+                          "source": row.get("source", "GAS-Queue"), "publisher": "",
+                          "topic": "Ausland Fernstraßen" if row.get("source") in GAS_SOURCE_COUNTRY else "Rhein-Main",
+                          "city_hint": "", "title": title,
+                          "text": clean(row.get("content"))[:400], "url": row.get("url", ""),
+                          "published": pub.isoformat(),
+                          "acute": bool(GOOGLE_ACUTE.search(title))})
+        direct, dsources = ([], []) if gas_test_file else collect_gas_foreign_direct()
+        result["gas_queue"]["direct_sources"] = dsources
+        result["gas_queue"]["direct_found"] = len(direct)
+        pending = st.setdefault("google_pending", [])
+        pending_ids = {p["id"] for p in pending}
+        routed_fps = []
+        for rep in greps + direct:
+            if rep["id"] in seen or rep["id"] in monitor_seen or rep["id"] in pending_ids:
+                result["gas_queue"]["skipped"].append({"id": rep["id"], "reason": "dedup"})
+                if rep.get("queue_fingerprint"):
+                    routed_fps.append(rep["queue_fingerprint"])
+                continue
+            targets = route_gas(rep, idx)
+            if not targets:
+                seen.add(rep["id"])
+                result["gas_queue"]["skipped"].append(
+                    {"id": rep["id"], "title": rep["title"][:80], "reason": "kein sicheres Routing"})
+                continue
+            if rep["acute"]:
+                posts = send_to_targets(format_post(rep), targets, dry=dry)
+                ok = [p for p in posts if p.get("message_id")]
+                if dry or ok:
+                    seen.add(rep["id"])
+                if ok:
+                    monitor_seen.add(rep["id"])
+                    st.setdefault("posted", []).append(
+                        {"id": rep["id"], "title": rep["title"], "source": rep["source"],
+                         "posts": ok, "at": now_utc.isoformat()})
+                    if rep.get("queue_fingerprint"):
+                        routed_fps.append(rep["queue_fingerprint"])
+                result["gas_queue"]["acute_posted"].append(
+                    {"id": rep["id"], "title": rep["title"][:100],
+                     "targets": [t[2] for t in targets], "posts": posts})
+            else:
+                seen.add(rep["id"])
+                if not dry:
+                    pending.append({**rep, "targets": [list(t) for t in targets],
+                                    "queued_at": now_utc.isoformat()})
+                    pending_ids.add(rep["id"])
+                    if rep.get("queue_fingerprint"):
+                        routed_fps.append(rep["queue_fingerprint"])
+                result["gas_queue"]["queued"] += 1
+        if routed_fps and not dry and not gas_test_file:
+            try:
+                result["gas_queue"]["marked"] = gas_mark_routed(routed_fps)
+            except Exception as e:
+                result["gas_queue"]["mark_error"] = str(e)
     # Buendel-Fenster: 06-22 Uhr Berlin, gerade Stunde, Minute <10, einmal je Fenster
     local = now_utc.astimezone(BERLIN_TZ)
     bundle_key = local.strftime("%Y-%m-%dT%H")
@@ -683,7 +886,7 @@ def run_once(dry=False, seed=False, google_force=False):
                                     rep["text"].replace("|", "/")[:300], status]) + "\n")
     log({"event": "dry_run" if dry else "run", "found": result["found"],
          "posted": result["posted"], "skipped": result["skipped"],
-         "google": result.get("google"), "sources": sources})
+         "google": result.get("google"), "gas_queue": result.get("gas_queue"), "sources": sources})
     return result
 
 
@@ -694,6 +897,7 @@ def main():
     ap.add_argument("--seed", action="store_true")
     ap.add_argument("--daemon", action="store_true")
     ap.add_argument("--interval", type=int, default=300)
+    ap.add_argument("--gas-test-file", help="GAS-Queue-Test-JSON statt Endpoint")
     ap.add_argument("--google-force", action="store_true",
                     help="Google-News-Abruf erzwingen (Test)")
     args = ap.parse_args()
@@ -715,7 +919,7 @@ def main():
             time.sleep(args.interval)
     else:
         print(json.dumps(run_once(dry=args.dry_run, seed=args.seed,
-                                  google_force=args.google_force),
+                                  google_force=args.google_force, gas_test_file=args.gas_test_file),
                          ensure_ascii=False, indent=1))
     return 0
 
