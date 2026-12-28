@@ -41,25 +41,52 @@ SOURCES = [
      "Wiener Linien Echtzeit-API (Open Data, CC BY 4.0)"),
     ("text", "oepnv_textquellen.py", "oepnv-textquellen-state.json",
      "Textmeldungen der Verkehrsunternehmen (Bluesky/RSS)"),
+    ("berlintraffic", "oepnv_berlintraffic.py",
+     "oepnv-berlintraffic-state.json",
+     "Telegram-Kanal @berlintraffic (BVG/S-Bahn/VIZ/DB)"),
     ("gtfsde", "oepnv_gtfsde.py", "oepnv-gtfsde-state.json",
      "DELFI e.V. via gtfs.de (CC BY-SA 4.0)"),
 ]
-CHATS = {
-    "ÖPNV.Rhein-Main": -1005887043914,
-    "ÖPNV.Ruhrgebiet": -1006007130792,
-    # Stuttgart/Wien (Klaus 23.12.2026) sowie Halle, Duesseldorf,
-    # Freiburg, Koeln-Bonn (Klaus 24.12.2026 22:07 CET): kein eigener
-    # OePNV-Ticker mehr, Grosslagen via Stadt-Routing in die lokalen
-    # Blitzer.<Stadt> & OePNV-Gruppen (Koeln/Bonn getrennt). Die vier
-    # frei gewordenen Chats sind Blitzer.Dueren/Wesel/Kulmbach/
-    # Guenzburg und duerfen NIE OePNV-Posts erhalten.
-    "ÖPNV.Rhein-Neckar": -1006053935371,
+# Klaus 28.12.2026 21:04 CET: OePNV-Ticker nach Verkehrsverbuenden.
+# Alte reine Ticker zu Verbund-Tickern erweitert (Ruhrgebiet->VRR,
+# Rhein-Neckar->VRN, Rhein-Main->RNN), neue Kanaele RMV + 3x123
+# (VBB/VRS/HVV). Regionen ohne Verbund-Kanal bleiben city-only
+# (Grosslagen Stadtgruppe), bis Klaus Platzhalter erstellt.
+VERBUND_CHATS = {
+    "ÖPNV.RMV": -1005659556784,
+    "ÖPNV.RNN": -1005887043914,
+    "ÖPNV.VRR": -1006007130792,
+    "ÖPNV.VRN": -1006053935371,
+    "ÖPNV.VBB": -1006050542337,
+    "ÖPNV.VRS": -1005984482883,
+    "ÖPNV.HVV": -1005758293557,
 }
-# Logische Quellenregionen bleiben vollstaendig (28), auch wenn ihr
-# frueherer Stadt-Ticker umgewidmet wurde. Regionen ohne eigenen
-# Ticker-Chat sind city-only: Grosslagen gehen begrenzt in die
-# Blitzer.<Stadt> & OePNV-Gruppe, kein Kandidat faellt still weg.
-CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(CHATS))
+REGION_VERBUND = {
+    "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
+    "ÖPNV.Ruhrgebiet": ["ÖPNV.VRR"],
+    "ÖPNV.Düsseldorf": ["ÖPNV.VRR"],
+    "ÖPNV.Rhein-Neckar": ["ÖPNV.VRN"],
+    "ÖPNV.Berlin": ["ÖPNV.VBB"],
+    "ÖPNV.Köln-Bonn": ["ÖPNV.VRS"],
+    "ÖPNV.Hamburg": ["ÖPNV.HVV"],
+}
+# Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
+# gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
+RNN_MIRROR_WORDS = ("wiesbaden", "mainz")
+CHATS = {r: VERBUND_CHATS[v[0]] for r, v in REGION_VERBUND.items()}
+CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(REGION_VERBUND))
+
+
+def verbund_targets(cand):
+    out = list(REGION_VERBUND.get(cand.get("region"), []))
+    if cand.get("region") == "ÖPNV.Rhein-Main":
+        txt = " ".join(str(cand.get(f) or "") for f in
+                       ("station", "from", "to")).lower()
+        txt += " " + (cand.get("zeile") or "")[:120].lower()
+        if any(re.search(r"\b" + w + r"\b", txt)
+               for w in RNN_MIRROR_WORDS):
+            out.append("ÖPNV.RNN")
+    return out
 
 
 def run_helper(script):
@@ -82,7 +109,10 @@ def norm_line(line):
 
 
 def same_event(a, b):
-    if a["region"] != b["region"] or not a.get("line") or not b.get("line"):
+    if not (set(verbund_targets(a)) & set(verbund_targets(b))) \
+            and a["region"] != b["region"]:
+        return False
+    if not a.get("line") or not b.get("line"):
         return False
     if norm_line(a["line"]) != norm_line(b["line"]):
         return False
@@ -202,7 +232,8 @@ def main():
     now = datetime.now(BERLIN)
     report = {"checked_at": now.isoformat(), "dry_run": args.dry_run,
               "sources": {}, "regions": {}, "errors": [],
-              "wiring": {"ticker_chats": sorted(CHATS),
+              "wiring": {"ticker_chats": sorted(VERBUND_CHATS),
+                         "region_verbund": REGION_VERBUND,
                          "city_only_regions": CITY_ONLY_REGIONS}}
     # Alte Wien-Web-Kennungen (Doppel-Dedup)
     wien_web_seen = {}
@@ -288,9 +319,20 @@ def main():
                  "grund": "30 Min. nach tatsaechlicher Abfahrt, "
                           "Region verlassen"})
     report["suppressed_region_cutoff"] = ticker_suppressed
+    # Verbund-Gruppierung: Kandidat kann in 2 Verbund-Ticker
+    # (Wiesbaden/Mainz RMV+RNN). City-only-Regionen ohne Verbund
+    # bleiben als eigene Eintraege fuer Stadt-Routing/Report.
     by_region = collections.defaultdict(list)
     for cand in accepted:
-        if not cand.get("_ticker_cutoff"):
+        if cand.get("_ticker_cutoff"):
+            continue
+        targets = verbund_targets(cand)
+        cand["_verbund_targets"] = targets
+        cand["_verbund_ok"] = set()
+        if targets:
+            for t in targets:
+                by_region[t].append(cand)
+        else:
             by_region[cand["region"]].append(cand)
     posted_records = collections.defaultdict(list)
     for region in sorted(by_region):
@@ -299,7 +341,7 @@ def main():
                                       not r.get("cancelled"),
                                       -int(r.get("delay_min") or 0),
                                       r.get("line") or ""))
-        chat_id = CHATS.get(region)
+        chat_id = VERBUND_CHATS.get(region)
         entry = {"chat_id": chat_id, "candidates": len(cands),
                  "keys": [c["key"] for c in cands], "msg_ids": [],
                  "sources": sorted({c["_source"] for c in cands}),
@@ -343,17 +385,20 @@ def main():
                         + "\n\nQuelle: " + "; ".join(src_labels))
                 entry["msg_ids"].append(post(chat_id, text))
             for c in cands:
-                posted_records[c["_source"]].append(c)
+                c.setdefault("_verbund_ok", set()).add(region)
+                if set(c.get("_verbund_targets") or []) <= c["_verbund_ok"]:
+                    posted_records[c["_source"]].append(c)
         except Exception as e:
             entry["error"] = str(e)
             report["errors"].append(f"{region}: Post-Fehler {e}")
-    # Staedtischer OePNV on top (Klaus 23.12.2026 14:01): Grosslagen
-    # zusaetzlich in Stadt-Blitzergruppen, max. 1/Stunde/Ziel (:35),
-    # akut sofort. Fehler hier duerfen Ticker-Posts nicht kippen.
+    # Stadt-Routing nur noch fuer Regionen OHNE Verbund-Kanal
+    # (Klaus 28.12.2026: lokaler OePNV raus aus Stadtgruppen,
+    # sobald Verbund-Alternative vorhanden ist).
     stadt_ok = True
     try:
         report["stadt_oepnv"] = _stadt_route(
-            accepted, post, dry_run=args.dry_run, now=now)
+            [c for c in accepted if not verbund_targets(c)],
+            post, dry_run=args.dry_run, now=now)
     except Exception as e:
         stadt_ok = False
         report["stadt_oepnv"] = {"error": str(e)}
