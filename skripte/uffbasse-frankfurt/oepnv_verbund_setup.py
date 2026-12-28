@@ -17,21 +17,20 @@ from telegram_post import call  # noqa: E402
 
 BASE = Path.home() / ("workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst"
                       "/hidden_files/uffbasse")
-OUT = BASE / "oepnv-verbund-setup-20261228-2148.json"
+OUT = BASE / "oepnv-verbund-setup-20261228-2152.json"
 
-# Klaus 28.12.2026 21:48 CET: drei offene Kanaele einbinden,
-# groesste offene Verbunde VAB + VSN + VOR Wien (6x123 frei,
-# 3 bleiben Platzhalter). Full-Stock: kein VAB/VSN/VOR-Ticker da.
+# Klaus 28.12.2026 21:52 CET: drei freie 123-Platzhalter nutzen,
+# groesste city-only Verbunde OWL + VBN + AVV Aachen.
 ASSIGN = [
-    ("ÖPNV.VAB", -1006003898135,
-     "Verkehrsgemeinschaft am Bayerischen Untermain (Stadt + Landkreis Aschaffenburg, Landkreis Miltenberg)",
-     [("Blitzer.Aschaffenburg-Spessart & ÖPNV", -5391122786, "Blitzer.Aschaffenburg-Spessart")]),
-    ("ÖPNV.VSN", -1006042609406,
-     "Verkehrsverbund Süd-Niedersachsen (Stadt + Landkreis Göttingen, Northeim, Holzminden)",
-     [("Blitzer.Göttingen & ÖPNV", -1001499520148, "Blitzer.Göttingen")]),
-    ("ÖPNV.VOR Wien", -1005957774836,
-     "Verkehrsverbund Ost-Region (Wien + Niederösterreich/Burgenland-Umland) 🇦🇹",
-     [("Blitzer.Wien & ÖPNV 🇦🇹", -1006094895583, "Blitzer.Wien 🇦🇹")]),
+    ("ÖPNV.OWL", -1005872755602,
+     "Verkehrsverbund OstWestfalenLippe (Bielefeld, Gütersloh, Herford, Minden-Lübbecke, Lippe, Paderborn, Höxter)",
+     [("Blitzer.Bielefeld & ÖPNV", -1005941771805, "Blitzer.Bielefeld")]),
+    ("ÖPNV.VBN", -1005906376632,
+     "Verkehrsverbund Bremen/Niedersachsen (Bremen, Bremerhaven, Oldenburg, Delmenhorst und Umland)",
+     [("Blitzer.Bremen & ÖPNV", -1005698613860, "Blitzer.Bremen")]),
+    ("ÖPNV.AVV Aachen", -1005896856765,
+     "Aachener Verkehrsverbund (Städteregion Aachen, Düren, Heinsberg, Euskirchen)",
+     [("Blitzer.Aachen & ÖPNV", -1005693467227, "Blitzer.Aachen")]),
 ]
 OFFENBACH = -1005669734333
 

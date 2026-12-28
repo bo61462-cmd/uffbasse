@@ -88,6 +88,11 @@ VERBUND_CHATS = {
     "ÖPNV.VAB": -1006003898135,
     "ÖPNV.VSN": -1006042609406,
     "ÖPNV.VOR Wien": -1005957774836,
+    # Klaus 28.12.2026 21:52 CET: drei freie 123-Platzhalter,
+    # groesste city-only Verbunde OWL/VBN/AVV Aachen.
+    "ÖPNV.OWL": -1005872755602,
+    "ÖPNV.VBN": -1005906376632,
+    "ÖPNV.AVV Aachen": -1005896856765,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -116,6 +121,9 @@ REGION_VERBUND = {
     "ÖPNV.VAB": ["ÖPNV.VAB"],
     "ÖPNV.VSN": ["ÖPNV.VSN"],
     "ÖPNV.Wien": ["ÖPNV.VOR Wien"],
+    "ÖPNV.Bielefeld": ["ÖPNV.OWL"],
+    "ÖPNV.Bremen": ["ÖPNV.VBN"],
+    "ÖPNV.Aachen": ["ÖPNV.AVV Aachen"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
