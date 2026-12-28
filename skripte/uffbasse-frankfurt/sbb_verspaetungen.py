@@ -139,6 +139,41 @@ def coverage_note(ok, total):
                 "abrufbar \u2013 Angaben k\u00f6nnen unvollst\u00e4ndig sein.")
     return None
 
+def resolve_station_id(name):
+    """Frische Stations-ID per Geocode (exakter Name zuerst).
+
+    Feed-IDs rollen (z. B. ch-opentransportdataswiss26 -> ...27 am
+    28.12.2026): gecachte IDs liefern dann 404 'unknown feed id',
+    deshalb nie blind dem Cache vertrauen (5/20-Luecke 28.12.2026).
+    """
+    res = get("/v1/geocode", {"text": name, "type": "STOP"})
+    cand = [r for r in res if set(r.get("modes") or []) &
+            {"HIGHSPEED_RAIL", "LONG_DISTANCE", "REGIONAL_RAIL"}]
+    if not cand:
+        raise ValueError("kein Bahntreffer")
+    exact = [r for r in cand
+             if _norm_name(r.get("name")) == _norm_name(name)]
+    return (exact or cand)[0]["id"]
+
+def fetch_stoptimes(name, cache):
+    """Stoptimes holen; bei Fehler (z. B. 404 nach Feed-Rollover)
+    ID einmal frisch aufloesen, Cache aktualisieren, erneut versuchen."""
+    sid = cache.get(name)
+    if not sid:
+        sid = cache[name] = resolve_station_id(name)
+        time.sleep(0.3)
+    try:
+        return get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
+                                     "withAlerts": "true"})
+    except Exception:
+        fresh = resolve_station_id(name)
+        time.sleep(0.3)
+        if fresh == sid:
+            raise
+        cache[name] = fresh
+        return get("/v6/stoptimes", {"stopId": fresh, "n": 100, "mode": MODES,
+                                     "withAlerts": "true"})
+
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
 
@@ -177,16 +212,7 @@ def main():
     errors, ok, found = [], 0, {}
     for name in STATIONS:
         try:
-            sid = cache.get(name)
-            if not sid:
-                res = get("/v1/geocode", {"text": name, "type": "STOP"})
-                cand = [r for r in res if set(r.get("modes") or []) &
-                        {"HIGHSPEED_RAIL", "LONG_DISTANCE", "REGIONAL_RAIL"}]
-                if not cand: raise ValueError("kein Bahntreffer")
-                sid = cache[name] = cand[0]["id"]
-                time.sleep(0.3)
-            data = get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
-                                         "withAlerts": "true"})
+            data = fetch_stoptimes(name, cache)
             ok += 1
         except Exception as e:
             errors.append(f"{name}: {e}")
@@ -212,10 +238,11 @@ def main():
             date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
                     else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
             planned_hm = sched.astimezone(BERLIN).strftime("%H:%M") if sched else "?"
-            # Regionalzug-Namen (RE 5) wiederholen sich taeglich mehrfach:
-            # Planzeit+Ziel in den Key; Fernzug-Nummern sind je Tag eindeutig.
+            # Regionalzug-Namen (IR13, RE 5) wiederholen sich taeglich
+            # mehrfach: Planzeit+Ziel immer in den Key, sonst fallen
+            # mehrere Ausfaelle desselben Tages auf einen zusammen.
+            # Fernzug-Nummern sind je Tag eindeutig.
             key = (f"{train}|{date}" if category == "Fernverkehr"
-                   or any(ch.isdigit() for ch in train)
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
             reason = "; ".join(alerts_of(st))[:300] or None
             kat_rang, kat_label = zugkategorie(train, category, mode)
