@@ -165,6 +165,12 @@ def main():
             except Exception:
                 pass
         logbuch = None
+        # Willkommen-Pending auch ohne neue Joins abarbeiten (Rate-Limit-Queue)
+        try:
+            from willkommen import welcome_joins as _wj
+            _wj({"joins": []})
+        except Exception:
+            pass
         if new_updates:
             parsed = parse_updates(new_updates, offset)
             if parsed["joins"] or parsed["leaves"]:
