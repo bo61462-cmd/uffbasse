@@ -175,7 +175,7 @@ RELEVANT_FOREIGN = re.compile(
     r"kettenpflicht|schneekette|unfall|"
     r"volledig dicht|afgesloten|zwaar ongeval|ongeval|"
     r"accident|fermée|fermeture|sortie fermée|"
-    r"wypadek|zamknięt|nehoda|uzavírka|incidente|chiusa|"
+    r"wypadek|zamknięt|zablokowan|nie żyje|nehoda|uzavírka|incidente|chiusa|"
     r"baleset|lezárva|ulykke|spærret|nesreča|zaprta|"
     r"accidente|cortada|cierre|acidente|encerrada|"
     r"prometna nesreća|zatvorena|nehoda|uzavretá|"
@@ -185,7 +185,7 @@ JAM_ONLY = re.compile(r"(stau|file|korek|coda|torlódás|zastoj|\bkø\b|bouchon|
 ROAD_CONTEXT = re.compile(
     r"(autobahn|schnellstraße|snelweg|autostrada|dálnice|autópálya|motorvej|"
     r"avtocesta|autoroute|autopista|autoestrada|autocesta|diaľnica|főút|"
-    r"fernstraße|landstraße|hauptstraße|\b[AMNE]\s?\d{1,3}\b|tunnel|pass)", re.I)
+    r"fernstraße|landstraße|hauptstraße|\b[AMNE]\s?\d{1,3}\b|\b(DK|DW)\s?\d{1,3}\b|tunnel|pass)", re.I)
 def foreign_relevant(title, source):
     country = GAS_SOURCE_COUNTRY.get(source, "")
     if re.search(r"(gyárban|fabrik|factory|usine|fábrica|tvornica)", title, re.I):
@@ -536,12 +536,22 @@ def route_google(rep, idx):
             out.append((int(chat_id), token, label))
 
     title, blob = rep["title"], f"{rep['title']} {rep['text']}"
+    # Uebersichts-Ticker ("Verkehr in Hessen: ...") sind keine akute
+    # Einzelmeldung, wiederholen sich und veralten schnell -> nie routen.
+    if re.match(r"Verkehr in (Hessen|Mittelhessen|Nordhessen|Südhessen|"
+                r"Rhein-Main|Deutschland)\b", title):
+        return []
     for country, (cid, token) in GOOGLE_FOREIGN.items():
         if re.search(rf"\b{re.escape(country)}\b", title):
             add(cid, token, f"Blitzer.{token}")
             add(EUROPA, "Europa", "Blitzer.Europa")
             break
-    if re.search(r"Frankfurt\s*\(Oder\)|Frankfurt/Oder", title):
+    if re.search(r"Offenbach\s+a\.?\s*d\.?\s+Queich|Offenbach an der Queich", title):
+        # Offenbach a. d. Queich ist Rheinland-Pfalz, nie Offenbach/Hessen/Hauptgruppe
+        lt = find_target(idx, "Rheinland-Pfalz", prefer_city=False)
+        if lt:
+            add(lt["chat_id"], "Rheinland-Pfalz", lt["name"])
+    elif re.search(r"Frankfurt\s*\(Oder\)|Frankfurt/Oder", title):
         # Klaus 28.12.2026: Frankfurt (Oder) ist Brandenburg, nie Hauptgruppe 069
         add(BRANDENBURG, "Brandenburg", "Blitzer.Brandenburg-Uckermark")
     elif re.search(r"\bBerlin\b", title):
@@ -644,8 +654,18 @@ def collect_google_news():
     return uniq, sources
 
 
+def strip_publisher(title):
+    """Google-News-Titel enden auf " - Publisher"/" | Publisher"; Queue behaelt
+    ihn, Direkt-Spiegel strippt ihn. Einheitlich strippen, sonst kein Dedup
+    zwischen Queue und Direkt-Spiegel und Publisher-Orte (Frankfurter
+    Rundschau) routen falsch."""
+    t = re.sub(r"\s+[\-\|]\s+[^\-\|]{2,40}$", "", (title or "").strip())
+    return t.strip() or (title or "").strip()
+
+
 def gas_fingerprint(title):
-    return hashlib.sha1(re.sub(r"[^a-z0-9äöüß ]", "", title.lower()).encode()).hexdigest()[:16]
+    t = strip_publisher(title).lower()
+    return hashlib.sha1(re.sub(r"[^a-z0-9äöüß ]", "", t).encode()).hexdigest()[:16]
 
 
 def route_gas(rep, idx):
@@ -657,7 +677,14 @@ def route_gas(rep, idx):
         if cid and int(cid) not in seen_ids:
             seen_ids.add(int(cid)); out.append((int(cid), token, label))
     if country:
-        # Grenzfall: deutscher Ort im Titel schlaegt Feed-Land (streng regional)
+        # Grenzfall: deutscher Ort im Titel schlaegt Feed-Land (streng regional).
+        # Auch Grenzorte ohne eigene Stadtgruppe (z. B. Siegsdorf/Bayern im
+        # AT-Feed) nie ins Ausland routen.
+        if re.search(r"\b(Siegsdorf|Traunstein|Rosenheim|Passau|Freilassing|"
+                     r"Berchtesgaden|Garmisch|Kempten|Lindau|Füssen|Bad Reichenhall|"
+                     r"Mühldorf|Altötting|Deggendorf|Straubing)\b", rep["title"]):
+            rep2 = dict(rep); rep2.setdefault("topic", "Ausland Fernstraßen")
+            return route_google(rep2, idx)
         for city in GOOGLE_CITIES:
             if re.search(rf"\b{re.escape(city)}\b", rep["title"]):
                 rep2 = dict(rep); rep2.setdefault("topic", "Ausland Fernstraßen")
@@ -675,11 +702,11 @@ def route_gas(rep, idx):
     return route_google(rep2, idx)
 
 
-def _sheets_cli(*args):
+def _sheets_cli(*args, timeout=60):
     """Sheets-Connector-CLI (Klaus 28.12.2026 20:41: Tabelle fuer
     Connector-Konto freigeben, das Einfache). Kein Secret im Code."""
     out = subprocess.run(["/opt/hatch/bin/hatch_gws_cli", "sheets", *args],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, timeout=timeout)
     txt = out.stdout.strip()
     # CLI haengt retrieved_at an / gibt JSON; erstes JSON-Objekt parsen
     try:
@@ -700,7 +727,7 @@ def _gas_sheet_rows(cfg):
         return None
     data = _sheets_cli("spreadsheets", "values", "get", "--params",
                        json.dumps({"spreadsheetId": sid,
-                                   "range": "GAS-RSS-Queue!A1:I2000"}))
+                                   "range": "GAS-RSS-Queue!A1:I10000"}))
     if data.get("error"):
         raise RuntimeError(str(data["error"])[:300])
     vals = data.get("values", [])
@@ -713,7 +740,7 @@ def _gas_sheet_rows(cfg):
         row["_sheet_row"] = n
         if str(row.get("status", "")).strip() == "new":
             rows.append(row)
-    return rows[-200:]
+    return rows  # alle status=new; gepruefte Zeilen werden routed markiert
 
 
 def collect_gas_queue(test_file=None):
@@ -750,18 +777,31 @@ def gas_mark_routed(fingerprints):
         # status-Spalte G auf routed setzen (braucht Bearbeiten-Freigabe)
         rows = _gas_sheet_rows(cfg) or []
         fps = set(fingerprints)
-        data = [{"range": f"GAS-RSS-Queue!G{r['_sheet_row']}",
-                 "values": [["routed"]]}
-                for r in rows if r.get("fingerprint") in fps]
-        if not data:
+        sheet_rows = sorted(r["_sheet_row"] for r in rows
+                            if r.get("fingerprint") in fps)
+        if not sheet_rows:
             return {"marked": 0}
-        res = _sheets_cli("spreadsheets", "values", "batchUpdate", "--params",
-                          json.dumps({"spreadsheetId": cfg["spreadsheet_id"]}),
-                          "--json", json.dumps({"valueInputOption": "RAW",
-                                                "data": data}))
-        if res.get("error"):
-            raise RuntimeError(str(res["error"])[:300])
-        return {"marked": len(data)}
+        # Zusammenhaengende Zeilen als EIN Bereich (200 Einzel-Ranges
+        # liefen 28.12. in den 60s-Timeout der Freigabekarte).
+        data, start, prev = [], sheet_rows[0], sheet_rows[0]
+        for n in sheet_rows[1:] + [None]:
+            if n is None or n != prev + 1:
+                data.append({"range": f"GAS-RSS-Queue!G{start}:G{prev}",
+                             "values": [["routed"]] * (prev - start + 1)})
+                start = n
+            prev = n if n is not None else prev
+        marked = 0
+        for i in range(0, len(data), 50):
+            chunk = data[i:i + 50]
+            res = _sheets_cli("spreadsheets", "values", "batchUpdate", "--params",
+                              json.dumps({"spreadsheetId": cfg["spreadsheet_id"]}),
+                              "--json", json.dumps({"valueInputOption": "RAW",
+                                                    "data": chunk}),
+                              timeout=300)
+            if res.get("error"):
+                raise RuntimeError(str(res["error"])[:300])
+            marked += sum(len(c["values"]) for c in chunk)
+        return {"marked": marked, "ranges": len(data)}
     if not cfg.get("endpoint") or not cfg.get("secret"):
         return None
     req = urllib.request.Request(cfg["endpoint"], method="POST",
@@ -788,6 +828,7 @@ def collect_gas_foreign_direct():
             src_el = it.find("source")
             publisher = clean(src_el.text if src_el is not None else "")
             title = re.sub(rf"\s+-\s+{re.escape(publisher)}$", "", raw) if publisher else raw
+            title = strip_publisher(title)
             try:
                 pub = parsedate_to_datetime(it.findtext("pubDate") or "")
                 if pub.tzinfo is None: pub = pub.replace(tzinfo=timezone.utc)
@@ -1007,9 +1048,23 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
             qrows, qstat = [], {"status": f"error: {e}"}
         result["gas_queue"].update(qstat)
         greps = []
+        routed_fps = []  # jede gepruefte Queue-Zeile wird routed markiert,
+        # sonst bleibt der Rueckstau (status=new) fuer immer stehen und
+        # das Lesefenster kommt nie bei frischen Zeilen an.
+        skipped_counts = {}
+        def gas_skip(reason, title=""):
+            skipped_counts[reason] = skipped_counts.get(reason, 0) + 1
+            if len(result["gas_queue"]["skipped"]) < 50:
+                result["gas_queue"]["skipped"].append(
+                    {"title": title[:60], "reason": reason})
         for row in qrows:
             title = clean(row.get("title"))
+            if str(row.get("source", "")).startswith("Google News"):
+                title = strip_publisher(title)
             if not title:
+                if row.get("fingerprint"):
+                    routed_fps.append(row["fingerprint"])
+                gas_skip("kein Titel")
                 continue
             try:
                 pub = parsedate_to_datetime(row.get("published") or "")
@@ -1018,15 +1073,24 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                 try:
                     pub = datetime.fromisoformat(str(row.get("received_at")).replace("Z", "+00:00"))
                 except Exception:
+                    if row.get("fingerprint"):
+                        routed_fps.append(row["fingerprint"])
+                    gas_skip("kein Datum", title)
                     continue
             if not (-1 <= (now_utc - pub).total_seconds() / 3600 <= GOOGLE_MAX_AGE_H):
-                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "zu alt"})
+                if row.get("fingerprint"):
+                    routed_fps.append(row["fingerprint"])
+                gas_skip("zu alt", title)
                 continue
             if not GAS_EVENT.search(title) and not GOOGLE_EVENT.search(title):
-                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "kein Ereignis"})
+                if row.get("fingerprint"):
+                    routed_fps.append(row["fingerprint"])
+                gas_skip("kein Ereignis", title)
                 continue
             if row.get("source") in GAS_SOURCE_COUNTRY and not foreign_relevant(title, row.get("source","")):
-                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "nicht relevant/akut (kein kleiner Stau)"})
+                if row.get("fingerprint"):
+                    routed_fps.append(row["fingerprint"])
+                gas_skip("nicht relevant/akut (kein kleiner Stau)", title)
                 continue
             fp = gas_fingerprint(title)
             greps.append({"id": "gas-" + fp, "fingerprint": fp,
@@ -1042,19 +1106,25 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
         result["gas_queue"]["direct_found"] = len(direct)
         pending = st.setdefault("google_pending", [])
         pending_ids = {p["id"] for p in pending}
-        routed_fps = []
         foreign_bundle = {}  # Ausland sofort buendeln, nie ueber Nacht parken
+        # Dedup auch gegen bereits gepostete Titel (normalisiert): alte
+        # Direkt-Posts koennen Publisher-Suffix im Titel haben.
+        posted_fps = {gas_fingerprint(x.get("title", ""))
+                      for x in st.get("posted", [])}
         for rep in greps + direct:
-            if rep["id"] in seen or rep["id"] in monitor_seen or rep["id"] in pending_ids:
-                result["gas_queue"]["skipped"].append({"id": rep["id"], "reason": "dedup"})
+            if (rep["id"] in seen or rep["id"] in monitor_seen
+                    or rep["id"] in pending_ids
+                    or rep.get("fingerprint") in posted_fps):
+                gas_skip("dedup", rep["title"])
                 if rep.get("queue_fingerprint"):
                     routed_fps.append(rep["queue_fingerprint"])
                 continue
             targets = route_gas(rep, idx)
             if not targets:
                 seen.add(rep["id"])
-                result["gas_queue"]["skipped"].append(
-                    {"id": rep["id"], "title": rep["title"][:80], "reason": "kein sicheres Routing"})
+                gas_skip("kein sicheres Routing", rep["title"])
+                if rep.get("queue_fingerprint"):
+                    routed_fps.append(rep["queue_fingerprint"])
                 continue
             if rep["acute"]:
                 posts = send_to_targets(format_post(rep), targets, dry=dry)
@@ -1078,8 +1148,6 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                 seen.add(rep["id"])
                 for t in targets:
                     foreign_bundle.setdefault(t, []).append(rep)
-                if rep.get("queue_fingerprint"):
-                    routed_fps.append(rep["queue_fingerprint"])
                 result["gas_queue"]["queued"] += 1
             else:
                 seen.add(rep["id"])
@@ -1092,18 +1160,23 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                 result["gas_queue"]["queued"] += 1
         result["gas_queue"]["foreign_bundles"] = []
         for (chat_id, token, label), items in foreign_bundle.items():
-            posts = send_to_targets(format_bundle(items, label),
-                                    [(chat_id, token, label)], dry=dry)
-            if any(p.get("message_id") for p in posts):
-                for rep in items:
-                    monitor_seen.add(rep["id"])
-                    st.setdefault("posted", []).append(
-                        {"id": rep["id"], "title": rep["title"], "source": rep["source"],
-                         "posts": [p for p in posts if p.get("message_id")],
-                         "at": now_utc.isoformat()})
-            result["gas_queue"]["foreign_bundles"].append(
-                {"label": label, "items": len(items[:8]),
-                 "titles": [r["title"][:80] for r in items[:8]], "posts": posts})
+            for i in range(0, len(items), 8):  # nie kuerzen: 8er-Teile posten
+                chunk = items[i:i + 8]
+                posts = send_to_targets(format_bundle(chunk, label),
+                                        [(chat_id, token, label)], dry=dry)
+                if any(p.get("message_id") for p in posts):
+                    for rep in chunk:
+                        if rep.get("queue_fingerprint"):
+                            routed_fps.append(rep["queue_fingerprint"])
+                        monitor_seen.add(rep["id"])
+                        st.setdefault("posted", []).append(
+                            {"id": rep["id"], "title": rep["title"], "source": rep["source"],
+                             "posts": [p for p in posts if p.get("message_id")],
+                             "at": now_utc.isoformat()})
+                result["gas_queue"]["foreign_bundles"].append(
+                    {"label": label, "items": len(chunk),
+                     "titles": [r["title"][:80] for r in chunk], "posts": posts})
+        result["gas_queue"]["skipped_counts"] = skipped_counts
         if routed_fps and not dry and not gas_test_file:
             try:
                 result["gas_queue"]["marked"] = gas_mark_routed(routed_fps)
