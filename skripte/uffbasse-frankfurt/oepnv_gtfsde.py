@@ -121,6 +121,8 @@ REGION_TEXT = {
     "ÖPNV.VSN": ["göttingen", "goettingen", "northeim", "holzminden", "verkehrsverbund süd-niedersachsen", "goevb"],
     "ÖPNV.VRT": ["trier", "verkehrsverbund region trier", "stadtwerke trier", "bernkastel", "bitburg-prüm", "vulkaneifel"],
     "ÖPNV.NVM": ["würzburg", "wuerzburg", "schweinfurt", "nahverkehr mainfranken", "verkehrsverbund mainfranken", "würzburger versorgungs"],
+    "ÖPNV.VMT": ["erfurt", "weimar", "jena", "gotha", "verkehrsverbund mittelthüringen", "erfurter verkehrsbetriebe"],
+    "ÖPNV.VVW": ["rostock", "warnemünde", "warnemuende", "verkehrsverbund warnow", "rostocker straßenbahn"],
 }
 
 

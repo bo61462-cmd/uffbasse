@@ -101,6 +101,11 @@ REGIONS = {
                  "Gerolstein", "Bernkastel-Kues"],
     "ÖPNV.NVM": ["Würzburg Hbf", "Schweinfurt Hbf", "Kitzingen",
                  "Karlstadt (Main)", "Bad Kissingen"],
+    # Klaus 28.12.2026 21:31 CET: Sammelbecken -> VMT/VVW
+    "ÖPNV.VMT": ["Erfurt Hbf", "Weimar", "Jena Paradies",
+                 "Gotha", "Erfurt Anger"],
+    "ÖPNV.VVW": ["Rostock Hbf", "Warnemünde", "Rostock Kröpeliner Tor",
+                 "Bad Doberan", "Güstrow"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
 # Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.

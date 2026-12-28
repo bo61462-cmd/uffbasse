@@ -70,6 +70,19 @@ VERBUND_CHATS = {
     # groesste offene Verbunde GVH Hannover + MDV Leipzig/Halle.
     "ÖPNV.GVH": -1005723755991,
     "ÖPNV.MDV": -1006025613931,
+    # Klaus 28.12.2026 21:31 CET: Sammelbecken umgewidmet (Bayern
+    # Nord/Sued -> ein Blitzer.Bayern; kleine Bundesland-Kanaele ->
+    # Verbund-Ticker, 069 + Niedersachsen/Bremen bleiben).
+    "ÖPNV.NVM": -1001442826238,
+    "ÖPNV.AVV Augsburg": -1001255218299,
+    "ÖPNV.NVV": -5496494354,
+    "ÖPNV.VRT": -1001118821233,
+    "ÖPNV.KVV": -1001343687756,
+    "ÖPNV.VVO": -1001405903304,
+    "ÖPNV.marego": -1001480713977,
+    "ÖPNV.VMT": -1001432770808,
+    "ÖPNV.NAH.SH": -1005858975587,
+    "ÖPNV.VVW": -1005753135934,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -85,6 +98,16 @@ REGION_VERBUND = {
     "ÖPNV.Hannover": ["ÖPNV.GVH"],
     "ÖPNV.Leipzig": ["ÖPNV.MDV"],
     "ÖPNV.Halle": ["ÖPNV.MDV"],
+    "ÖPNV.NVM": ["ÖPNV.NVM"],
+    "ÖPNV.Augsburg": ["ÖPNV.AVV Augsburg"],
+    "ÖPNV.Kassel": ["ÖPNV.NVV"],
+    "ÖPNV.VRT": ["ÖPNV.VRT"],
+    "ÖPNV.Karlsruhe": ["ÖPNV.KVV"],
+    "ÖPNV.Dresden": ["ÖPNV.VVO"],
+    "ÖPNV.Magdeburg": ["ÖPNV.marego"],
+    "ÖPNV.VMT": ["ÖPNV.VMT"],
+    "ÖPNV.Kiel": ["ÖPNV.NAH.SH"],
+    "ÖPNV.VVW": ["ÖPNV.VVW"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
@@ -98,8 +121,6 @@ RNN_MIRROR_WORDS = ("wiesbaden", "mainz")
 VERBUND_PLATZHALTER_BEDARF = {
     "ÖPNV.VAB": "Verkehrsgemeinschaft am Bayerischen Untermain (Stadt+Lkr. Aschaffenburg, Lkr. Miltenberg; RMV-Uebergangstarif)",
     "ÖPNV.VSN": "Verkehrsverbund Süd-Niedersachsen (Stadt+Lkr. Göttingen, Northeim, Holzminden)",
-    "ÖPNV.VRT": "Verkehrsverbund Region Trier (Stadt Trier, Trier-Saarburg, Bernkastel-Wittlich, Vulkaneifel, Bitburg-Prüm)",
-    "ÖPNV.NVM": "Nahverkehr Mainfranken (Würzburg, Kitzingen, Main-Spessart, Schweinfurt, Bad Kissingen, Rhön-Grabfeld, Haßberge; ex VVM)",
 }
 CHATS = {r: VERBUND_CHATS[v[0]] for r, v in REGION_VERBUND.items()}
 CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(REGION_VERBUND))
@@ -175,11 +196,18 @@ def mark_seen(state_file, records):
     seen = state.setdefault("seen", {})
     now = datetime.now(timezone.utc).isoformat()
     for r in records:
+        # Private Laufzeit-Felder (_source, _verbund_ok als set usw.)
+        # nie in den State schreiben (Crash 28.12.2026 21:29 CET:
+        # set nicht JSON-serialisierbar, State-Datei zerstoert).
         seen[r["key"]] = {**{k: v for k, v in r.items()
-                             if k != "_source"}, "last_seen": now}
+                             if not k.startswith("_")},
+                          "last_seen": now}
     state["last_check"] = now
     os.makedirs(HIDDEN, exist_ok=True)
-    json.dump(state, open(path, "w"), ensure_ascii=False, indent=1)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
 
 
 def post(chat_id, text):
@@ -463,7 +491,9 @@ def main():
                   or r["key"] in city_only_keys]
             if ok:
                 mark_seen(state_files[src], ok)
-    out = json.dumps(report, ensure_ascii=False, indent=1)
+    out = json.dumps(report, ensure_ascii=False, indent=1,
+                     default=lambda o: sorted(o)
+                     if isinstance(o, (set, frozenset)) else str(o))
     if args.report:
         with open(args.report, "w") as f:
             f.write(out + "\n")
