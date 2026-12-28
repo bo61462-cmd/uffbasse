@@ -27,7 +27,7 @@ Aufruf: --seed | --once [--dry-run] | --daemon [--interval 300]
 State/Log: hidden_files/uffbasse/rss-telegram-daemon-state.json / .log.jsonl
 Stop: kill $(cat hidden_files/uffbasse/rss-telegram-daemon.pid)
 """
-import argparse, fcntl, hashlib, json, re, sys, time, urllib.parse, urllib.request
+import argparse, fcntl, hashlib, json, re, subprocess, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -675,17 +675,65 @@ def route_gas(rep, idx):
     return route_google(rep2, idx)
 
 
+def _sheets_cli(*args):
+    """Sheets-Connector-CLI (Klaus 28.12.2026 20:41: Tabelle fuer
+    Connector-Konto freigeben, das Einfache). Kein Secret im Code."""
+    out = subprocess.run(["/opt/hatch/bin/hatch_gws_cli", "sheets", *args],
+                         capture_output=True, text=True, timeout=60)
+    txt = out.stdout.strip()
+    # CLI haengt retrieved_at an / gibt JSON; erstes JSON-Objekt parsen
+    try:
+        return json.loads(txt)
+    except Exception:
+        i = txt.find("{")
+        if i >= 0:
+            try:
+                return json.loads(txt[i:])
+            except Exception:
+                pass
+    raise RuntimeError((out.stderr or txt or "sheets cli leer")[:300])
+
+
+def _gas_sheet_rows(cfg):
+    sid = cfg.get("spreadsheet_id")
+    if not sid:
+        return None
+    data = _sheets_cli("spreadsheets", "values", "get", "--params",
+                       json.dumps({"spreadsheetId": sid,
+                                   "range": "GAS-RSS-Queue!A1:I2000"}))
+    if data.get("error"):
+        raise RuntimeError(str(data["error"])[:300])
+    vals = data.get("values", [])
+    if not vals:
+        return []
+    head = [str(h).strip() for h in vals[0]]
+    rows = []
+    for n, v in enumerate(vals[1:], start=2):
+        row = {head[i]: (v[i] if i < len(v) else "") for i in range(len(head))}
+        row["_sheet_row"] = n
+        if str(row.get("status", "")).strip() == "new":
+            rows.append(row)
+    return rows[-200:]
+
+
 def collect_gas_queue(test_file=None):
-    """Liest status=new aus GAS-Web-App (Config hidden) oder Test-JSON.
-    Ohne Config: ehrlich not_configured, Direkt-Spiegel traegt Ausland."""
+    """Liest status=new: bevorzugt Sheets-Connector (Tabelle freigegeben),
+    sonst GAS-Web-App (Config hidden) oder Test-JSON."""
     if test_file:
         data = json.loads(Path(test_file).read_text())
         rows = data.get("rows", data if isinstance(data, list) else [])
         return rows, {"status": "test_file", "rows": len(rows)}
     cfg = load_json(GAS_CONFIG, {})
+    if cfg.get("spreadsheet_id"):
+        try:
+            rows = _gas_sheet_rows(cfg)
+            return rows, {"status": "ok_sheets_connector", "rows": len(rows)}
+        except Exception as e:
+            return [], {"status": f"error_sheets: {e}",
+                        "hint": "Tabelle IFTTT-Sammelstelle fuer Connector-Konto freigeben"}
     if not cfg.get("endpoint") or not cfg.get("secret"):
         return [], {"status": "not_configured",
-                    "hint": "Klaus: GAS-Web-App bereitstellen + QUEUE_SECRET, URL/Secret in gas-queue-config.json"}
+                    "hint": "Tabelle fuer Connector-Konto freigeben oder GAS-Web-App bereitstellen"}
     url = cfg["endpoint"] + "?" + urllib.parse.urlencode(
         {"secret": cfg["secret"], "limit": 200})
     data = json.loads(fetch(url))
@@ -696,7 +744,25 @@ def collect_gas_queue(test_file=None):
 
 def gas_mark_routed(fingerprints):
     cfg = load_json(GAS_CONFIG, {})
-    if not cfg.get("endpoint") or not cfg.get("secret") or not fingerprints:
+    if not fingerprints:
+        return None
+    if cfg.get("spreadsheet_id"):
+        # status-Spalte G auf routed setzen (braucht Bearbeiten-Freigabe)
+        rows = _gas_sheet_rows(cfg) or []
+        fps = set(fingerprints)
+        data = [{"range": f"GAS-RSS-Queue!G{r['_sheet_row']}",
+                 "values": [["routed"]]}
+                for r in rows if r.get("fingerprint") in fps]
+        if not data:
+            return {"marked": 0}
+        res = _sheets_cli("spreadsheets", "values", "batchUpdate", "--params",
+                          json.dumps({"spreadsheetId": cfg["spreadsheet_id"]}),
+                          "--json", json.dumps({"valueInputOption": "RAW",
+                                                "data": data}))
+        if res.get("error"):
+            raise RuntimeError(str(res["error"])[:300])
+        return {"marked": len(data)}
+    if not cfg.get("endpoint") or not cfg.get("secret"):
         return None
     req = urllib.request.Request(cfg["endpoint"], method="POST",
         data=json.dumps({"secret": cfg["secret"], "fingerprints": fingerprints}).encode(),
