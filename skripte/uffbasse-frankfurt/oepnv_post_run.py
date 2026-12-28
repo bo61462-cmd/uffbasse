@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oepnv_operator import merge_operator as _merge_operator
 from oepnv_stadt_routing import CITY_TARGETS, route_candidates as _stadt_route
 from oepnv_region_cutoff import target_left
+from oepnv_strassen_spiegel import spiegle as _strassen_spiegel
 
 BERLIN = ZoneInfo("Europe/Berlin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +66,10 @@ VERBUND_CHATS = {
     "ÖPNV.MVV": -1005829887578,
     "ÖPNV.VVS": -1005815329122,
     "ÖPNV.VGN": -1006053361111,
+    # Klaus 28.12.2026 21:29 CET: 2 neue 123-Platzhalter,
+    # groesste offene Verbunde GVH Hannover + MDV Leipzig/Halle.
+    "ÖPNV.GVH": -1005723755991,
+    "ÖPNV.MDV": -1006025613931,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -77,6 +82,9 @@ REGION_VERBUND = {
     "ÖPNV.München": ["ÖPNV.MVV"],
     "ÖPNV.Stuttgart": ["ÖPNV.VVS"],
     "ÖPNV.Nürnberg": ["ÖPNV.VGN"],
+    "ÖPNV.Hannover": ["ÖPNV.GVH"],
+    "ÖPNV.Leipzig": ["ÖPNV.MDV"],
+    "ÖPNV.Halle": ["ÖPNV.MDV"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
@@ -424,6 +432,16 @@ def main():
         stadt_ok = False
         report["stadt_oepnv"] = {"error": str(e)}
         report["errors"].append(f"stadt_oepnv: {e}")
+    # Klaus 28.12.2026 21:29 CET: Verkehrsunfaelle/Sperrungen/
+    # Gefahren mit Strassenbezug aus OePNV-Tickern regional in die
+    # normalen Blitzer/Stadt/Autobahn-Gruppen spiegeln, reine
+    # OePNV-Verspaetungen nicht (oepnv_strassen_spiegel.py).
+    try:
+        report["strassen_spiegel"] = _strassen_spiegel(
+            accepted, post, dry_run=args.dry_run, now=now)
+    except Exception as e:
+        report["strassen_spiegel"] = {"error": str(e)}
+        report["errors"].append(f"strassen_spiegel: {e}")
     if not args.dry_run:
         # Kennungen erst nach Erfolg markieren; quellenübergreifend
         # unterdrückte ebenfalls (sonst kämen sie jeden Lauf wieder).
