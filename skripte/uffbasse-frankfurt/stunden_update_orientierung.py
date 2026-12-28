@@ -18,7 +18,9 @@ Orientierung, damit der Fehler nicht wieder passiert:
    OePNV.Zentrale, eigener Takt), Bahn.Ticker (eigener
    5-Minuten-Takt), FlixBus/FlixTrain.Ticker, RheinMain.Aktuell (nur
    Grosslagen-Kopplung), Talk with the Bot (Austausch, keine
-   Sichtungen), Plauder-Info (nur Promo), internes Ziel
+   Sichtungen), Community Chat (Austausch, keine Blitzer-/Stau-
+   Meldungen, Klaus 28.12.2026 23:17 CET), Plauder-Info (nur
+   Promo), internes Ziel
    (eigenes internes Stunden-Update, nie oeffentlich nennen/
    verlinken, kein Uffbasse-Branding), fremde/Phase-out-Gruppen.
    KEINE Ausnahme verknuepfte Kanaele (Klaus 14.12.2026 21:52):
@@ -122,6 +124,7 @@ AUSNAHMEN = {
     "flixbus_ticker": "eigener Ticker, kein Stunden-Update",
     "rheinmain_aktuell": "nur Grosslagen-Kopplung, kein Stunden-Update",
     "talk_with_the_bot": "Austausch, keine Sichtungen, kein Stunden-Update",
+    "community_chat": "Austausch, keine Blitzer-/Stau-Meldungen, kein Stunden-Update (Klaus 28.12.2026 23:17 CET)",
     # KEINE Ausnahme: verknuepfte Kanaele BlitzerBerlin und
     # Uffbasse.Wiesbaden/Mainz bekommen eigenes Stunden-Update
     # direkt in den Kanal (Klaus 14.12.2026 21:52).
@@ -285,7 +288,7 @@ NEUE_BLITZER_ZIELE_2026_12_15 = {
     "Blitzer.Magdeburg-Altmark-Salzland": "Magdeburg, Altmark, Boerde, Jerichower Land & Salzlandkreis (Bernburg, Schoenebeck, Stassfurt); A2/A14/A36, Sachsen-Anhalt",
     "Blitzer.Göppingen": "Goeppingen & Landkreis Goeppingen (Geislingen/Steige, Eislingen, Uhingen, Ebersbach, Donzdorf); A8 B10/B297/B466, Baden-Wuerttemberg",
     "Blitzer.Garmisch-Tirol-Südtirol": "Garmisch-Partenkirchen, Mittenwald, Murnau, Oberammergau, Tirol AT (Innsbruck, Seefeld, Telfs, Hall, Schwaz, Landeck, Imst, Oetztal, Zillertal, Lienz/Osttirol; Reutte/Ausserfern + Kitzbuehel Grenzorte uebergreifend) & Suedtirol IT (Bozen/Bolzano, Meran/Merano, Brixen/Bressanone, Bruneck/Brunico, Sterzing/Vipiteno, Brennerachse) zweisprachig DE/IT; Woergl/Kufstein primaer Rosenheim, Freilassing-Salzburg oestlich; A12/A13/A22 A95, Bayern/AT/IT",
-    "Blitzer.Brandenburg-Uckermark": "Brandenburg ausserhalb Berlin-Potsdam-Umland inkl. Uckermark (Prenzlau, Schwedt/Oder, Angermuende, Templin, A11); KEINE reinen Berlin-Meldungen (A100, Stadt Berlin) hier, die nur in Berlin-Ziele; Cottbus/Frankfurt-Oder/Neuruppin eigene Ziele",
+    "Blitzer.Brandenburg-Uckermark": "Brandenburg ausserhalb Berlin-Potsdam-Umland inkl. Uckermark (Prenzlau, Schwedt/Oder, Angermuende, Templin, A11); KEINE reinen Berlin-Meldungen (A100, Stadt Berlin) hier, die nur in Berlin-Ziele; Cottbus/Frankfurt-Oder/Neuruppin eigene Ziele; KEINE Lausitz-Meldungen hier (Klaus 28.12.2026 23:12 CET, Forst (Lausitz) fehlplatziert): Cottbus, Forst (Lausitz), Spremberg, Guben, Senftenberg, Finsterwalde, Herzberg, Luebbenau, Calau, Luckau, Elsterwerda, Bad Liebenwerda, Doberlug-Kirchhain, Neu-Seeland nur Blitzer.Cottbus-Lausitz (+ ggf. lokal Elbe-Elster-Oberspreewald), NICHT Brandenburg-Uckermark",
     "Blitzer.Tübingen-Reutlingen-Zollernalb": "Tuebingen, Reutlingen, Zollernalbkreis (Balingen, Albstadt, Hechingen) & Landkreis Sigmaringen; Bodensee Grenzorte uebergreifend, Stuttgart-Umland noerdlich",
     "Blitzer.Karlsruhe-Baden-Baden-Haguenau": "Karlsruhe, Landkreis Karlsruhe, Baden-Baden, Rastatt-Grenzorte + Grand Est Haguenau/Bas-Rhin-Nord FR (Wissembourg/Lauterbourg Grenzorte Vorderpfalz) zweisprachig DE/FR; Spiegel Landkreis Suedliche Weinstrasse (Landau, Bad Bergzabern, Edenkoben, Annweiler, Herxheim, Kandel primaer Vorderpfalz) hierher und Karlsruhe/Baden-Baden-Grenzorte Vorderpfalz, Dedup je Ziel; Strassburg bei Offenburg, Colmar/Mulhouse bei Freiburg-Basel",
     "Blitzer.Offenburg-Ortenau-Kehl-Strassburg": "Offenburg, Ortenaukreis, Kehl + Grand Est Strassburg/Bas-Rhin-Sued FR zweisprachig DE/FR; Haguenau bei Karlsruhe, Colmar/Mulhouse bei Freiburg-Basel",

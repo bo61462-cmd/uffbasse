@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 import sys as _sys
 _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oepnv_operator import enrich as _operator_enrich
+from coverage_note import coverage_note
 
 BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
@@ -312,7 +313,7 @@ def main():
                     if not args.regions or any(x.strip().lower() in r.lower()
                                                for x in args.regions.split(","))]
     for region, stations in region_items:
-        ok, found = 0, {}
+        ok, found, missing_stations = 0, {}, []
         for name in stations:
             try:
                 sid = cache.get(name)
@@ -328,6 +329,7 @@ def main():
                 ok += 1
             except Exception as e:
                 errors.append(f"{region}/{name}: {e}")
+                missing_stations.append(name)
                 continue
             for st in data.get("stopTimes", []):
                 mode = st.get("mode")
@@ -407,7 +409,10 @@ def main():
                                   if tid and v.get("trip_id") == tid
                                   and v.get("cancelled") == cancelled), None)
                 if same_trip:
-                    if delay > found[same_trip]["delay_min"]:
+                    # Ausfall: frueheste Haltestelle (Start) behalten.
+                    if cancelled and (rec.get("planned") or "99:99") < (found[same_trip].get("planned") or "99:99"):
+                        found[same_trip] = rec
+                    elif delay > found[same_trip]["delay_min"]:
                         found[same_trip] = rec
                 elif key not in found or delay > found[key]["delay_min"]:
                     found[key] = rec
@@ -442,6 +447,8 @@ def main():
                     if rec.get("trip_id"):
                         seen_trip_ids.add((region, rec["trip_id"]))
         regions[region] = {"stations_ok": ok, "stations_total": len(stations),
+                           "stations_missing": missing_stations,
+                           "coverage_note": coverage_note(ok, len(stations), missing_stations),
                            "found_total": len(found), "candidates": candidates,
                            "suppressed": suppressed}
     cutoff = datetime.now(BERLIN).date().toordinal() - 2

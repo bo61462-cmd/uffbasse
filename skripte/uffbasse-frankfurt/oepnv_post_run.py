@@ -93,6 +93,13 @@ VERBUND_CHATS = {
     "ÖPNV.OWL": -1005872755602,
     "ÖPNV.VBN": -1005906376632,
     "ÖPNV.AVV Aachen": -1005896856765,
+    # Klaus 28.12.2026 23:18 CET: uebrige 5 freie 123er, groesste
+    # city-only Verbunde zuerst. Jetzt 33 Verbund-Ticker, 0 city-only.
+    "ÖPNV.WestfalenTarif": -1005980449469,
+    "ÖPNV.VMS": -1005600518302,
+    "ÖPNV.VRB": -1005923487442,
+    "ÖPNV.saarVV": -1005605416498,
+    "ÖPNV.RVF": -1005912067075,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -124,6 +131,11 @@ REGION_VERBUND = {
     "ÖPNV.Bielefeld": ["ÖPNV.OWL"],
     "ÖPNV.Bremen": ["ÖPNV.VBN"],
     "ÖPNV.Aachen": ["ÖPNV.AVV Aachen"],
+    "ÖPNV.Münster": ["ÖPNV.WestfalenTarif"],
+    "ÖPNV.Chemnitz": ["ÖPNV.VMS"],
+    "ÖPNV.Braunschweig": ["ÖPNV.VRB"],
+    "ÖPNV.Saarbrücken": ["ÖPNV.saarVV"],
+    "ÖPNV.Freiburg": ["ÖPNV.RVF"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
@@ -239,6 +251,25 @@ def bundle_lines(cands):
     """Zeilen eines Sammelposts. Ausfaelle gleicher Linie/Linienweg
     nur mit einzelnen Planabfahrten buendeln (Klaus 22:59 CET)."""
     lines, groups, order = [], {}, []
+    # Klaus 29.12.2026: Ausfall einmal je Kurs (trip_id), frueheste
+    # Haltestelle/Planzeit, nicht je Haltestelle (S4 MDV unuebersichtlich).
+    _agg = {}
+    for c in cands:
+        if c.get("cancelled") and c.get("trip_id"):
+            k = (c["trip_id"], c.get("date"))
+            old = _agg.get(k)
+            if old is None or (c.get("planned") or "99:99") < (old.get("planned") or "99:99"):
+                _agg[k] = c
+    if _agg:
+        _seen = set(); _cands = []
+        for c in cands:
+            if c.get("cancelled") and c.get("trip_id"):
+                k = (c["trip_id"], c.get("date"))
+                if k in _seen: continue
+                _seen.add(k); _cands.append(_agg[k])
+            else:
+                _cands.append(c)
+        cands = _cands
     for c in cands:
         zeile = c["zeile"]
         if c.get("cancelled") and c.get("planned") and c.get("station") \
@@ -321,6 +352,17 @@ def main():
                 "suppressed": 0, "suppressed_keys": []}
         if data.get("stats"):
             info["stats"] = data["stats"]
+        # Klaus 29.12.2026: fehlende Stationen namentlich, nicht nur X/Y
+        cov = {}
+        for region, reg in data.get("regions", {}).items():
+            if reg.get("coverage_note"):
+                cov[region] = {"stations_ok": reg.get("stations_ok"),
+                               "stations_total": reg.get("stations_total"),
+                               "stations_missing": reg.get("stations_missing", []),
+                               "coverage_note": reg["coverage_note"]}
+        if cov:
+            info["coverage"] = cov
+            report.setdefault("coverage_notes", {}).update(cov)
         report["sources"][src] = info
         if data.get("fatal"):
             report["errors"].append(f"{src}: {data['fatal']}")
@@ -449,9 +491,16 @@ def main():
             for idx, chunk in enumerate(chunks, 1):
                 teil = (f" Teil {idx}/{len(chunks)}"
                         if len(chunks) > 1 else "")
+                cov_notes = []
+                for src_region in sorted({c.get("region") for c in cands}):
+                    note = (report.get("coverage_notes") or {}).get(src_region, {}).get("coverage_note")
+                    if note and note not in cov_notes:
+                        cov_notes.append(note)
+                cov_text = ("\n\n" + "\n".join(cov_notes)) if cov_notes and idx == len(chunks) else ""
                 text = (f"🚇 {region} – Störungen "
                         f"{now:%H:%M} Uhr{teil}\n\n"
                         + "\n".join(chunk)
+                        + cov_text
                         + "\n\nQuelle: " + "; ".join(src_labels))
                 entry["msg_ids"].append(post(chat_id, text))
             for c in cands:
@@ -468,7 +517,8 @@ def main():
     try:
         report["stadt_oepnv"] = _stadt_route(
             [c for c in accepted if not verbund_targets(c)],
-            post, dry_run=args.dry_run, now=now)
+            post, dry_run=args.dry_run, now=now,
+            covered_regions=set(REGION_VERBUND))
     except Exception as e:
         stadt_ok = False
         report["stadt_oepnv"] = {"error": str(e)}

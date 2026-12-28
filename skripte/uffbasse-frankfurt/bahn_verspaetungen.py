@@ -32,6 +32,9 @@ import argparse, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coverage_note import coverage_note
 
 BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
@@ -217,13 +220,6 @@ def resolve_route(st, station):
         return station, to, True
     return frm, None, True
 
-def coverage_note(ok, total):
-    """Ehrlicher Abdeckungs-Hinweis (Klaus 25.12.2026 02:38 CET):
-    nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
-    if total and ok < total:
-        return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
-                "abrufbar \u2013 Angaben k\u00f6nnen unvollst\u00e4ndig sein.")
-    return None
 
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
@@ -299,61 +295,64 @@ def format_post(records, stand=None):
 # (Rhein-Main/Ruhrgebiet/Rhein-Neckar) + 25 Stadt-Regionen
 # (Blitzer.<Stadt> & OePNV, Chat-ID aus Inventar, nie geraten).
 # Fernverkehr bleibt Bahn.Ticker (kein Regional-Flooding).
+# Verbund-Umbau Klaus 28.12.2026: lokaler OePNV NUR in reine
+# Verbund-Ticker, NICHT mehr in Stadtgruppen mit Verbund-Kanal
+# (Fehlrouten 28.12. 21:37: Duesseldorf/Dortmund/Hanau/RNN statt RMV).
+# Wiesbaden/Mainz gegenseitig RMV+RNN gespiegelt.
 REGIONAL_TICKER = {
-    "ÖPNV.Rhein-Main": (-1005887043914,
-                        ("frankfurt", "wiesbaden", "mainz", "darmstadt",
-                         "offenbach", "hanau")),
-    "ÖPNV.Ruhrgebiet": (-1006007130792,
-                        ("essen", "dortmund", "bochum", "duisburg",
-                         "oberhausen", "gelsenkirchen")),
-    "ÖPNV.Rhein-Neckar": (-1006053935371,
-                          ("mannheim", "heidelberg", "ludwigshafen",
-                           "speyer")),
+    "ÖPNV.RMV": (-1005659556784,
+                 ("frankfurt", "wiesbaden", "mainz", "darmstadt",
+                  "offenbach", "hanau")),
+    "ÖPNV.RNN": (-1005887043914, ("wiesbaden", "mainz")),
+    "ÖPNV.VRR": (-1006007130792,
+                 ("essen", "dortmund", "bochum", "duisburg",
+                  "oberhausen", "gelsenkirchen", "düsseldorf",
+                  "neuss")),
+    "ÖPNV.VRN": (-1006053935371,
+                 ("mannheim", "heidelberg", "ludwigshafen",
+                  "speyer")),
+    "ÖPNV.VBB": (-1006050542337,
+                 ("berlin", "frankfurtoder", "potsdam", "cottbus")),
+    "ÖPNV.VRS": (-1005984482883, ("köln", "bonn")),
+    "ÖPNV.HVV": (-1005758293557, ("hamburg",)),
+    "ÖPNV.MVV": (-1005829887578, ("münchen",)),
+    "ÖPNV.VVS": (-1005815329122, ("stuttgart",)),
+    "ÖPNV.VGN": (-1006053361111, ("nürnberg",)),
+    "ÖPNV.GVH": (-1005723755991, ("hannover",)),
+    "ÖPNV.VAB": (-1006003898135, ("aschaffenburg",)),
+    "ÖPNV.VSN": (-1006042609406, ("göttingen",)),
+    # Verbund-Umbau 28.12.2026 spaet: alle weiteren live Ticker.
+    # Fehlrouten 22:29: Frankfurt (Oder) -> VBB, Leipzig -> MDV.
+    "ÖPNV.MDV": (-1006025613931, ("leipzig", "halle")),
+    "ÖPNV.NVM": (-1001442826238, ("würzburg", "schweinfurt")),
+    "ÖPNV.AVV Augsburg": (-1001255218299, ("augsburg",)),
+    "ÖPNV.NVV": (-5496494354, ("kassel",)),
+    "ÖPNV.VRT": (-1001118821233, ("trier",)),
+    "ÖPNV.KVV": (-1001343687756, ("karlsruhe",)),
+    "ÖPNV.VVO": (-1001405903304, ("dresden",)),
+    "ÖPNV.marego": (-1001480713977, ("magdeburg",)),
+    "ÖPNV.VMT": (-1001432770808,
+                 ("erfurt", "weimar", "jena", "gera")),
+    "ÖPNV.NAH.SH": (-1005858975587,
+                    ("kiel", "lübeck", "flensburg")),
+    "ÖPNV.VVW": (-1005753135934,
+                 ("rostock", "schwerin", "greifswald",
+                  "stralsund", "neubrandenburg", "wismar")),
+    "ÖPNV.VOR Wien": (-1005957774836, ("wien",)),
+    "ÖPNV.OWL": (-1005872755602, ("bielefeld",)),
+    "ÖPNV.VBN": (-1005906376632,
+                 ("bremen", "bremerhaven", "oldenburg")),
+    "ÖPNV.AVV Aachen": (-1005896856765, ("aachen",)),
+    # Klaus 28.12.2026 23:18 CET: letzte 5 city-only -> Verbund.
+    "ÖPNV.WestfalenTarif": (-1005980449469, ("münster",)),
+    "ÖPNV.VMS": (-1005600518302, ("chemnitz", "zwickau")),
+    "ÖPNV.VRB": (-1005923487442, ("braunschweig", "wolfsburg",
+                                    "salzgitter")),
+    "ÖPNV.saarVV": (-1005605416498, ("saarbrücken",)),
+    "ÖPNV.RVF": (-1005912067075, ("freiburg",)),
 }
-# Stadt-Regionen ohne eigenen Ticker: Keyword -> Zielname im Inventar
-REGIONAL_STADT = {
-    "berlin": "Blitzer030 Berlin & ÖPNV",
-    "hamburg": "Blitzer.Hamburg & ÖPNV",
-    "münchen": "Blitzer.München & ÖPNV",
-    "köln": "Blitzer.Köln & ÖPNV", "bonn": "Blitzer.Bonn & ÖPNV",
-    "stuttgart": "Blitzer.Stuttgart & ÖPNV",
-    "hannover": "Blitzer.Hannover & ÖPNV",
-    "nürnberg": "Blitzer.Nürnberg & ÖPNV",
-    "leipzig": "Blitzer.Leipzig & ÖPNV",
-    "dresden": "Blitzer.Dresden & ÖPNV",
-    "bremen": "Blitzer.Bremen & ÖPNV",
-    "karlsruhe": "Blitzer.Karlsruhe & ÖPNV",
-    "aachen": "Blitzer.Aachen & ÖPNV",
-    "bielefeld": "Blitzer.Bielefeld & ÖPNV",
-    "kassel": "Blitzer.Kassel & ÖPNV",
-    "augsburg": "Blitzer.Augsburg & ÖPNV",
-    "braunschweig": "Blitzer.Braunschweig & ÖPNV",
-    "wolfsburg": "Blitzer.Braunschweig & ÖPNV",
-    "chemnitz": "Blitzer.Chemnitz & ÖPNV",
-    "kiel": "Blitzer.Kiel & ÖPNV",
-    "düsseldorf": "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV",
-    "neuss": "Blitzer.Düsseldorf-Neuss-Mettmann & ÖPNV",
-    "halle": "Blitzer.Halle & ÖPNV",
-    "magdeburg": "Blitzer.Magdeburg & ÖPNV",
-    "freiburg": "Blitzer.Freiburg & ÖPNV",
-    "saarbrücken": "Blitzer.Saarbrücken & ÖPNV",
-    "münster": "Blitzer.Münster & ÖPNV",
-    # Stadtgruppen innerhalb der Ticker-Regionen (Grosslage on top)
-    "frankfurt": "Blitzer.Frankfurt & ÖPNV",
-    "frankfurtoder": "Blitzer.Frankfurt (Oder)-Oderland-Słubice 🇵🇱",
-    "darmstadt": "Blitzer.Darmstadt & ÖPNV",
-    "wiesbaden": "Blitzer.Wiesbaden & ÖPNV",
-    "mainz": "Blitzer.Mainz & ÖPNV",
-    "offenbach": "Blitzer.Offenbach & ÖPNV",
-    "hanau": "Blitzer.Hanau & ÖPNV",
-    "essen": "Blitzer.Essen & ÖPNV",
-    "dortmund": "Blitzer.Dortmund & ÖPNV",
-    "bochum": "Blitzer.Bochum & ÖPNV",
-    "duisburg": "Blitzer.Duisburg & ÖPNV",
-    "mannheim": "Blitzer.Mannheim & ÖPNV",
-    "heidelberg": "Blitzer.Mannheim & ÖPNV",
-    "ludwigshafen": "Blitzer.Speyer & ÖPNV",
-}
+# Stadt-Regionen OHNE eigenen Verbund-Ticker: Keyword -> Inventarname.
+REGIONAL_STADT = {}  # 28.12.2026 23:18: keine city-only mehr
 HIDDEN = os.path.expanduser(
     "~/workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst/"
     "hidden_files/uffbasse")
@@ -601,7 +600,12 @@ def distribute_regional(candidates, post_fn, dry_run=False,
                 head += f" · {route}"
             sub = []
             if r.get("planned"):
-                sub.append(f"planmäßig {r['planned']} Uhr")
+                _d = str(r.get("date") or "")
+                _when = (f"{_d[8:10]}.{_d[5:7]}. {r['planned']}"
+                         if len(_d) == 10
+                         and _d != f"{now:%Y-%m-%d}"
+                         else r["planned"])
+                sub.append(f"planmäßig {_when} Uhr")
             if r.get("station"):
                 sub.append(f"ab {r['station']}")
             if r["cancelled"]:
@@ -703,7 +707,7 @@ def main():
         except Exception: state = {}
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
-    errors, ok, found = [], 0, {}
+    errors, ok, found, missing_stations = [], 0, {}, []
     # Alle Bahnhoefe (Klaus 25.12.2026 02:25 CET): Fernverkehr-Halte
     # aus dem Pool jeden Lauf, Regional/S-Bahn-Halte in Rotation
     # (--batch je Lauf, Index im State; voller Durchlauf =
@@ -750,6 +754,7 @@ def main():
     for name, sid, ausland, data, err in results:
         if err:
             errors.append(f"{name}: {err}")
+            missing_stations.append(name)
             continue
         if sid and name in STATIONS + AUSLAND_STATIONS:
             cache[name] = sid
@@ -794,7 +799,10 @@ def main():
             date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
                     else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
             planned_hm = sched.astimezone(BERLIN).strftime("%H:%M") if sched else "?"
-            key = (f"{train}|{date}" if category == "Fernverkehr"
+            # Klaus 29.12.2026: Ausfall einmal je Kurs, nicht je Haltestelle.
+            # tripId ist die Kurs-ID; ohne sie alter Schluessel als Fallback.
+            key = (f"{train}|{date}|{tid}" if tid else
+                   f"{train}|{date}" if category == "Fernverkehr"
                    else f"{train}|{date}|{planned_hm}|{st.get('headsign') or ''}")
             reason = grund_deutsch(reason0[:300]) or None
             kat_rang, kat_label = zugkategorie(train, category, mode)
@@ -802,7 +810,7 @@ def main():
                 kat_label = "Schienenersatzverkehr"
             route_from, route_to, route_corrected = resolve_route(
                 st, p.get("name") or name)
-            rec = {"key": key, "train": train, "date": date, "delay_min": delay,
+            rec = {"key": key, "trip_id": tid or None, "train": train, "date": date, "delay_min": delay,
                    "category": category, "zugkategorie": kat_label,
                    "kategorie_rang": kat_rang,
                    "mode": mode, "cancelled": cancelled, "sev": sev,
@@ -821,7 +829,15 @@ def main():
                        if parse_ts(p.get("scheduledDeparture")) else None),
                    "reason": reason,
                    "source": "Transitous/MOTIS (offene Echtzeitdaten)"}
-            if key not in found or cancelled or delay > found[key]["delay_min"]:
+            if key not in found:
+                found[key] = rec
+            elif cancelled:
+                # Frueheste gesehene Haltestelle = naechste am Start zeigen.
+                old = found[key].get("planned_departure_iso") or "9999"
+                new = rec.get("planned_departure_iso") or "9999"
+                if not found[key].get("cancelled") or new < old:
+                    found[key] = rec
+            elif delay > found[key]["delay_min"]:
                 found[key] = rec
     now = datetime.now(timezone.utc).isoformat()
     candidates = []
@@ -863,7 +879,7 @@ def main():
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "regional": regional,
                       "stations_total": len(jobs), "coverage": coverage, "errors": errors,
-                      "coverage_note": coverage_note(ok, len(jobs)),
+                      "stations_missing": list(dict.fromkeys(missing_stations)), "coverage_note": coverage_note(ok, len(jobs), missing_stations),
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,

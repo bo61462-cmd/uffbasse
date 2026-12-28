@@ -30,6 +30,11 @@ UA = {"User-Agent": "Uffbasse-OePNVTicker/1.0 (+https://bo61462-cmd.github.io/uf
 BLUESKY = [
     # (handle, region, agency, pflicht-hashtag oder None)
     ("opnv-berlin.bsky.social", "ÖPNV.Berlin", "BVG/S-Bahn Berlin", None),
+    # Berlin OePNV Bot spiegelt @SBahnBerlin (X) fast zeitgleich,
+    # freie Quelle hinter @berlintraffic (Klaus 28.12.2026 22:00 CET,
+    # t.me/s/berlintraffic leer, Bot kein Mitglied)
+    ("opnv-bot.berlin.social.ap.brid.gy", "ÖPNV.Berlin",
+     "S-Bahn Berlin", "#SBahnBerlin"),
     ("s-bahn-stuttgart.de", "ÖPNV.Stuttgart", "S-Bahn Stuttgart", None),
     ("stadtwerkebonn.bsky.social", "ÖPNV.Köln-Bonn", "Stadtwerke Bonn", "#swbinfo"),
 ]
@@ -132,7 +137,7 @@ def bluesky(handle, region, agency, hashtag, now, errors):
             continue
         if not fresh(when, now):
             continue
-        if hashtag and hashtag not in text.lower():
+        if hashtag and hashtag.lower() not in text.lower():
             continue
         if not relevant(text):
             continue

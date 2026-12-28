@@ -19,6 +19,9 @@ from zoneinfo import ZoneInfo
 BASE = "https://api.transitous.org/api"
 UA = {"User-Agent": "Uffbasse-FlixTicker/1.0 (+https://bo61462-cmd.github.io/uffbasse/)"}
 BERLIN = ZoneInfo("Europe/Berlin")
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coverage_note import coverage_note
 ZOBS = [
     "Frankfurt Hauptbahnhof", "Berlin ZOB", "München ZOB", "Hamburg ZOB",
     "Köln Hauptbahnhof", "Stuttgart Hauptbahnhof", "Düsseldorf Hauptbahnhof",
@@ -80,13 +83,17 @@ def main():
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
     found, errors, ok, realtime = {}, [], 0, 0
+    missing_stations, no_realtime_zobs = [], []
     with ThreadPoolExecutor(max_workers=8) as ex:
         results = list(ex.map(lambda n: fetch(n, cache), ZOBS))
     for name, sid, stop_times, err in results:
         if err:
             errors.append(f"{name}: {err}")
+            missing_stations.append(name)
             continue
         ok += 1
+        if not any(st.get("realTime") for st in stop_times):
+            no_realtime_zobs.append(name)
         for st in stop_times:
             cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
             if st.get("realTime"):
@@ -148,6 +155,18 @@ def main():
         "checked_at": datetime.now(BERLIN).isoformat(),
         "stations_ok": ok, "stations_total": len(ZOBS),
         "realtime_stop_times": realtime, "errors": errors,
+        # Klaus 28.12.2026: 0 Kandidaten bei fast keiner Echtzeit ist
+        # eine Coverage-Luecke (NO_RT_DATA), nie als leer werten.
+        "stations_missing": missing_stations,
+        "zobs_without_realtime": no_realtime_zobs,
+        "coverage_note": coverage_note(ok, len(ZOBS), missing_stations, noun="ZOBs"),
+        "coverage_warning": (
+            f"nur {realtime} Echtzeit-StopTimes an {ok} ZOBs - "
+            "FlixBus-Echtzeitfeed gestoert, 0 Kandidaten ist keine "
+            "Entwarnung. " + (coverage_note(
+                len(ZOBS) - len(no_realtime_zobs), len(ZOBS),
+                no_realtime_zobs, noun="ZOBs mit Echtzeit") or "")
+            if realtime < 20 else None),
         "found_total": len(found), "candidates": candidates,
         "all_found": list(found.values()),
     }, ensure_ascii=False, indent=1))

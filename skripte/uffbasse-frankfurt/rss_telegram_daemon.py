@@ -641,7 +641,7 @@ def collect_google_news():
                             "publisher": publisher, "topic": topic, "city_hint": "",
                             "title": title, "text": "", "url": link,
                             "published": pub.isoformat(),
-                            "acute": bool((OEPNV_ACUTE if row.get("source") in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
+                            "acute": bool(GOOGLE_ACUTE.search(title))})
             kept += 1
         sources.append({"name": f"Google News {topic}", "status": "ok",
                         "count": len(items), "kept": kept})
@@ -845,7 +845,7 @@ def collect_gas_foreign_direct():
                             "publisher": publisher, "topic": "Ausland Fernstraßen",
                             "city_hint": "", "title": title, "text": "", "url": link,
                             "published": pub.isoformat(),
-                            "acute": bool((OEPNV_ACUTE if row.get("source") in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
+                            "acute": bool((OEPNV_ACUTE if source in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
             kept += 1
         sources.append({"name": source, "status": "ok", "count": len(items), "kept": kept})
     uniq, fps = [], set()

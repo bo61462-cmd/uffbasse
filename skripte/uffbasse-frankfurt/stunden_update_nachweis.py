@@ -29,7 +29,6 @@ from pathlib import Path
 
 REGION_SONDERFAELLE = {
     "UFFBASSE Hauptgruppe": "Rhein-Main (Hauptgruppe)",
-    "Uffbasse.Community Chat": "Community (alle Regionen, Austausch)",
     "Autobahnblitzer Gruppe": "Autobahnen D/A/CH (Gruppe)",
     "Autobahnblitzer": "Autobahnen D/A/CH (Kanal)",
     "Blitzer.Europa – Transitachsen": "Europa-Transitachsen",

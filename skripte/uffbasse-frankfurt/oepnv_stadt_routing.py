@@ -193,14 +193,26 @@ def _save(state):
     json.dump(state, open(QUEUE_FILE, "w"), ensure_ascii=False, indent=1)
 
 
-def route_candidates(cands, post_fn, dry_run=False, now=None):
+def route_candidates(cands, post_fn, dry_run=False, now=None,
+                     covered_regions=None):
     """Grosslagen in Stadt-Queue; akut sofort, Rest im :35-Fenster
-    (erster Lauf ab Minute 35, max. 1 Post/Stadtgruppe/Stunde)."""
+    (erster Lauf ab Minute 35, max. 1 Post/Stadtgruppe/Stunde).
+    covered_regions: Regionen mit eigenem Verbund-Ticker (Klaus
+    28.12.2026 Verbund-Umbau) - Alt-Queue-Eintraege solcher Regionen
+    verwerfen, nie in die reine Blitzer-Stadtgruppe senden
+    (Fehlroute Blitzer030 Msg1086 28.12.2026 22:06 CET)."""
     now = now or datetime.now(BERLIN)
     inv = _inventory()
     state = _load()
+    covered = set(covered_regions or ())
+    dropped = 0
+    for _cid in list(state["queue"]):
+        _before = len(state["queue"][_cid])
+        state["queue"][_cid] = [x for x in state["queue"][_cid]
+                                if x.get("region") not in covered]
+        dropped += _before - len(state["queue"][_cid])
     report = {"queued": 0, "posted": {}, "skipped_dedup": 0,
-              "targets": {}}
+              "dropped_covered_queue": dropped, "targets": {}}
     # Queue fuellen (Dedup 60 Min. je Stadtgruppe+Key)
     # Klaus 25.12.2026 02:29 CET: mehrere Meldungen derselben Linie
     # alle verteilen (Bus 671 +88 UND +24 Min. nach Darmstadt) -

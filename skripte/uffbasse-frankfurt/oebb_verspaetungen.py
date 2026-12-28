@@ -29,6 +29,9 @@ Vollliste all_found vollständig, ggf. in Teilen posten, nichts kürzen.
 import argparse, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coverage_note import coverage_note
 
 BERLIN = ZoneInfo("Europe/Berlin")
 BASE = "https://api.transitous.org/api"
@@ -131,13 +134,6 @@ def resolve_route(st, station):
         return station, to, True
     return frm, None, True
 
-def coverage_note(ok, total):
-    """Ehrlicher Abdeckungs-Hinweis (Klaus 25.12.2026 02:38 CET):
-    nur bei unvollstaendiger Stationen-Abdeckung, Zahlen aus dem Lauf."""
-    if total and ok < total:
-        return (f"\u26a0\ufe0f Hinweis: Aktuell nur {ok} von {total} Stationen "
-                "abrufbar \u2013 Angaben k\u00f6nnen unvollst\u00e4ndig sein.")
-    return None
 
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
@@ -174,7 +170,7 @@ def main():
         except Exception: state = {}
     cache = state.setdefault("station_ids", {})
     seen = state.setdefault("seen", {})
-    errors, ok, found = [], 0, {}
+    errors, ok, found, missing_stations = [], 0, {}, []
     for name in STATIONS:
         try:
             sid = cache.get(name)
@@ -190,6 +186,7 @@ def main():
             ok += 1
         except Exception as e:
             errors.append(f"{name}: {e}")
+            missing_stations.append(name)
             continue
         for st in data.get("stopTimes", []):
             cancelled = bool(st.get("cancelled") or st.get("tripCancelled"))
@@ -260,7 +257,7 @@ def main():
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
     print(json.dumps({"checked_at": now, "stations_ok": ok,
                       "stations_total": len(STATIONS), "errors": errors,
-                      "coverage_note": coverage_note(ok, len(STATIONS)),
+                      "stations_missing": list(dict.fromkeys(missing_stations)), "coverage_note": coverage_note(ok, len(STATIONS), missing_stations),
                       "threshold_min": args.threshold,
                       "found_total": len(found), "sortierung": SORTIERUNG,
                       "candidates": candidates,

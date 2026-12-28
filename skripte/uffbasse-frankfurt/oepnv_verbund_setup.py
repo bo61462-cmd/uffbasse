@@ -17,20 +17,26 @@ from telegram_post import call  # noqa: E402
 
 BASE = Path.home() / ("workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst"
                       "/hidden_files/uffbasse")
-OUT = BASE / "oepnv-verbund-setup-20261228-2152.json"
+OUT = BASE / "oepnv-verbund-setup-20261228-2325.json"
 
-# Klaus 28.12.2026 21:52 CET: drei freie 123-Platzhalter nutzen,
-# groesste city-only Verbunde OWL + VBN + AVV Aachen.
+# Klaus 28.12.2026 23:18 CET: uebrig gebliebene Kanaele mitverwenden,
+# 5 freie 123er groesste city-only Verbunde zuerst.
 ASSIGN = [
-    ("ÖPNV.OWL", -1005872755602,
-     "Verkehrsverbund OstWestfalenLippe (Bielefeld, Gütersloh, Herford, Minden-Lübbecke, Lippe, Paderborn, Höxter)",
-     [("Blitzer.Bielefeld & ÖPNV", -1005941771805, "Blitzer.Bielefeld")]),
-    ("ÖPNV.VBN", -1005906376632,
-     "Verkehrsverbund Bremen/Niedersachsen (Bremen, Bremerhaven, Oldenburg, Delmenhorst und Umland)",
-     [("Blitzer.Bremen & ÖPNV", -1005698613860, "Blitzer.Bremen")]),
-    ("ÖPNV.AVV Aachen", -1005896856765,
-     "Aachener Verkehrsverbund (Städteregion Aachen, Düren, Heinsberg, Euskirchen)",
-     [("Blitzer.Aachen & ÖPNV", -1005693467227, "Blitzer.Aachen")]),
+    ("ÖPNV.WestfalenTarif", -1005980449469,
+     "WestfalenTarif / Münsterland (Münster, Warendorf, Steinfurt, Borken, Coesfeld)",
+     [("Blitzer.Münster & ÖPNV", -1005948368806, "Blitzer.Münster")]),
+    ("ÖPNV.VMS", -1005600518302,
+     "Verkehrsverbund Mittelsachsen (Chemnitz, Zwickau, Erzgebirge, Mittelsachsen, Vogtland)",
+     [("Blitzer.Chemnitz & ÖPNV", -1005901801504, "Blitzer.Chemnitz")]),
+    ("ÖPNV.VRB", -1005923487442,
+     "Regionalverband Großraum Braunschweig (Braunschweig, Wolfsburg, Salzgitter, Goslar, Peine, Wolfenbüttel)",
+     [("Blitzer.Braunschweig & ÖPNV", -1001358784506, "Blitzer.Braunschweig")]),
+    ("ÖPNV.saarVV", -1005605416498,
+     "Saarländischer Verkehrsverbund (Saarbrücken + ganzes Saarland)",
+     [("Blitzer.Saarbrücken & ÖPNV", -1001417285324, "Blitzer.Saarbrücken")]),
+    ("ÖPNV.RVF", -1005912067075,
+     "Regio-Verkehrsverbund Freiburg (Freiburg, Breisgau-Hochschwarzwald, Emmendingen)",
+     [("Blitzer.Freiburg & ÖPNV", -1005983046841, "Blitzer.Freiburg")]),
 ]
 OFFENBACH = -1005669734333
 
