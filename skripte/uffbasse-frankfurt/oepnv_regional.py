@@ -89,6 +89,18 @@ REGIONS = {
     # Klaus 16.12.2026 / Fix 19.12.2026: 28. Regionalticker
     "ÖPNV.Münster": ["Münster (Westf) Hbf", "Münster Hauptbahnhof",
                      "Münster Ludgeriplatz"],
+    # Klaus 28.12.2026 21:20 CET: Verbund-Zuordnung recherchiert.
+    # Aschaffenburg/Miltenberg = VAB (RMV nur Uebergangstarif),
+    # Goettingen/Northeim/Holzminden = VSN, Trier-Region = VRT,
+    # Wuerzburg/Schweinfurt/Mainfranken = NVM (VVM seit 1.1.2025 abgeloest).
+    "ÖPNV.VAB": ["Aschaffenburg Hbf", "Miltenberg", "Alzenau (Unterfranken)",
+                 "Kahl (Main)", "Obernburg-Elsenfeld"],
+    "ÖPNV.VSN": ["Göttingen", "Northeim (Han)", "Holzminden",
+                 "Hann Münden", "Einbeck-Salzderhelden"],
+    "ÖPNV.VRT": ["Trier Hbf", "Wittlich Hbf", "Bitburg-Erdorf",
+                 "Gerolstein", "Bernkastel-Kues"],
+    "ÖPNV.NVM": ["Würzburg Hbf", "Schweinfurt Hbf", "Kitzingen",
+                 "Karlstadt (Main)", "Bad Kissingen"],
 }
 STADT_MODES = {"SUBWAY", "TRAM", "BUS"}
 # Klaus 14.12.2026 22:54 CET: Kategorie sichtbar machen + danach sortieren.

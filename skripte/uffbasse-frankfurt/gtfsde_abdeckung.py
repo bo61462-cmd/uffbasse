@@ -58,6 +58,13 @@ REGION_KEYWORDS = [
     ("ÖPNV.Ruhrgebiet", ["bochum-gelsenkirchener", "dortmunder stadtwerke", "essener verkehrs", "vestische",
                          "stadtwerke oberhausen", "duisburger verkehrsgesellschaft",
                          "hcr", "vrr"]),
+    ("ÖPNV.VAB", ["stadtwerke aschaffenburg", "verkehrsgesellschaft mbh untermain",
+                  "kahlgrund-verkehrs", "verkehrsgemeinschaft am bayerischen untermain"]),
+    ("ÖPNV.VSN", ["göttinger verkehrsbetriebe", "goevb", "verkehrsverbund süd-niedersachsen"]),
+    ("ÖPNV.VRT", ["stadtwerke trier", "verkehrsverbund region trier"]),
+    ("ÖPNV.NVM", ["würzburger versorgungs", "würzburger straßenbahn",
+                  "nahverkehr mainfranken", "verkehrsverbund mainfranken",
+                  "stadtwerke schweinfurt"]),
 ]
 ROUTE_TYPE_MODE = {0: "Tram", 1: "U-Bahn", 2: "Regionalzug", 3: "Bus",
                    4: "Fähre", 5: "Tram", 6: "Seilbahn", 7: "Standseilbahn",

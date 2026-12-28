@@ -117,6 +117,10 @@ REGION_TEXT = {
                          "bogestra", "vestische", "vrr", "dsw21",
                          "ruhrbahn"],
     "ÖPNV.Münster": ["münster", "muenster", "stadtwerke münster"],
+    "ÖPNV.VAB": ["aschaffenburg", "miltenberg", "verkehrsgemeinschaft am bayerischen untermain", "stadtwerke aschaffenburg"],
+    "ÖPNV.VSN": ["göttingen", "goettingen", "northeim", "holzminden", "verkehrsverbund süd-niedersachsen", "goevb"],
+    "ÖPNV.VRT": ["trier", "verkehrsverbund region trier", "stadtwerke trier", "bernkastel", "bitburg-prüm", "vulkaneifel"],
+    "ÖPNV.NVM": ["würzburg", "wuerzburg", "schweinfurt", "nahverkehr mainfranken", "verkehrsverbund mainfranken", "würzburger versorgungs"],
 }
 
 

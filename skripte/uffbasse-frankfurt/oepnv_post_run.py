@@ -73,6 +73,18 @@ REGION_VERBUND = {
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
 RNN_MIRROR_WORDS = ("wiesbaden", "mainz")
+# Klaus 28.12.2026 21:20 CET: recherchierte Verbund-Zuordnung,
+# noch OHNE eigenen Kanal -> Platzhalter-Bedarf, bis dahin city-only.
+# Aschaffenburg-Spessart: Stadt/Lkr. Aschaffenburg + Miltenberg = VAB,
+# RMV nur VAB-RMV-Uebergangstarif (kein RMV-Gebiet); Spessart-Orte
+# ausserhalb VAB nach Ort (Main-Spessart=NVM, Hessen=RMV), nie pauschal.
+# Wuerzburg: VVM seit 1.1.2025 durch NVM abgeloest (inkl. Schweinfurt).
+VERBUND_PLATZHALTER_BEDARF = {
+    "ÖPNV.VAB": "Verkehrsgemeinschaft am Bayerischen Untermain (Stadt+Lkr. Aschaffenburg, Lkr. Miltenberg; RMV-Uebergangstarif)",
+    "ÖPNV.VSN": "Verkehrsverbund Süd-Niedersachsen (Stadt+Lkr. Göttingen, Northeim, Holzminden)",
+    "ÖPNV.VRT": "Verkehrsverbund Region Trier (Stadt Trier, Trier-Saarburg, Bernkastel-Wittlich, Vulkaneifel, Bitburg-Prüm)",
+    "ÖPNV.NVM": "Nahverkehr Mainfranken (Würzburg, Kitzingen, Main-Spessart, Schweinfurt, Bad Kissingen, Rhön-Grabfeld, Haßberge; ex VVM)",
+}
 CHATS = {r: VERBUND_CHATS[v[0]] for r, v in REGION_VERBUND.items()}
 CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(REGION_VERBUND))
 
@@ -234,7 +246,8 @@ def main():
               "sources": {}, "regions": {}, "errors": [],
               "wiring": {"ticker_chats": sorted(VERBUND_CHATS),
                          "region_verbund": REGION_VERBUND,
-                         "city_only_regions": CITY_ONLY_REGIONS}}
+                         "city_only_regions": CITY_ONLY_REGIONS,
+                         "verbund_platzhalter_bedarf": VERBUND_PLATZHALTER_BEDARF}}
     # Alte Wien-Web-Kennungen (Doppel-Dedup)
     wien_web_seen = {}
     try:

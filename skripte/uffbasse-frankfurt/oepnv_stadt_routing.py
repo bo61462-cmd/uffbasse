@@ -73,6 +73,16 @@ CITY_TARGETS = {
     "ÖPNV.Freiburg": [("freiburg", "Blitzer.Freiburg & ÖPNV")],
     "ÖPNV.Saarbrücken": [("saarbrücken", "Blitzer.Saarbrücken & ÖPNV")],
     "ÖPNV.Münster": [("münster", "Blitzer.Münster & ÖPNV")],
+    # Klaus 28.12.2026 21:20 CET: Verbund recherchiert, noch kein
+    # eigener Verbund-Kanal -> Grosslagen city-only Stadtgruppe,
+    # Platzhalter-Bedarf OePNV.VAB/VSN/VRT/NVM (siehe oepnv_post_run).
+    "ÖPNV.VAB": [("aschaffenburg", "Blitzer.Aschaffenburg-Spessart & ÖPNV"),
+                 ("miltenberg", "Blitzer.Aschaffenburg-Spessart & ÖPNV")],
+    "ÖPNV.VSN": [("göttingen", "Blitzer.Göttingen & ÖPNV"),
+                 ("northeim", "Blitzer.Göttingen & ÖPNV")],
+    "ÖPNV.VRT": [("trier", "Blitzer.Trier & ÖPNV")],
+    "ÖPNV.NVM": [("würzburg", "Blitzer.Würzburg & ÖPNV"),
+                 ("schweinfurt", "Blitzer.Würzburg & ÖPNV")],
 }
 
 
