@@ -354,7 +354,10 @@ def route_google(rep, idx):
             add(cid, token, f"Blitzer.{token}")
             add(EUROPA, "Europa", "Blitzer.Europa")
             break
-    if re.search(r"\bBerlin\b", title):
+    if re.search(r"Frankfurt\s*\(Oder\)|Frankfurt/Oder", title):
+        # Klaus 28.12.2026: Frankfurt (Oder) ist Brandenburg, nie Hauptgruppe 069
+        add(BRANDENBURG, "Brandenburg", "Blitzer.Brandenburg-Uckermark")
+    elif re.search(r"\bBerlin\b", title):
         add(BERLIN_CHANNEL, "BlitzerBerlin", "BlitzerBerlin-Kanal")
         if re.search(r"\b(Potsdam|Brandenburg)\b", title):
             add(BRANDENBURG, "Brandenburg", "Blitzer.Brandenburg-Uckermark")
