@@ -641,7 +641,7 @@ def collect_google_news():
                             "publisher": publisher, "topic": topic, "city_hint": "",
                             "title": title, "text": "", "url": link,
                             "published": pub.isoformat(),
-                            "acute": bool(GOOGLE_ACUTE.search(title))})
+                            "acute": bool((OEPNV_ACUTE if row.get("source") in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
             kept += 1
         sources.append({"name": f"Google News {topic}", "status": "ok",
                         "count": len(items), "kept": kept})
@@ -845,7 +845,131 @@ def collect_gas_foreign_direct():
                             "publisher": publisher, "topic": "Ausland Fernstraßen",
                             "city_hint": "", "title": title, "text": "", "url": link,
                             "published": pub.isoformat(),
-                            "acute": bool(GOOGLE_ACUTE.search(title))})
+                            "acute": bool((OEPNV_ACUTE if row.get("source") in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
+            kept += 1
+        sources.append({"name": source, "status": "ok", "count": len(items), "kept": kept})
+    uniq, fps = [], set()
+    for r in sorted(reports, key=lambda x: x["published"], reverse=True):
+        if r["fingerprint"] not in fps:
+            fps.add(r["fingerprint"]); uniq.append(r)
+    return uniq, sources
+
+
+# Klaus 28.12.2026 21:29 CET: Betriebsstoerungen aller Verkehrsverbuende /
+# relevanter Unternehmen automatisch in GAS-Sheet-Queue aufnehmen und im
+# Daemon-Rhythmus (30-Min-Fetch, akut sofort, Rest 2h-Buendel 06-22)
+# weiterverteilen. GAS Code.gs enthaelt dieselben Feeds; bis Klaus die
+# neue Code.gs deployed, Direkt-Spiegel derselben Feeds (Dedup Titel-FP).
+# Chat None = noch kein Verbund-Kanal (Platzhalter-Bedarf): nur Unfall-
+# Spiegel in normale Gruppen, Betriebsstoerung nicht in Stadtgruppe.
+OEPNV_VERBUND = {
+ "RMV": (-1005659556784, "RMV OR Rhein-Main-Verkehrsverbund OR traffiQ OR VGF Frankfurt OR ESWE OR HEAG mobilo OR S-Bahn Rhein-Main"),
+ "RNN": (-1005887043914, "RNN Rhein-Nahe OR Rhein-Nahe-Nahverkehrsverbund OR Mainzer Mobilität OR KRN Bus"),
+ "VRR": (-1006007130792, "VRR OR Verkehrsverbund Rhein-Ruhr OR Rheinbahn OR DSW21 OR Bogestra OR Ruhrbahn OR WSW mobil"),
+ "VRN": (-1006053935371, "VRN OR Verkehrsverbund Rhein-Neckar OR RNV Rhein-Neckar-Verkehr"),
+ "VBB": (-1006050542337, "VBB OR Verkehrsverbund Berlin-Brandenburg OR BVG OR S-Bahn Berlin OR ODEG"),
+ "VRS": (-1005984482883, "VRS Verkehrsverbund Rhein-Sieg OR KVB Köln OR Stadtwerke Bonn SWB OR REVG OR RVK"),
+ "HVV": (-1005758293557, "HVV OR Hamburger Verkehrsverbund OR Hamburger Hochbahn OR S-Bahn Hamburg OR AKN OR VHH"),
+ "MVV": (-1005829887578, "MVV München OR Münchner Verkehrsverbund OR MVG München OR S-Bahn München"),
+ "VVS": (-1005815329122, "VVS Stuttgart OR Verkehrsverbund Stuttgart OR SSB Stuttgart OR S-Bahn Stuttgart"),
+ "VGN": (-1006053361111, "VGN OR Verkehrsverbund Großraum Nürnberg OR VAG Nürnberg OR infra Fürth"),
+ "GVH": (-1005723755991, "GVH Hannover OR üstra OR RegioBus Hannover OR S-Bahn Hannover"),
+ "MDV": (-1006025613931, "MDV OR Mitteldeutscher Verkehrsverbund OR LVB Leipzig OR HAVAG Halle OR S-Bahn Mitteldeutschland"),
+ "VAB": (None, "VAB Aschaffenburg OR Verkehrsgemeinschaft Bayerischer Untermain OR Stadtwerke Aschaffenburg"),
+ "VSN": (None, "VSN Goettingen OR Verkehrsverbund Süd-Niedersachsen OR GöVB"),
+ "VRT": (None, "VRT Trier OR Verkehrsverbund Region Trier OR Stadtwerke Trier SWT"),
+ "NVM": (None, "NVM Würzburg OR Nahverkehr Mainfranken OR WVV Würzburg"),
+}
+OEPNV_EVENT_Q = "Betriebsstörung OR Großstörung OR Streik OR Sperrung OR Zugausfälle OR Ausfälle OR Ersatzverkehr OR Unterbrechung OR Verspätungen OR Unfall"
+OEPNV_VERBUND_FEEDS = [
+    (f"Google News ÖPNV {code}", f"{terms} {OEPNV_EVENT_Q} when:1d", "de", "DE")
+    for code, (_cid, terms) in OEPNV_VERBUND.items()
+]
+# Freie Unternehmens-RSS zusaetzlich (wo vorhanden, kein Key)
+OEPNV_DIRECT_RSS = [
+    ("MVB Verkehrsmelder", "https://mvb-verkehrsmelder.de/feed/", "MDV"),
+]
+OEPNV_SOURCE_VERBUND = {f"Google News ÖPNV {c}": c for c in OEPNV_VERBUND}
+OEPNV_SOURCE_VERBUND.update({n: c for n, _u, c in OEPNV_DIRECT_RSS})
+OEPNV_EVENT = re.compile(r"(betriebsstörung|großstörung|grossstoerung|streik|sperr|ausfäll|ausfall|ersatzverkehr|unterbrech|unterbrochen|verspät|unfall|notarzteinsatz|person(en)? im gleis|oberleitung|stellwerk|signalstörung|weichenstörung|schienenbruch|polizeieinsatz|störung)", re.I)
+OEPNV_EXCLUDE = re.compile(r"(fahrplanwechsel|ticket|preiserhöhung|angebot|gewinnspiel|ratgeber|prognose|neue linie|eröffnung|jubiläum|karriere|stellenangebot)", re.I)
+OEPNV_ACUTE = re.compile(r"(vollsperr|großstörung|grossstoerung|streik|person(en)? im gleis|unfall|unterbrochen|ersatzverkehr|notarzteinsatz|streckensperrung)", re.I)
+# Verbund -> Region fuer Unfall-Spiegel (oepnv_stadt_routing.CITY_TARGETS)
+OEPNV_SPIEGEL_REGION = {"RMV":"ÖPNV.Rhein-Main","RNN":"ÖPNV.Rhein-Main",
+ "VRR":"ÖPNV.Ruhrgebiet","VRN":"ÖPNV.Rhein-Neckar","VBB":"ÖPNV.Berlin",
+ "VRS":"ÖPNV.Köln-Bonn","HVV":"ÖPNV.Hamburg","MVV":"ÖPNV.München",
+ "VVS":"ÖPNV.Stuttgart","VGN":"ÖPNV.Nürnberg","GVH":"ÖPNV.Hannover",
+ "MDV":"ÖPNV.Leipzig","VAB":"ÖPNV.VAB","VSN":"ÖPNV.VSN",
+ "VRT":"ÖPNV.VRT","NVM":"ÖPNV.NVM"}
+
+def route_oepnv_verbund(rep):
+    """Verbund-Ticker-Ziele; Wiesbaden/Mainz RMV+RNN gespiegelt."""
+    code = OEPNV_SOURCE_VERBUND.get(rep.get("source",""))
+    out, seen_ids = [], set()
+    def add(c):
+        cid = OEPNV_VERBUND.get(c, (None,))[0]
+        if cid and cid not in seen_ids:
+            seen_ids.add(cid); out.append((cid, f"ÖPNV.{c}", f"ÖPNV.{c}"))
+    if code:
+        add(code)
+    if re.search(r"\b(wiesbaden|mainz)\b", rep.get("title",""), re.I):
+        add("RMV"); add("RNN")
+    return out
+
+def oepnv_unfall_spiegel(rep, dry=False):
+    """Unfall/Sperrung mit Strassenbezug zusaetzlich regional in
+    normale Gruppen (Klaus 28.12. 21:29), reine Verspaetung nie."""
+    code = OEPNV_SOURCE_VERBUND.get(rep.get("source",""))
+    if not code:
+        return None
+    try:
+        from oepnv_strassen_spiegel import spiegle, klassifiziere
+    except Exception as e:
+        return {"error": str(e)}
+    cand = {"zeile": rep["title"], "region": OEPNV_SPIEGEL_REGION[code],
+            "key": "gas-" + rep.get("fingerprint",""), "station": rep["title"]}
+    if not klassifiziere(cand):
+        return None
+    def post_fn(chat_id, text):
+        res = telegram_post.call("sendMessage", {"chat_id": chat_id, "text": text})
+        return (res.get("result") or {}).get("message_id") if res.get("ok") else None
+    return spiegle([cand], post_fn, dry_run=dry)
+
+def collect_oepnv_direct():
+    """Direkt-Spiegel der GAS-OePNV-Feeds, bis Code.gs deployed ist."""
+    now = datetime.now(timezone.utc)
+    reports, sources = [], []
+    feeds = [(src, "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+        {"q": q, "hl": hl, "gl": gl, "ceid": f"{gl}:{hl}"}))
+        for src, q, hl, gl in OEPNV_VERBUND_FEEDS] + \
+        [(n, u) for n, u, _c in OEPNV_DIRECT_RSS]
+    for source, url in feeds:
+        time.sleep(1.0)  # Google-429 schonen (32 Feeds/Lauf)
+        try:
+            root = ET.fromstring(fetch(url))
+        except Exception as e:
+            sources.append({"name": source, "status": f"error: {e}"}); continue
+        items = list(root.iter("item"))[:25]; kept = 0
+        for it in items:
+            raw = clean(it.findtext("title")); link = clean(it.findtext("link"))
+            src_el = it.find("source")
+            publisher = clean(src_el.text if src_el is not None else "")
+            title = strip_publisher(raw)
+            try:
+                pub = parsedate_to_datetime(it.findtext("pubDate") or "")
+                if pub.tzinfo is None: pub = pub.replace(tzinfo=timezone.utc)
+            except Exception:
+                continue
+            if not (-1 <= (now - pub).total_seconds() / 3600 <= GOOGLE_MAX_AGE_H):
+                continue
+            if not OEPNV_EVENT.search(title) or OEPNV_EXCLUDE.search(title):
+                continue
+            fp = gas_fingerprint(title)
+            reports.append({"id": "gas-" + fp, "fingerprint": fp, "source": source,
+                "publisher": publisher, "topic": f"ÖPNV {OEPNV_SOURCE_VERBUND[source]}",
+                "city_hint": "", "title": title, "text": clean(it.findtext("description"))[:400],
+                "url": link, "published": pub.isoformat(),
+                "acute": bool(OEPNV_ACUTE.search(title))})
             kept += 1
         sources.append({"name": source, "status": "ok", "count": len(items), "kept": kept})
     uniq, fps = [], set()
@@ -1082,7 +1206,13 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                     routed_fps.append(row["fingerprint"])
                 gas_skip("zu alt", title)
                 continue
-            if not GAS_EVENT.search(title) and not GOOGLE_EVENT.search(title):
+            if row.get("source") in OEPNV_SOURCE_VERBUND:
+                if not OEPNV_EVENT.search(title) or OEPNV_EXCLUDE.search(title):
+                    if row.get("fingerprint"):
+                        routed_fps.append(row["fingerprint"])
+                    gas_skip("kein ÖPNV-Ereignis", title)
+                    continue
+            elif not GAS_EVENT.search(title) and not GOOGLE_EVENT.search(title):
                 if row.get("fingerprint"):
                     routed_fps.append(row["fingerprint"])
                 gas_skip("kein Ereignis", title)
@@ -1096,12 +1226,15 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
             greps.append({"id": "gas-" + fp, "fingerprint": fp,
                           "queue_fingerprint": row.get("fingerprint", ""),
                           "source": row.get("source", "GAS-Queue"), "publisher": "",
-                          "topic": "Ausland Fernstraßen" if row.get("source") in GAS_SOURCE_COUNTRY else "Rhein-Main",
+                          "topic": ("ÖPNV " + OEPNV_SOURCE_VERBUND[row["source"]]) if row.get("source") in OEPNV_SOURCE_VERBUND else ("Ausland Fernstraßen" if row.get("source") in GAS_SOURCE_COUNTRY else "Rhein-Main"),
                           "city_hint": "", "title": title,
                           "text": clean(row.get("content"))[:400], "url": row.get("url", ""),
                           "published": pub.isoformat(),
-                          "acute": bool(GOOGLE_ACUTE.search(title))})
+                          "acute": bool((OEPNV_ACUTE if row.get("source") in OEPNV_SOURCE_VERBUND else GOOGLE_ACUTE).search(title))})
         direct, dsources = ([], []) if gas_test_file else collect_gas_foreign_direct()
+        queue_has_oepnv = any(r.get("source") in OEPNV_SOURCE_VERBUND for r in qrows)
+        odirect, osources = ([], [{"name": "ÖPNV-Direktspiegel", "status": "skipped_gas_deployed"}]) if (gas_test_file or queue_has_oepnv) else collect_oepnv_direct()
+        direct = direct + odirect; dsources = dsources + osources
         result["gas_queue"]["direct_sources"] = dsources
         result["gas_queue"]["direct_found"] = len(direct)
         pending = st.setdefault("google_pending", [])
@@ -1119,10 +1252,16 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                 if rep.get("queue_fingerprint"):
                     routed_fps.append(rep["queue_fingerprint"])
                 continue
-            targets = route_gas(rep, idx)
+            is_oepnv = rep.get("source") in OEPNV_SOURCE_VERBUND
+            targets = route_oepnv_verbund(rep) if is_oepnv else route_gas(rep, idx)
+            if is_oepnv:
+                sp = oepnv_unfall_spiegel(rep, dry=dry)
+                if sp:
+                    result["gas_queue"].setdefault("oepnv_unfall_spiegel", []).append(
+                        {"title": rep["title"][:80], "spiegel": sp})
             if not targets:
                 seen.add(rep["id"])
-                gas_skip("kein sicheres Routing", rep["title"])
+                gas_skip("ÖPNV-Verbund ohne Kanal (Platzhalter)" if is_oepnv else "kein sicheres Routing", rep["title"])
                 if rep.get("queue_fingerprint"):
                     routed_fps.append(rep["queue_fingerprint"])
                 continue
