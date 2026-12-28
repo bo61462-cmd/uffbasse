@@ -83,6 +83,11 @@ VERBUND_CHATS = {
     "ÖPNV.VMT": -1001432770808,
     "ÖPNV.NAH.SH": -1005858975587,
     "ÖPNV.VVW": -1005753135934,
+    # Klaus 28.12.2026 21:48 CET: drei offene Kanaele, groesste
+    # offene Verbunde VAB/VSN/VOR Wien (3x123 bleiben frei).
+    "ÖPNV.VAB": -1006003898135,
+    "ÖPNV.VSN": -1006042609406,
+    "ÖPNV.VOR Wien": -1005957774836,
 }
 REGION_VERBUND = {
     "ÖPNV.Rhein-Main": ["ÖPNV.RMV"],
@@ -108,6 +113,9 @@ REGION_VERBUND = {
     "ÖPNV.VMT": ["ÖPNV.VMT"],
     "ÖPNV.Kiel": ["ÖPNV.NAH.SH"],
     "ÖPNV.VVW": ["ÖPNV.VVW"],
+    "ÖPNV.VAB": ["ÖPNV.VAB"],
+    "ÖPNV.VSN": ["ÖPNV.VSN"],
+    "ÖPNV.Wien": ["ÖPNV.VOR Wien"],
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
@@ -118,10 +126,7 @@ RNN_MIRROR_WORDS = ("wiesbaden", "mainz")
 # RMV nur VAB-RMV-Uebergangstarif (kein RMV-Gebiet); Spessart-Orte
 # ausserhalb VAB nach Ort (Main-Spessart=NVM, Hessen=RMV), nie pauschal.
 # Wuerzburg: VVM seit 1.1.2025 durch NVM abgeloest (inkl. Schweinfurt).
-VERBUND_PLATZHALTER_BEDARF = {
-    "ÖPNV.VAB": "Verkehrsgemeinschaft am Bayerischen Untermain (Stadt+Lkr. Aschaffenburg, Lkr. Miltenberg; RMV-Uebergangstarif)",
-    "ÖPNV.VSN": "Verkehrsverbund Süd-Niedersachsen (Stadt+Lkr. Göttingen, Northeim, Holzminden)",
-}
+VERBUND_PLATZHALTER_BEDARF = {}  # VAB/VSN live 28.12. 21:48
 CHATS = {r: VERBUND_CHATS[v[0]] for r, v in REGION_VERBUND.items()}
 CITY_ONLY_REGIONS = sorted(set(CITY_TARGETS) - set(REGION_VERBUND))
 

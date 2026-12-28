@@ -17,18 +17,21 @@ from telegram_post import call  # noqa: E402
 
 BASE = Path.home() / ("workspace/goals/mehr-buchungen-f-r-meinen-fahrdienst"
                       "/hidden_files/uffbasse")
-OUT = BASE / "oepnv-verbund-setup-20261228-2129.json"
+OUT = BASE / "oepnv-verbund-setup-20261228-2148.json"
 
-# Klaus 28.12.2026 21:29 CET: 2 neue 123-Platzhalter, groesste
-# offene Verbunde GVH Hannover + MDV Leipzig/Halle.
+# Klaus 28.12.2026 21:48 CET: drei offene Kanaele einbinden,
+# groesste offene Verbunde VAB + VSN + VOR Wien (6x123 frei,
+# 3 bleiben Platzhalter). Full-Stock: kein VAB/VSN/VOR-Ticker da.
 ASSIGN = [
-    ("ÖPNV.GVH", -1005723755991,
-     "Großraum-Verkehr Hannover (Hannover + Region)",
-     [("Blitzer.Hannover & ÖPNV", -1005701686001, "Blitzer.Hannover")]),
-    ("ÖPNV.MDV", -1006025613931,
-     "Mitteldeutscher Verkehrsverbund (Leipzig, Halle (Saale) + Region)",
-     [("Blitzer.Leipzig & ÖPNV", -1005880324581, "Blitzer.Leipzig"),
-      ("Blitzer.Halle & ÖPNV", -1005661681338, "Blitzer.Halle")]),
+    ("ÖPNV.VAB", -1006003898135,
+     "Verkehrsgemeinschaft am Bayerischen Untermain (Stadt + Landkreis Aschaffenburg, Landkreis Miltenberg)",
+     [("Blitzer.Aschaffenburg-Spessart & ÖPNV", -5391122786, "Blitzer.Aschaffenburg-Spessart")]),
+    ("ÖPNV.VSN", -1006042609406,
+     "Verkehrsverbund Süd-Niedersachsen (Stadt + Landkreis Göttingen, Northeim, Holzminden)",
+     [("Blitzer.Göttingen & ÖPNV", -1001499520148, "Blitzer.Göttingen")]),
+    ("ÖPNV.VOR Wien", -1005957774836,
+     "Verkehrsverbund Ost-Region (Wien + Niederösterreich/Burgenland-Umland) 🇦🇹",
+     [("Blitzer.Wien & ÖPNV 🇦🇹", -1006094895583, "Blitzer.Wien 🇦🇹")]),
 ]
 OFFENBACH = -1005669734333
 
