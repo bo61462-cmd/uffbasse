@@ -151,7 +151,61 @@ GOOGLE_FOREIGN = {"Österreich": (-1005655619854, "Österreich"),
 GAS_SOURCE_COUNTRY = {"Google News AT Verkehr": "Österreich", "ASFINAG": "Österreich",
     "Google News CH Verkehr": "Schweiz", "Google News NL Verkeer": "Niederlande",
     "Google News PL Ruch": "Polen", "Google News BE Verkeer": "Belgien",
-    "Google News CZ Doprava": "Tschechien", "Google News IT Traffico": "Italien"}
+    "Google News CZ Doprava": "Tschechien", "Google News IT Traffico": "Italien",
+    "Google News HU Forgalom": "Ungarn", "Google News DK Trafik": "Dänemark",
+    "Google News SI Promet": "Slowenien", "Google News FR Trafic": "Frankreich",
+    "Google News ES Tráfico": "Spanien", "Google News PT Trânsito": "Portugal",
+    "Google News HR Promet": "Kroatien", "Google News SK Doprava": "Slowakei",
+    "Google News LU Trafic": "Luxemburg"}
+COUNTRY_FLAG = {"Österreich": "🇦🇹", "Schweiz": "🇨🇭", "Niederlande": "🇳🇱",
+    "Belgien": "🇧🇪", "Polen": "🇵🇱", "Tschechien": "🇨🇿", "Italien": "🇮🇹",
+    "Ungarn": "🇭🇺", "Dänemark": "🇩🇰", "Slowenien": "🇸🇮", "Frankreich": "🇫🇷",
+    "Spanien": "🇪🇸", "Portugal": "🇵🇹", "Kroatien": "🇭🇷", "Slowakei": "🇸🇰",
+    "Luxemburg": "🇱🇺"}
+# Klaus 28.12.2026 20:24: Rest-Europa nur relevant/akut, kein 3-km-Stau.
+# Kernlaender AT/CH/CZ/HU/NL/BE/DK/SI/PL/IT/FR: relevante Fernstrassen-Lagen.
+# Relevanz = Vollsperrung/Sperrung (auch Aus-/Auffahrt), Geisterfahrer,
+# schwerer/toedlicher Unfall, lange Sperrung, Blockabfertigung, Kettenpflicht.
+# Reiner Stau nur ab 10 km oder 60 Min. oder als gross/schwer bezeichnet.
+FOREIGN_CORE = {"Österreich","Schweiz","Tschechien","Ungarn","Niederlande",
+    "Belgien","Dänemark","Slowenien","Polen","Italien","Frankreich"}
+RELEVANT_FOREIGN = re.compile(
+    r"(vollsperr|totalsperre|gesperrt|sperrung|ausfahrt|auffahrt|geisterfahrer|"
+    r"falschfahrer|schwer|tödlich|verletzte|massenunfall|blockabfertigung|"
+    r"kettenpflicht|schneekette|unfall|"
+    r"volledig dicht|afgesloten|zwaar ongeval|ongeval|"
+    r"accident|fermée|fermeture|sortie fermée|"
+    r"wypadek|zamknięt|nehoda|uzavírka|incidente|chiusa|"
+    r"baleset|lezárva|ulykke|spærret|nesreča|zaprta|"
+    r"accidente|cortada|cierre|acidente|encerrada|"
+    r"prometna nesreća|zatvorena|nehoda|uzavretá|"
+    r"gros bouchon|grote file|zwaar|heavy traffic)", re.I)
+JAM_ONLY = re.compile(r"(stau|file|korek|coda|torlódás|zastoj|\bkø\b|bouchon|"
+                      r"atasco|fila|zápcha|kolona|embouteillage)", re.I)
+ROAD_CONTEXT = re.compile(
+    r"(autobahn|schnellstraße|snelweg|autostrada|dálnice|autópálya|motorvej|"
+    r"avtocesta|autoroute|autopista|autoestrada|autocesta|diaľnica|főút|"
+    r"fernstraße|landstraße|hauptstraße|\b[AMNE]\s?\d{1,3}\b|tunnel|pass)", re.I)
+def foreign_relevant(title, source):
+    country = GAS_SOURCE_COUNTRY.get(source, "")
+    if re.search(r"(gyárban|fabrik|factory|usine|fábrica|tvornica)", title, re.I):
+        return False
+    if not ROAD_CONTEXT.search(title) and not re.search(
+            r"(vollsperr|geisterfahrer|falschfahrer|blockabfertigung|kettenpflicht)", title, re.I):
+        return False
+    if RELEVANT_FOREIGN.search(title):
+        return True
+    m = re.search(r"(\d+)\s*km", title, re.I)
+    if m and int(m.group(1)) >= 10:
+        return True
+    m = re.search(r"(\d+)\s*(min|uur|heure|hora|minut)", title, re.I)
+    if m and int(m.group(1)) >= 60:
+        return True
+    # Kernlaender: Kontrolle/Blitzer auf Fernstrasse bleibt relevant
+    if country in FOREIGN_CORE and re.search(
+            r"(kontrolle|blitzer|controle|kontrola|contrôle|ellenőrzés|kontrol)", title, re.I):
+        return True
+    return False
 GAS_FOREIGN_FEEDS = [
     ("Google News AT Verkehr", "Österreich Autobahn OR Schnellstraße Sperrung OR Unfall OR Stau OR Kontrolle OR Geisterfahrer when:1d", "de", "AT"),
     ("Google News CH Verkehr", "Schweiz Autobahn Gotthard OR Brenner OR San Bernardino Sperrung OR Unfall OR Stau OR Kontrolle when:1d", "de", "CH"),
@@ -160,10 +214,24 @@ GAS_FOREIGN_FEEDS = [
     ("Google News BE Verkeer", "België snelweg file OR ongeval OR afgesloten OR controle when:1d", "nl", "BE"),
     ("Google News CZ Doprava", "Česko dálnice nehoda OR kolona OR uzavírka OR kontrola when:1d", "cs", "CZ"),
     ("Google News IT Traffico", "Italia autostrada incidente OR coda OR chiusa OR controllo Brennero when:1d", "it", "IT"),
+    # Klaus 28.12.2026 20:23 CET: Europa internationaler, AT/CH bleiben,
+    # zusaetzlich CZ/HU/NL/BE/DK/SI/PL/IT/FR Fernstrassen
+    ("Google News HU Forgalom", "Magyarország autópálya baleset OR torlódás OR lezárva OR ellenőrzés when:1d", "hu", "HU"),
+    ("Google News DK Trafik", "Danmark motorvej ulykke OR kø OR spærret OR kontrol when:1d", "da", "DK"),
+    ("Google News SI Promet", "Slovenija avtocesta nesreča OR zastoj OR zaprta OR kontrola when:1d", "sl", "SI"),
+    ("Google News FR Trafic", "France autoroute accident OR bouchon OR fermée OR contrôle when:1d", "fr", "FR"),
+    # Rest-Europa (Klaus 28.12. 20:24): nur relevant/akut, Relevanzfilter unten
+    ("Google News ES Tráfico", "España autopista accidente OR cortada OR cierre when:1d", "es", "ES"),
+    ("Google News PT Trânsito", "Portugal autoestrada acidente OR encerrada when:1d", "pt", "PT"),
+    ("Google News HR Promet", "Hrvatska autocesta nesreća OR zatvorena when:1d", "hr", "HR"),
+    ("Google News SK Doprava", "Slovensko diaľnica nehoda OR uzavretá when:1d", "sk", "SK"),
+    ("Google News LU Trafic", "Luxembourg autoroute accident OR fermée when:1d", "fr", "LU"),
 ]
 GAS_EVENT = re.compile(r"(sperr|gesperrt|stau|unfall|geisterfahrer|falschfahrer|kontrolle|"
                        r"file|ongeluk|afsluiting|wypadek|korek|zamknięt|ongeval|afgesloten|"
-                       r"nehoda|kolona|uzavírka|incidente|coda|chiusa|blockiert|umleitung)", re.I)
+                       r"nehoda|kolona|uzavírka|incidente|coda|chiusa|blockiert|umleitung|"
+                       r"baleset|torlódás|lezárva|ulykke|spærret|nesreča|zastoj|zaprta|"
+                       r"bouchon|fermée|contrôle|ellenőrzés|kontrola)", re.I)
 
 
 def clean(s):
@@ -495,10 +563,12 @@ def route_gas(rep, idx):
             if re.search(rf"\b{re.escape(city)}\b", rep["title"]):
                 rep2 = dict(rep); rep2.setdefault("topic", "Ausland Fernstraßen")
                 return route_google(rep2, idx)
-        cid, token = GOOGLE_FOREIGN[country]
-        add(cid, token, f"Blitzer.{token}")
+        if country in GOOGLE_FOREIGN:
+            cid, token = GOOGLE_FOREIGN[country]
+            add(cid, token, f"Blitzer.{token}")
+        # HU/DK/SI/FR ohne eigenen Kanal: Europa ist das Ziel (Klaus 28.12.)
         add(EUROPA, "Europa", "Blitzer.Europa")
-        if re.search(r"\bA\s?\d{1,3}\b|autobahn|snelweg|autostrada|dálnice", f"{rep['title']} {rep['text']}", re.I):
+        if re.search(r"\bA\s?\d{1,3}\b|autobahn|snelweg|autostrada|dálnice|autópálya|motorvej|avtocesta|autoroute", f"{rep['title']} {rep['text']}", re.I):
             add(AUTOBAHN_CHANNEL, "Autobahnblitzer", "Autobahnblitzer-Kanal")
             add(AUTOBAHN_GROUP, "Autobahnblitzer", "Autobahnblitzer-Gruppe")
         return out
@@ -562,6 +632,8 @@ def collect_gas_foreign_direct():
                 continue
             if not GAS_EVENT.search(title) or GOOGLE_EXCLUDE.search(title):
                 continue
+            if not foreign_relevant(title, source):
+                continue
             fp = gas_fingerprint(title)
             reports.append({"id": "gas-" + fp, "fingerprint": fp, "source": source,
                             "publisher": publisher, "topic": "Ausland Fernstraßen",
@@ -580,7 +652,8 @@ def collect_gas_foreign_direct():
 def format_bundle(items, label):
     lines = [f"📰 Google News – {label}"]
     for rep in items[:8]:
-        lines.append(f"• [{rep['topic']}] {rep['title']}"
+        flag = COUNTRY_FLAG.get(GAS_SOURCE_COUNTRY.get(rep.get("source", ""), ""), "")
+        lines.append(f"• {flag + ' ' if flag else ''}[{rep['topic']}] {rep['title']}"
                      + (f" ({rep['publisher']})" if rep.get("publisher") else "")
                      + (f"\n{rep['url']}" if rep.get("url") else ""))
     return "\n".join(lines)[:3500]
@@ -588,7 +661,8 @@ def format_bundle(items, label):
 
 def format_post(rep):
     icon = "👮" if re.search(r"(kontrolle|messstelle|blitzer)", rep["title"], re.I) else "🚧"
-    lines = [f"{icon} {rep['title']}"]
+    flag = COUNTRY_FLAG.get(GAS_SOURCE_COUNTRY.get(rep.get("source", ""), ""), "")
+    lines = [f"{flag + ' ' if flag else ''}{icon} {rep['title']}"]
     if rep["text"] and rep["text"][:120] not in rep["title"]:
         lines.append(rep["text"][:400])
     lines.append(f"Quelle: {rep['source']}" + (f" – {rep['url']}" if rep["url"] else ""))
@@ -786,6 +860,9 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
             if not GAS_EVENT.search(title) and not GOOGLE_EVENT.search(title):
                 result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "kein Ereignis"})
                 continue
+            if row.get("source") in GAS_SOURCE_COUNTRY and not foreign_relevant(title, row.get("source","")):
+                result["gas_queue"]["skipped"].append({"title": title[:60], "reason": "nicht relevant/akut (kein kleiner Stau)"})
+                continue
             fp = gas_fingerprint(title)
             greps.append({"id": "gas-" + fp, "fingerprint": fp,
                           "queue_fingerprint": row.get("fingerprint", ""),
@@ -801,6 +878,7 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
         pending = st.setdefault("google_pending", [])
         pending_ids = {p["id"] for p in pending}
         routed_fps = []
+        foreign_bundle = {}  # Ausland sofort buendeln, nie ueber Nacht parken
         for rep in greps + direct:
             if rep["id"] in seen or rep["id"] in monitor_seen or rep["id"] in pending_ids:
                 result["gas_queue"]["skipped"].append({"id": rep["id"], "reason": "dedup"})
@@ -828,6 +906,16 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                 result["gas_queue"]["acute_posted"].append(
                     {"id": rep["id"], "title": rep["title"][:100],
                      "targets": [t[2] for t in targets], "posts": posts})
+            elif rep["source"] in GAS_SOURCE_COUNTRY:
+                # Klaus 28.12.2026 20:22: Europa international fuettern.
+                # Auslands-Meldungen je Ziel sofort als Buendel (30-Min-Fetch),
+                # sonst verfallen sie im 06-20-Uhr-Buendelfenster ueber Nacht.
+                seen.add(rep["id"])
+                for t in targets:
+                    foreign_bundle.setdefault(t, []).append(rep)
+                if rep.get("queue_fingerprint"):
+                    routed_fps.append(rep["queue_fingerprint"])
+                result["gas_queue"]["queued"] += 1
             else:
                 seen.add(rep["id"])
                 if not dry:
@@ -837,6 +925,20 @@ def run_once(dry=False, seed=False, google_force=False, gas_test_file=None):
                     if rep.get("queue_fingerprint"):
                         routed_fps.append(rep["queue_fingerprint"])
                 result["gas_queue"]["queued"] += 1
+        result["gas_queue"]["foreign_bundles"] = []
+        for (chat_id, token, label), items in foreign_bundle.items():
+            posts = send_to_targets(format_bundle(items, label),
+                                    [(chat_id, token, label)], dry=dry)
+            if any(p.get("message_id") for p in posts):
+                for rep in items:
+                    monitor_seen.add(rep["id"])
+                    st.setdefault("posted", []).append(
+                        {"id": rep["id"], "title": rep["title"], "source": rep["source"],
+                         "posts": [p for p in posts if p.get("message_id")],
+                         "at": now_utc.isoformat()})
+            result["gas_queue"]["foreign_bundles"].append(
+                {"label": label, "items": len(items[:8]),
+                 "titles": [r["title"][:80] for r in items[:8]], "posts": posts})
         if routed_fps and not dry and not gas_test_file:
             try:
                 result["gas_queue"]["marked"] = gas_mark_routed(routed_fps)

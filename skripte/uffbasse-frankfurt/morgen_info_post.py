@@ -27,7 +27,7 @@ def footer(regional_link: str = "") -> str:
 
 
 def render(region: str, datum: str, blitzer=None, verkehr=None,
-           oepnv=None, wetter=None, regional_link: str = "") -> str:
+           oepnv=None, wetter=None, regional_link: str = "", tunnel_pass=None) -> str:
     def block(titel, zeilen):
         if not zeilen:
             return []
@@ -38,7 +38,11 @@ def render(region: str, datum: str, blitzer=None, verkehr=None,
     teile += block("⚠️/🚧 Verkehr:", verkehr)
     teile += block("🚆/🚌 ÖPNV & Bahn:", oepnv)
     teile += block("🌦️ Wetter:", wetter)
-    if not any([blitzer, verkehr, oepnv, wetter]):
+    # Klaus 28.12.2026 20:24: CH/AT/IT/Europa Morgen-Info on top:
+    # Tunnelstrecken + Paesse offen/geschlossen + Schneekettenpflicht,
+    # nur offiziell (ASTRA/TCS, ASFINAG/OeAMTC, ANAS/Autostrade), mit Stand.
+    teile += block("🏔️ Tunnel & Pässe (offen/geschlossen, Schneekettenpflicht):", tunnel_pass)
+    if not any([blitzer, verkehr, oepnv, wetter, tunnel_pass]):
         teile.append("Aktuell keine besonderen Meldungen für heute.")
     teile.append(footer(regional_link))
     return "\n".join(teile)

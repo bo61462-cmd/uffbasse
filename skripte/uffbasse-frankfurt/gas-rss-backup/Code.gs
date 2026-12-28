@@ -55,7 +55,27 @@ const FEEDS = [
   { source: 'Google News CZ Doprava', feed: 'Google News Česko Doprava',
     url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Česko dálnice nehoda OR kolona OR uzavírka OR kontrola when:1d') + '&hl=cs&gl=CZ&ceid=CZ:cs' },
   { source: 'Google News IT Traffico', feed: 'Google News Italia Traffico',
-    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Italia autostrada incidente OR coda OR chiusa OR controllo Brennero when:1d') + '&hl=it&gl=IT&ceid=IT:it' }
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Italia autostrada incidente OR coda OR chiusa OR controllo Brennero when:1d') + '&hl=it&gl=IT&ceid=IT:it' },
+  // Klaus 28.12.2026 20:23/20:24: Europa internationaler (AT/CH bleiben),
+  // CZ/HU/NL/BE/DK/SI/FR + Rest-Europa nur relevant/akut (Filter im Daemon)
+  { source: 'Google News HU Forgalom', feed: 'Google News Magyarország Forgalom',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Magyarország autópálya baleset OR torlódás OR lezárva OR ellenőrzés when:1d') + '&hl=hu&gl=HU&ceid=HU:hu' },
+  { source: 'Google News DK Trafik', feed: 'Google News Danmark Trafik',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Danmark motorvej ulykke OR kø OR spærret OR kontrol when:1d') + '&hl=da&gl=DK&ceid=DK:da' },
+  { source: 'Google News SI Promet', feed: 'Google News Slovenija Promet',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Slovenija avtocesta nesreča OR zastoj OR zaprta OR kontrola when:1d') + '&hl=sl&gl=SI&ceid=SI:sl' },
+  { source: 'Google News FR Trafic', feed: 'Google News France Trafic',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('France autoroute accident OR bouchon OR fermée OR contrôle when:1d') + '&hl=fr&gl=FR&ceid=FR:fr' },
+  { source: 'Google News ES Tráfico', feed: 'Google News España Tráfico',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('España autopista accidente OR cortada OR cierre when:1d') + '&hl=es&gl=ES&ceid=ES:es' },
+  { source: 'Google News PT Trânsito', feed: 'Google News Portugal Trânsito',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Portugal autoestrada acidente OR encerrada when:1d') + '&hl=pt&gl=PT&ceid=PT:pt' },
+  { source: 'Google News HR Promet', feed: 'Google News Hrvatska Promet',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Hrvatska autocesta nesreća OR zatvorena when:1d') + '&hl=hr&gl=HR&ceid=HR:hr' },
+  { source: 'Google News SK Doprava', feed: 'Google News Slovensko Doprava',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Slovensko diaľnica nehoda OR uzavretá when:1d') + '&hl=sk&gl=SK&ceid=SK:sk' },
+  { source: 'Google News LU Trafic', feed: 'Google News Luxembourg Trafic',
+    url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Luxembourg autoroute accident OR fermée when:1d') + '&hl=fr&gl=LU&ceid=LU:fr' }
 ];
 
 function setup() {
