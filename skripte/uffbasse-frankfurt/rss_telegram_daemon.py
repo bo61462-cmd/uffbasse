@@ -296,27 +296,29 @@ def german_foreign_title(title, source):
     translated = title
     for pat, de in FOREIGN_GLOSSARY:
         translated = re.sub(r"(?<!\w)(?:" + pat + r")(?!\w)", de, translated, flags=re.I)
-    # Nur wenn Glossar wirklich etwas erklaert hat, sonst Kategorie-Zeile
+    # Klaus 29.12.2026 12:58 CET: fremdsprachige Meldung IMMER
+    # zusaetzlich auf Deutsch - eigene deutsche Zeile zuerst,
+    # Original darunter (nie nur fremdsprachig, nie Original ersetzen).
     if translated.lower() != title.lower():
-        return f"{cat}{road_txt}{extra} – {translated} (Original: {title})"
-    return f"{cat}{road_txt}{extra} ({country}) – Original: {title}"
+        return f"\U0001F1E9\U0001F1EA {cat}{road_txt}{extra} – {translated}\nOriginal: {title}"
+    return f"\U0001F1E9\U0001F1EA {cat}{road_txt}{extra} ({country})\nOriginal: {title}"
 
 
 # Klaus 28.12.2026 20:28 CET: Schweiz dreisprachig DE/FR/IT.
 # DE Haupttext + FR/IT Kurzfassung (Kategorie + Strasse), Namen original.
 SWISS_CATEGORY = [
-    (r"geisterfahrer|falschfahrer", ("Geisterfahrer", "Conducteur à contresens", "Contromano")),
-    (r"vollsperr|totalsperre", ("Vollsperrung", "Fermeture totale", "Chiusura totale")),
-    (r"ausfahrt.*gesperrt|gesperrt.*ausfahrt", ("Ausfahrt gesperrt", "Sortie fermée", "Uscita chiusa")),
-    (r"kettenpflicht|schneekette", ("Schneekettenpflicht", "Chaînes à neige obligatoires", "Catene da neve obbligatorie")),
+    (r"geisterfahrer|falschfahrer|contresens|contromano", ("Geisterfahrer", "Conducteur à contresens", "Contromano")),
+    (r"vollsperr|totalsperre|fermeture totale|chiusura totale", ("Vollsperrung", "Fermeture totale", "Chiusura totale")),
+    (r"ausfahrt.*gesperrt|gesperrt.*ausfahrt|sortie fermée|uscita chiusa", ("Ausfahrt gesperrt", "Sortie fermée", "Uscita chiusa")),
+    (r"kettenpflicht|schneekette|chaînes à neige|catene da neve", ("Schneekettenpflicht", "Chaînes à neige obligatoires", "Catene da neve obbligatorie")),
     (r"blockabfertigung", ("Blockabfertigung", "Régulation par blocs", "Regolazione a blocchi")),
-    (r"unfall", ("Unfall", "Accident", "Incidente")),
-    (r"gesperrt|sperrung", ("Sperrung", "Fermeture", "Chiusura")),
-    (r"kontrolle|blitzer|radarkontrolle", ("Kontrolle/Blitzer", "Contrôle/radar", "Controllo/autovelox")),
-    (r"stau", ("Stau", "Bouchon", "Coda")),
-    (r"umleitung", ("Umleitung", "Déviation", "Deviazione")),
-    (r"baustelle", ("Baustelle", "Travaux", "Lavori")),
-    (r"glatteis", ("Glatteis", "Verglas", "Ghiaccio")),
+    (r"unfall|accident|incidente", ("Unfall", "Accident", "Incidente")),
+    (r"gesperrt|sperrung|fermée|fermeture|chiusa|chiusura", ("Sperrung", "Fermeture", "Chiusura")),
+    (r"kontrolle|blitzer|radarkontrolle|contrôle|controllo|autovelox", ("Kontrolle/Blitzer", "Contrôle/radar", "Controllo/autovelox")),
+    (r"stau|bouchon|coda", ("Stau", "Bouchon", "Coda")),
+    (r"umleitung|déviation|deviazione", ("Umleitung", "Déviation", "Deviazione")),
+    (r"baustelle|travaux|lavori", ("Baustelle", "Travaux", "Lavori")),
+    (r"glatteis|verglas|ghiaccio", ("Glatteis", "Verglas", "Ghiaccio")),
 ]
 def swiss_trilingual(title):
     cat = next((v for pat, v in SWISS_CATEGORY if re.search(pat, title, re.I)),
@@ -325,6 +327,16 @@ def swiss_trilingual(title):
     road_txt = f" {road.group(1)}{road.group(2)}" if road else ""
     km = re.search(r"(\d+)\s*km", title, re.I)
     km_txt = f", {km.group(1)} km" if km else ""
+    # FR/IT-Titel (nicht deutsch): deutsche Zeile zusaetzlich davor
+    # (Klaus 29.12.2026 12:58 CET), Original bleibt stehen.
+    if re.search(r"fermée|bouchon|sortie|entrée|contresens|chaînes|"
+                 r"chiusa|coda|uscita|entrata|contromano|catene|incidente",
+                 title, re.I) and not re.search(
+                 r"gesperrt|unfall|stau|kontrolle|blitzer|umleitung|"
+                 r"vollsperr|geisterfahrer|kettenpflicht", title, re.I):
+        return (f"\U0001F1E9\U0001F1EA {cat[0]}{road_txt}{km_txt}\n{title}\n"
+                f"🇫🇷 {cat[1]}{road_txt}{km_txt} · "
+                f"🇮🇹 {cat[2]}{road_txt}{km_txt}")
     return (f"{title}\n🇫🇷 {cat[1]}{road_txt}{km_txt} · "
             f"🇮🇹 {cat[2]}{road_txt}{km_txt}")
 def foreign_display_title(title, source):
