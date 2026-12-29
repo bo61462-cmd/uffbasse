@@ -139,7 +139,13 @@ REGION_VERBUND = {
 }
 # Sonderfall Klaus: Wiesbaden (RMV) und Mainz (RNN) gegenseitig
 # gespiegelt - Meldungen mit Wiesbaden/Mainz in beiden Tickern.
-RNN_MIRROR_WORDS = ("wiesbaden", "mainz")
+# Fix 29.12.2026 22:17 CET (Klaus): Linie 68 Budenheim<->Hochheim
+# (Mainzer Mobilität, ueber Mainz/Wiesbaden) stand nur im RMV, weil
+# weder "Wiesbaden" noch "Mainz" woertlich in Station/Route stand.
+# Darum Betreiber der beiden Stadtnetze (Mainzer Mobilitaet/ESWE)
+# und Budenheim (RNN, Mainz-Bingen) als Spiegel-Signale mitnehmen.
+RNN_MIRROR_WORDS = ("wiesbaden", "mainz", "budenheim", "mainzer",
+                    "eswe")
 # Klaus 28.12.2026 21:20 CET: recherchierte Verbund-Zuordnung,
 # noch OHNE eigenen Kanal -> Platzhalter-Bedarf, bis dahin city-only.
 # Aschaffenburg-Spessart: Stadt/Lkr. Aschaffenburg + Miltenberg = VAB,
@@ -155,9 +161,11 @@ def verbund_targets(cand):
     out = list(REGION_VERBUND.get(cand.get("region"), []))
     if cand.get("region") == "ÖPNV.Rhein-Main":
         txt = " ".join(str(cand.get(f) or "") for f in
-                       ("station", "from", "to")).lower()
-        txt += " " + (cand.get("zeile") or "")[:120].lower()
-        if any(re.search(r"\b" + w + r"\b", txt)
+                       ("station", "from", "to", "agency",
+                        "operator")).lower()
+        txt += " " + (cand.get("zeile") or "").lower()
+        if any(re.search(r"(?<![a-zäöüß])(?<![a-zäöüß]-)" + w
+                         + r"(?![a-zäöüß])", txt)
                for w in RNN_MIRROR_WORDS):
             out.append("ÖPNV.RNN")
     return out
@@ -245,6 +253,107 @@ def post(chat_id, text):
     if not out.get("ok"):
         raise RuntimeError(str(out)[:300])
     return out["result"]["message_id"]
+
+
+# Klaus 27.12.2026 18:28 + 29.12.2026 22:17 CET: Schienen-
+# Stoerungsmeldungen aus den Verbund-Tickern (z. B. RMV: Polizeieinsatz
+# Frankfurt Flughafen Fernbf-Koeln, keine Zugfahrten) gehoeren auch in
+# den Bahn.Ticker. Bisher war er hier gar nicht verdrahtet; die
+# gtfs.de-Alerts liefen nur in die Verbund-Ticker. Linienfahrten
+# (RE/RB/ICE/S-Bahn) postet bahn_verspaetungen.py selbst - hier nur
+# linienlose Stoerungsmeldungen mit klarem Bahnbezug, sonst Dubletten.
+# Bus/Tram/U-Bahn bleibt im OePNV-Ticker.
+BAHN_TICKER_CHAT = -1005637985891
+BAHN_SPIEGEL_STATE = "oepnv-bahn-spiegel-state.json"
+_RAIL_ALERT_RE = re.compile(
+    r"bahnverkehr|zugfahrten|fernbf|hauptbahnhof|\bhbf\b|"
+    r"strecke.*(?:gesperrt|beeinträchtigt)|sperrung.*strecke",
+    re.IGNORECASE)
+
+
+def bahn_spiegel_kandidaten(cands):
+    """Linienlose Schienen-Stoerungsmeldungen, je Ereignis die
+    reichste (laengste) Zeile - Kurz-/Langfassung desselben Alerts
+    (gtfs.de liefert beide) nur einmal."""
+    by_core = {}
+    for c in cands:
+        if c.get("line"):
+            continue
+        if c.get("kategorie") != "Störungsmeldung" \
+                and "gtfsde-alert" not in str(c.get("key") or ""):
+            continue
+        text = c.get("zeile") or c.get("reason") or ""
+        if not _RAIL_ALERT_RE.search(text):
+            continue
+        core = re.sub(r"^⚠️\s*(störung\.?\s*–\s*)?", "", text,
+                      flags=re.IGNORECASE)
+        core = re.split(r"\.\s", core)[0].strip().lower()
+        key = core[:90]
+        old = by_core.get(key)
+        if old is None or len(text) > len(old.get("zeile") or ""):
+            by_core[key] = c
+    return list(by_core.values())
+
+
+def live_title(chat_id):
+    p = subprocess.run([sys.executable,
+                        os.path.join(HERE, "telegram_post.py"),
+                        "get-chat", "--chat-id", str(chat_id)],
+                       capture_output=True, text=True, timeout=60)
+    out = json.loads(p.stdout)
+    if not out.get("ok"):
+        raise RuntimeError(str(out)[:300])
+    return out["result"].get("title") or ""
+
+
+def bahn_spiegel(cands, now, dry_run=False):
+    """Schienen-Stoerungen zusaetzlich in den Bahn.Ticker, Dedup
+    ueber eigenen State (Text-Hash/Alert-ID), Live-Titel-Check."""
+    treffer = bahn_spiegel_kandidaten(cands)
+    result = {"geprueft": len(cands), "treffer": len(treffer),
+              "gepostet": [], "skipped_dedup": 0}
+    if not treffer:
+        return result
+    path = os.path.join(HIDDEN, BAHN_SPIEGEL_STATE)
+    state = {"seen": {}}
+    if os.path.exists(path):
+        state = json.load(open(path))
+    seen = state.setdefault("seen", {})
+    neu = []
+    for c in treffer:
+        dedup_key = c.get("text_hash") or c.get("alert_id") \
+            or c.get("key")
+        if dedup_key in seen:
+            result["skipped_dedup"] += 1
+        else:
+            neu.append((dedup_key, c))
+    if not neu:
+        return result
+    if dry_run:
+        result["preview"] = [c.get("zeile") for _k, c in neu]
+        return result
+    title = live_title(BAHN_TICKER_CHAT)
+    if "Bahn.Ticker" not in title:
+        raise RuntimeError(f"Live-Titel passt nicht: {title!r}")
+    lines = ["• " + (c.get("zeile") or c.get("reason") or "")
+             for _k, c in neu]
+    src_labels = sorted({label for src, _s, _f, label in SOURCES
+                         if src in {c.get("_source") for _k, c in neu}})
+    text = (f"🇩🇪🚆 Bahn.Ticker – Störung {now:%H:%M} Uhr "
+            f"(aus den Verbund-Tickern)\n\n" + "\n".join(lines)
+            + "\n\nQuelle: " + "; ".join(src_labels))
+    msg_id = post(BAHN_TICKER_CHAT, text)
+    stamp = datetime.now(timezone.utc).isoformat()
+    for dedup_key, c in neu:
+        seen[dedup_key] = {"key": c.get("key"), "msg_id": msg_id,
+                           "posted_at": stamp}
+        result["gepostet"].append({"key": c.get("key"),
+                                    "msg_id": msg_id})
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+    return result
 
 
 def bundle_lines(cands):
@@ -533,6 +642,14 @@ def main():
     except Exception as e:
         report["strassen_spiegel"] = {"error": str(e)}
         report["errors"].append(f"strassen_spiegel: {e}")
+    # Klaus 29.12.2026 22:17 CET: Schienen-Stoerungen aus den
+    # Verbund-Tickern zusaetzlich in den Bahn.Ticker (s. oben).
+    try:
+        report["bahn_spiegel"] = bahn_spiegel(
+            accepted, now, dry_run=args.dry_run)
+    except Exception as e:
+        report["bahn_spiegel"] = {"error": str(e)}
+        report["errors"].append(f"bahn_spiegel: {e}")
     if not args.dry_run:
         # Kennungen erst nach Erfolg markieren; quellenübergreifend
         # unterdrückte ebenfalls (sonst kämen sie jeden Lauf wieder).
