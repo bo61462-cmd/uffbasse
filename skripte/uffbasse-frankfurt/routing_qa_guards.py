@@ -53,8 +53,19 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # 14:35 zusaetzlich A5 Heidelberg/Walldorf +
                     # A6 Sinsheim-Sued; Paare getrennt, A5+A6+A61
                     # bleibt Fehler (keine Dreier-Ausnahme).
+                    # 30.12. 20:35 zusaetzlich A6 Kreuz Walldorf-
+                    # Wiesloch/Rauenberg (Rhein-Neckar-Kreis) + A8
+                    # Pirmasens-Winzeln-Walshausen (Pfalz), beide
+                    # im Zielgebiet Rhein-Neckar/Pfalz. Paare
+                    # getrennt, A6+A8+A61 bleibt Fehler.
                     "Blitzer Rhein-Neckar/Pfalz": ({"A6", "A61"},
-                                                   {"A5", "A6"}),
+                                                   {"A5", "A6"},
+                                                   {"A6", "A8"}),
+                    # 30.12. 20:35 Saarbruecken: A6 Saartalbruecke-
+                    # Saarbruecken-Fechingen + A623 Sulzbach-
+                    # Altenwald (Regionalverband Saarbruecken),
+                    # beide Zielgebiet.
+                    "Blitzer.Saarbrücken": {"A6", "A623"},
                     # 29.12. 17:35 zusaetzlich A3 Leverkusen-Zentrum-
                     # AK Koeln-Ost + A4 Koeln-Eifeltor-Rodenkirchener
                     # Bruecke, beide Koeln/Leverkusen-Zielgebiet.
@@ -680,6 +691,23 @@ def _test() -> int:
                          ["⚠️ A61 Rheinbach Goldene Meile",
                           "⚠️ A48 Dernbach Höhr-Grenzhausen"]
                          ) is not None
+    # 30.12. 20:35 Rhein-Neckar/Pfalz A6+A8, Saarbruecken
+    # A6+A623, dritte Strasse/fremdes Ziel bleibt Fehler.
+    for ziel, zeilen, fremd in [
+        ("Blitzer Rhein-Neckar/Pfalz",
+         ["⚠️ A8 Pirmasens-Winzeln Walshausen",
+          "⚠️ A6 Kreuz Walldorf Wiesloch/Rauenberg"],
+         "Blitzer.Karlsruhe"),
+        ("Blitzer.Saarbrücken",
+         ["⚠️ A6 Saartalbrücke Saarbrücken-Fechingen",
+          "🚨⚠️ A623 Sulzbach-Altenwald"],
+         "Blitzer.Kaiserslautern-Westpfalz")]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+        assert bundle_fehler(fremd, zeilen) is not None
+    assert bundle_fehler("Blitzer Rhein-Neckar/Pfalz",
+                         ["⚠️ A6 Walldorf", "⚠️ A8 Pirmasens",
+                          "⚠️ A61 Frankenthal"]) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
