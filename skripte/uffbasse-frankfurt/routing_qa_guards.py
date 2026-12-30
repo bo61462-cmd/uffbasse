@@ -72,9 +72,15 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Bonn-Korridor) + A3 AS Siebengebirge-AK
                     # Bonn/Siegburg, beide Bonn-Zielkorridor.
                     # Paare getrennt, A3+A553+A61 bleibt Fehler.
+                    # 30.12. 15:35 Bonn/Rhein-Sieg: A61 Rheinbach/
+                    # Meckenheim-Goldene Meile + A560 Siegburg-
+                    # Sankt Augustin, beide Bonn/Rhein-Sieg-Korridor.
                     "Blitzer.Bonn & ÖPNV": ({"A553", "A61"},
-                                            {"A3", "A61"}),
-                    "Blitzer.Bonn": ({"A553", "A61"}, {"A3", "A61"}),
+                                            {"A3", "A61"},
+                                            {"A560", "A61"}),
+                    "Blitzer.Bonn": ({"A553", "A61"}, {"A3", "A61"},
+                                     {"A560", "A61"}),
+                    "Blitzer.Rhein-Sieg-Kreis": {"A560", "A61"},
                     # 30.12. 14:35 Heidekreis: A7 AD Walsrode-
                     # Dorfmark/Wietzenbruch + A27 Krelinger Heide-
                     # AS Walsrode-West, beide Heidekreis.
@@ -158,8 +164,16 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Achse). A5 in Heilbronn und A6 in Karlsruhe
                     # waren Fehlrouten (BW-Bundle ungesplittet),
                     # Posts geloescht/korrigiert, keine Ausnahme.
-                    "Blitzer.Bochum & ÖPNV": {"A40", "A42"},
-                    "Blitzer.Bochum": {"A40", "A42"},
+                    # 30.12. 15:35 Bochum/Herne: A43 Bochum-Herne-
+                    # Eickel + A42 Herne-Horsthausen-Castrop-Rauxel,
+                    # beide Bochum/Herne-Korridor. A61 Rheinbach/
+                    # Meckenheim in Koblenz-Mayen-Koblenz-Neuwied
+                    # war Fehlroute, Post geloescht/korrigiert
+                    # (nur A48), keine Ausnahme.
+                    "Blitzer.Bochum & ÖPNV": ({"A40", "A42"},
+                                              {"A42", "A43"}),
+                    "Blitzer.Bochum": ({"A40", "A42"}, {"A42", "A43"}),
+                    "Blitzer.Herne-Recklinghausen": {"A42", "A43"},
                     "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱":
                         {"A1", "A33"},
                     "Blitzer.Oranienburg": {"A11", "A24"},
@@ -639,6 +653,32 @@ def _test() -> int:
     assert bundle_fehler("Blitzer.Karlsruhe",
                          ["⚠️ A5 Karlsruhe-Nord Bruchsal",
                           "⚠️ A6 Bad Rappenau Sinsheim-Steinsfurt"]
+                         ) is not None
+    # 30.12. 15:35 Bochum/Herne A42+A43, Bonn/Rhein-Sieg
+    # A560+A61; A61 Rheinbach in Koblenz bleibt Fehler.
+    for ziel, zeilen, fremd in [
+        ("Blitzer.Bochum",
+         ["⚠️ A43 Bochum Herne-Eickel",
+          "⚠️ A42 Herne-Horsthausen Castrop-Rauxel"],
+         "Blitzer.Dortmund & ÖPNV"),
+        ("Blitzer.Herne-Recklinghausen",
+         ["⚠️ A43 Bochum Herne-Eickel",
+          "⚠️ A42 Herne-Horsthausen Castrop-Rauxel"],
+         "Blitzer.Dortmund & ÖPNV"),
+        ("Blitzer.Bonn",
+         ["⚠️ A61 Rheinbach Goldene Meile",
+          "⚠️ A560 Siegburg Sankt Augustin"],
+         "Blitzer.Köln"),
+        ("Blitzer.Rhein-Sieg-Kreis",
+         ["⚠️ A61 Meckenheim Goldene Meile",
+          "⚠️ A560 Siegburg Sankt Augustin"],
+         "Blitzer.Köln")]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+        assert bundle_fehler(fremd, zeilen) is not None
+    assert bundle_fehler("Blitzer.Koblenz-Mayen-Koblenz-Neuwied",
+                         ["⚠️ A61 Rheinbach Goldene Meile",
+                          "⚠️ A48 Dernbach Höhr-Grenzhausen"]
                          ) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
