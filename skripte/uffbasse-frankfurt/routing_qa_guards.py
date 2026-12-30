@@ -50,10 +50,64 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Ludwigshafen-Frankenthal; Koeln A1/A4/A553
                     # Stadtgebiet/Bruehl; Bonn A553 Bruehl + A61
                     # Rheinbach; Muenchen A99 Ring + A8 Aying.
-                    "Blitzer Rhein-Neckar/Pfalz": {"A6", "A61"},
-                    "Blitzer.Köln": {"A1", "A4", "A553"},
+                    # 14:35 zusaetzlich A5 Heidelberg/Walldorf +
+                    # A6 Sinsheim-Sued; Paare getrennt, A5+A6+A61
+                    # bleibt Fehler (keine Dreier-Ausnahme).
+                    "Blitzer Rhein-Neckar/Pfalz": ({"A6", "A61"},
+                                                   {"A5", "A6"}),
+                    # 29.12. 17:35 zusaetzlich A3 Leverkusen-Zentrum-
+                    # AK Koeln-Ost + A4 Koeln-Eifeltor-Rodenkirchener
+                    # Bruecke, beide Koeln/Leverkusen-Zielgebiet.
+                    # Paare getrennt: A1+A3+A4+A553 bleibt Fehler.
+                    # 29.12. 18:35 zusaetzlich A57 Koeln-Bickendorf-
+                    # AK Koeln-Nord/Ehrenfeld-Longerich + A555 Koeln-
+                    # Rodenkirchen-AK Koeln-Sued, beide Stadtgebiet.
+                    "Blitzer.Köln": ({"A1", "A4", "A553"}, {"A3", "A4"},
+                                     {"A57", "A555"}),
                     "Blitzer.Bonn & ÖPNV": {"A553", "A61"},
-                    "Blitzer.München": {"A8", "A99"}}
+                    "Blitzer.München": {"A8", "A99"},
+                    # 29.12. 12:35 alle Abschnitte im Zielgebiet/
+                    # -korridor: Oberhausen A2 Koenigshardt/AK +
+                    # A516 Eisenheim (Stadtgebiet); Hamm-Soest-
+                    # Hellweg A1 Kamener Kreuz (Hellweg) + A44
+                    # Werl-Sued (Kreis Soest); Bremen A1 Stuhr/
+                    # Arsten/Hemelingen + A27 Vahr/Bremer Kreuz;
+                    # Kassel A49 Borken-Wabern + A44 Marsberg-
+                    # Diemelstadt (Nordhessen-Korridore nach Kassel,
+                    # granulare Ziele Schwalm-Eder/Waldeck-
+                    # Frankenberg/Hochsauerland zusaetzlich faellig).
+                    "Blitzer.Oberhausen & ÖPNV": {"A2", "A516"},
+                    "Blitzer.Oberhausen": {"A2", "A516"},
+                    "Blitzer.Hamm-Soest-Hellweg": {"A1", "A44"},
+                    "Blitzer.Bremen": {"A1", "A27"},
+                    "Blitzer.Kassel": {"A44", "A49"},
+                    # 29.12. 13:35 Luebeck-Ostholstein: A20 Karkfeld-
+                    # Moisling + A1 Buddikate-Sylsbek, beide Korridor
+                    # nach Luebeck im Zielgebiet.
+                    "Blitzer.Lübeck-Ostholstein": {"A1", "A20"},
+                    # 29.12. 14:35 Duisburg: A40 Essen-Duisburg
+                    # (Muelheim-Winkhausen) + A3 AK Oberhausen-West-
+                    # AK Kaiserberg, beide Zielkorridor Duisburg.
+                    "Blitzer.Duisburg & ÖPNV": {"A3", "A40"},
+                    "Blitzer.Duisburg": {"A3", "A40"},
+                    # 29.12. 15:35 Frankfurt/Hauptgruppe: A661 AK Bad
+                    # Homburger Kreuz-Frankfurt-Eckenheim + A5 AK
+                    # Westkreuz Frankfurt-Frankfurt-Niederrad, beide
+                    # Frankfurt/Rhein-Main; Hamburg: A1 Maschener
+                    # Kreuz/Horster Dreieck-Hamburg, A7 Waltershof/
+                    # Elbtunnel, A26 Horneburg-Dollern (Hamburg-Stade-
+                    # Korridor), alle Zielgebiet/-korridor Hamburg.
+                    "Blitzer.Frankfurt & ÖPNV": {"A5", "A661"},
+                    "Blitzer.Frankfurt": {"A5", "A661"},
+                    "UFFBASSE Hauptgruppe": {"A5", "A661"},
+                    "Blitzer.Hamburg & ÖPNV": {"A1", "A7", "A26"},
+                    "Blitzer.Hamburg": {"A1", "A7", "A26"},
+                    # 29.12. 19:35 Witten-Hagen-Maerkischer Kreis:
+                    # A448 AS Witten-Stockum-AK Bochum/Witten +
+                    # A45 AK Westhofener Kreuz-AS Schwerte-Ergste
+                    # (Richtung Hagen), beide Zielgebiet/-korridor.
+                    "Blitzer.Witten-Hagen-Märkischer Kreis":
+                        {"A45", "A448"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -64,9 +118,13 @@ def primaer_strassen(z):
         m=PRIMAER_RE.search(seg)
         if m and m.group(1).startswith("A"): out.append(m.group(1))
     return out
-FELDBERG_ZIELE = ("taunus", "rhein-main", "rheinmain", "frankfurt am main",
-                  "wiesbaden", "mainz", "hochtaunus", "main-taunus",
-                  "uffbasse hauptgruppe", "blitzer.frankfurt")
+# QA 30.12.2026: Grossen-Feldberg-(Taunus-)Wetter nur in diese Ziele
+# (Taunus/Hauptgruppe/Main-/Rheingau-Taunus/Hochtaunus/Frankfurt am
+# Main). "Frankfurt" allein ist KEIN Treffer (Namensfalle Frankfurt
+# (Oder), Run-Build matchte Substring "Frankfurt").
+FELDBERG_ZIELE = ("taunus", "frankfurt am main", "hochtaunus",
+                  "main-taunus", "uffbasse hauptgruppe",
+                  "blitzer.frankfurt")
 FELDBERG_VERBOTEN = ("frankfurt (oder)", "frankfurt/oder", "oderland",
                      "brandenburg", "slubice", "słubice")
 
@@ -116,8 +174,10 @@ def bundle_fehler(ziel: str, zeilen):
         return None
     strassen = {a for z in zeilen for a in primaer_strassen(z)}
     erlaubt = BUNDLE_AUSNAHMEN.get(ziel)
-    if erlaubt and strassen <= erlaubt:
-        return None
+    if erlaubt:
+        paare = erlaubt if isinstance(erlaubt, tuple) else (erlaubt,)
+        if any(strassen <= paar for paar in paare):
+            return None
     if len(strassen) >= 2:
         return {"typ": "ungesplittetes-bundle", "ziel": ziel,
                 "strassen": sorted(strassen),
@@ -144,6 +204,88 @@ def wi_mz_doppel(texte: dict):
                           "hinweis": "Auto-Forward zaehlt, kein Direkt-"
                                      "Doppel in Hauptgruppe"})
     return funde
+
+
+# WI/MZ-Kanal @Blitzer_Hessen_Wiesbaden ist mit der Hauptgruppe
+# Uffbasse069 verknuepft: Kanalposts landen per Auto-Forward in der
+# Hauptgruppe (kanal-gruppen-verknuepfung-2026-12-12.md). Gleiche
+# WI/MZ-Zeile direkt in Hauptgruppe + im Kanal = Doppel in der
+# Hauptgruppe (QA 29./30.12.2026, 11 Laeufe). Sammelposts
+# (Stunden-Update/Morgen-Info) enthalten den Kanal immer als eigenes
+# Soll-Ziel, deshalb WI/MZ-Zeilen im Hauptgruppen-Sammelpost
+# entfernen; der Forward liefert sie. Akute Einzelmeldungen bleiben
+# (Ledger in telegram_post.py faengt Kanal-zuerst-Faelle).
+_FOOTER_RE = re.compile(
+    r"bit\.ly|https?://|hauptgruppe:|instagram:|wiki|bot-funktionen|"
+    r"sichtung per dm|alarmierung|diese region:", re.I)
+
+
+def ist_sammelpost(text: str) -> bool:
+    zeilen = [z for z in (text or "").splitlines() if z.strip()]
+    if "morgen-info" in (text or "").lower():
+        return True
+    marker = sum(1 for z in zeilen if any(m in z for m in "📷👮⚠️🚧"))
+    return len(zeilen) >= 5 or marker >= 2
+
+
+def wi_mz_zeilen(text: str):
+    return [z for z in (text or "").splitlines()
+            if WI_MZ_RE.search(z) and not _FOOTER_RE.search(z)]
+
+
+def bereinige_hauptgruppe_wi_mz(text: str, kanal_normen=()) -> str:
+    """WI/MZ-Zeilen aus Hauptgruppen-Text entfernen, die per
+    Kanal-Auto-Forward schon in der Hauptgruppe landen.
+
+    kanal_normen: norm()-Zeilen, die der WI/MZ-Kanal bereits gesendet
+    hat (Ledger). Bei Sammelposts alle WI/MZ-Zeilen entfernen, weil
+    der Kanal im selben Lauf als Soll-Ziel dieselben Zeilen bekommt.
+    """
+    if not text:
+        return text
+    sammel = ist_sammelpost(text)
+    raus = []
+    for i, z in enumerate(text.splitlines()):
+        if not (i == 0 and sammel) and WI_MZ_RE.search(z) \
+                and not _FOOTER_RE.search(z) \
+                and (sammel or norm(z) in set(kanal_normen)):
+            continue
+        raus.append(z)
+    return "\n".join(raus).strip("\n")
+
+
+def bereinige_wi_mz_doppel(texte: dict) -> dict:
+    """Build-seitig: WI/MZ-Zeilen des Kanals aus Hauptgruppe nehmen.
+
+    texte: {zielname: [post, ...]}. Rueckgabe neue dict, Original
+    unveraendert. Reihenfolge-unabhaengig, vor dem Posten aufrufen.
+    """
+    kanal = {norm(z) for post in texte.get(WI_MZ_KANAL, [])
+             for z in wi_mz_zeilen(post)}
+    out = {k: list(v) for k, v in texte.items()}
+    if kanal and HAUPTGRUPPE in out:
+        out[HAUPTGRUPPE] = [
+            bereinige_hauptgruppe_wi_mz(p, kanal) for p in out[HAUPTGRUPPE]]
+    return out
+
+
+def feldberg_zeilen_bereinigen(ziel: str, text: str) -> str:
+    """Grosser-Feldberg-(Taunus-)Zeilen aus fremden Zielen entfernen.
+
+    Nur Taunus-Zeilen (Feldberg + Taunus/Grosser Feldberg), damit
+    Feldberg Schwarzwald/Mecklenburg in eigenen Regionen bleibt.
+    """
+    if not text or feldberg_erlaubt(ziel):
+        return text
+    raus = []
+    for z in text.splitlines():
+        low = z.lower()
+        if "feldberg" in low and ("taunus" in low
+                                   or "großer feldberg" in low
+                                   or "grosser feldberg" in low):
+            continue
+        raus.append(z)
+    return "\n".join(raus).strip("\n")
 
 
 def ziel_erfuellt(erg: dict) -> bool:
@@ -231,12 +373,124 @@ def _test() -> int:
         ("Blitzer.München", ["⚠️ A99 Vaterstetten", "⚠️ A8 Aying"])]:
         assert bundle_fehler(ziel, zeilen) is None
         assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+    # 29.12. 12:35 Gebiets-/Korridor-Bundles, dritte Strasse Fehler
+    for ziel, zeilen in [
+        ("Blitzer.Oberhausen & ÖPNV",
+         ["⚠️ A2 AK Oberhausen", "⚠️ A516 Oberhausen-Eisenheim"]),
+        ("Blitzer.Hamm-Soest-Hellweg",
+         ["⚠️ A1 Kamener Kreuz", "⚠️ A44 Werl-Süd"]),
+        ("Blitzer.Bremen", ["⚠️ A1 Bremen-Arsten", "⚠️ A27 Bremen-Vahr"]),
+        ("Blitzer.Kassel", ["⚠️ A44 Diemelstadt", "⚠️ A49 Wabern"])]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+    # 29.12. 14:35 Rhein-Neckar A5+A6 / Duisburg A3+A40
+    assert bundle_fehler("Blitzer Rhein-Neckar/Pfalz",
+                         ["⚠️ A5 Heidelberg", "⚠️ A6 Sinsheim-Süd"]) is None
+    assert bundle_fehler("Blitzer Rhein-Neckar/Pfalz",
+                         ["⚠️ A5 Heidelberg", "⚠️ A6 Sinsheim",
+                          "⚠️ A61 Frankenthal"]) is not None
+    for ziel in ("Blitzer.Duisburg & ÖPNV", "Blitzer.Duisburg"):
+        assert bundle_fehler(ziel, ["⚠️ A40 Duisburg",
+                                    "⚠️ A3 AK Kaiserberg"]) is None
+        assert bundle_fehler(ziel, ["⚠️ A40 Duisburg", "⚠️ A3 Kaiserberg",
+                                    "⚠️ A42 Duisburg"]) is not None
+    assert bundle_fehler("Blitzer.Essen",
+                         ["⚠️ A40 Duisburg", "⚠️ A3 Kaiserberg"]) is not None
+    # 29.12. 15:35 Frankfurt/Hauptgruppe A5+A661, Hamburg A1+A7+A26
+    for ziel in ("Blitzer.Frankfurt & ÖPNV", "Blitzer.Frankfurt",
+                 "UFFBASSE Hauptgruppe"):
+        assert bundle_fehler(ziel, ["⚠️ A661 Frankfurt-Eckenheim",
+                                    "⚠️ A5 Westkreuz Frankfurt"]) is None
+        assert bundle_fehler(ziel, ["⚠️ A661 Frankfurt-Eckenheim",
+                                    "⚠️ A5 Westkreuz Frankfurt",
+                                    "⚠️ A3 Frankfurt"]) is not None
+    for ziel in ("Blitzer.Hamburg & ÖPNV", "Blitzer.Hamburg"):
+        assert bundle_fehler(ziel, ["⚠️ A1 Hamburg-Stillhorn",
+                                    "⚠️ A7 Elbtunnel Waltershof",
+                                    "⚠️ A26 Horneburg-Dollern"]) is None
+        assert bundle_fehler(ziel, ["⚠️ A1 Hamburg-Stillhorn",
+                                    "⚠️ A7 Elbtunnel Waltershof",
+                                    "⚠️ A26 Horneburg-Dollern",
+                                    "⚠️ A24 Hamburg"]) is not None
+    assert bundle_fehler("Blitzer.Bremen",
+                         ["⚠️ A1 Hamburg", "⚠️ A7 Elbtunnel",
+                          "⚠️ A26 Dollern"]) is not None
+    # Fremdes Ziel mit denselben Paaren bleibt Fehler (kein Split-Ersatz)
+    assert bundle_fehler("Blitzer.Dortmund",
+                         ["⚠️ A2 Oberhausen", "⚠️ A516 Eisenheim"]) is not None
     # 4 Fremdsprachig zusaetzlich deutsch (Klaus 29.12. 12:58)
     assert fremdsprachig_ohne_deutsch("🇳🇱 A2 ongeluk, snelweg afgesloten")
     assert not fremdsprachig_ohne_deutsch(
         "🇳🇱 🇩🇪 Unfall A2 – Autobahn gesperrt\nOriginal: A2 ongeluk afgesloten")
     assert not fremdsprachig_ohne_deutsch("📷 A5 Frankfurt Blitzer 80")
-    print("routing_qa_guards: 31 Tests ok")
+    # 29.12. 17:35 Koeln A3+A4, Vierer-Bundle bleibt Fehler
+    assert bundle_fehler("Blitzer.Köln",
+                         ["⚠️ A4 Köln-Eifeltor Rodenkirchener Brücke",
+                          "⚠️ A3 Leverkusen-Zentrum AK Köln-Ost"]) is None
+    assert bundle_fehler("Blitzer.Köln",
+                         ["⚠️ A1 Köln-Nord", "⚠️ A3 Köln-Ost",
+                          "⚠️ A4 Köln-Süd", "⚠️ A553 Brühl"]) is not None
+    assert bundle_fehler("Blitzer.Bonn & ÖPNV",
+                         ["⚠️ A3 Köln-Ost", "⚠️ A4 Köln-Eifeltor"]) is not None
+    # 29.12. 18:35 Koeln A57+A555, dritte Strasse/fremdes Ziel Fehler
+    assert bundle_fehler("Blitzer.Köln",
+                         ["⚠️ A57 Köln-Bickendorf AK Köln-Nord",
+                          "⚠️ A555 Köln-Rodenkirchen AK Köln-Süd"]) is None
+    assert bundle_fehler("Blitzer.Köln",
+                         ["⚠️ A57 Köln-Bickendorf", "⚠️ A555 Köln-Süd",
+                          "⚠️ A3 Köln-Ost"]) is not None
+    assert bundle_fehler("Blitzer.Bonn & ÖPNV",
+                         ["⚠️ A57 Köln-Bickendorf",
+                          "⚠️ A555 Köln-Rodenkirchen"]) is not None
+    # 29.12. 19:35 Witten A448+A45, dritte Strasse/fremdes Ziel Fehler
+    assert bundle_fehler("Blitzer.Witten-Hagen-Märkischer Kreis",
+                         ["⚠️ A448 Witten-Stockum Bochum/Witten",
+                          "⚠️ A45 Westhofener Kreuz Schwerte-Ergste"]) is None
+    assert bundle_fehler("Blitzer.Witten-Hagen-Märkischer Kreis",
+                         ["⚠️ A448 Witten-Stockum",
+                          "⚠️ A45 Schwerte-Ergste",
+                          "⚠️ A1 Hagen"]) is not None
+    assert bundle_fehler("Blitzer.Dortmund & ÖPNV",
+                         ["⚠️ A448 Witten-Stockum",
+                          "⚠️ A45 Schwerte-Ergste"]) is not None
+    # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
+    # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
+    # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
+    sammel = ("☀️ Morgen-Info UFFBASSE Hauptgruppe – 30.12.2026\n"
+              "📷 Wiesbaden, Mainzer Straße 50\n"
+              "📷 Frankfurt, Miquelallee 50\n"
+              "👮 Mainz, Rheinallee Kontrolle\n"
+              "📲 Hauptgruppe: bit.ly/uffbasse")
+    bereinigt = bereinige_hauptgruppe_wi_mz(sammel)
+    assert "Wiesbaden, Mainzer" not in bereinigt
+    assert "Mainz, Rheinallee" not in bereinigt
+    assert "Frankfurt, Miquelallee" in bereinigt
+    assert "bit.ly/uffbasse" in bereinigt
+    akut = "👮 Polizeikontrolle Wiesbaden, Rheingaustraße"
+    assert bereinige_hauptgruppe_wi_mz(akut) == akut
+    assert bereinige_hauptgruppe_wi_mz(
+        akut, {norm(akut)}) == ""
+    texte2 = {HAUPTGRUPPE: [sammel],
+              WI_MZ_KANAL: ["📷 Wiesbaden, Mainzer Straße 50"]}
+    out2 = bereinige_wi_mz_doppel(texte2)
+    assert "Wiesbaden, Mainzer" not in out2[HAUPTGRUPPE][0]
+    assert "Wiesbaden, Mainzer" in texte2[HAUPTGRUPPE][0]  # Original
+    # QA 30.12.2026 (2) Feldberg-Namensfalle Frankfurt (Oder)
+    assert not feldberg_erlaubt(
+        "Blitzer.Frankfurt (Oder)-Oderland-Słubice 🇵🇱")
+    assert feldberg_erlaubt("Blitzer.Rheingau-Taunus-Kreis")
+    assert feldberg_erlaubt("Blitzer.Main-Taunus-Kreis")
+    assert feldberg_erlaubt("UFFBASSE Hauptgruppe")
+    assert not feldberg_erlaubt("Blitzer.Wiesbaden")
+    fb = ("🌦️ Wetter:\n• Großer Feldberg (Taunus): Nebel, Sicht 135 m\n"
+          "• Regen an der Oder")
+    assert feldberg_zeilen_bereinigen(
+        "Blitzer.Frankfurt (Oder)-Oderland-Słubice 🇵🇱", fb) == \
+        "🌦️ Wetter:\n• Regen an der Oder"
+    assert feldberg_zeilen_bereinigen("Uffbasse.Taunus", fb) == fb
+    assert "Feldberg (Schwarzwald)" in feldberg_zeilen_bereinigen(
+        "Blitzer.Freiburg", "• Feldberg (Schwarzwald): Schnee")
+    print("routing_qa_guards: Tests ok")
     return 0
 
 
