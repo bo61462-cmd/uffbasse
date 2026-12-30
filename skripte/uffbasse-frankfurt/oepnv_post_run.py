@@ -172,9 +172,15 @@ def verbund_targets(cand):
 
 
 def run_helper(script):
-    p = subprocess.run([sys.executable, os.path.join(HERE, script),
-                        "--dry-run"], capture_output=True, text=True,
-                       timeout=600)
+    # 30.12.2026: Transitous-Timeout (600 s) riss den ganzen Lauf ab,
+    # statt nur diese Quelle als Luecke zu melden (Fatal-Regel).
+    try:
+        p = subprocess.run([sys.executable, os.path.join(HERE, script),
+                            "--dry-run"], capture_output=True, text=True,
+                           timeout=600)
+    except subprocess.TimeoutExpired:
+        return {"fatal": f"{script} Timeout nach 600 s",
+                "regions": {}}
     if p.returncode != 0:
         return {"fatal": f"{script} exit {p.returncode}: {p.stderr[-300:]}",
                 "regions": {}}
