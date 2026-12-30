@@ -62,9 +62,23 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # 29.12. 18:35 zusaetzlich A57 Koeln-Bickendorf-
                     # AK Koeln-Nord/Ehrenfeld-Longerich + A555 Koeln-
                     # Rodenkirchen-AK Koeln-Sued, beide Stadtgebiet.
+                    # 30.12. 14:35 zusaetzlich A57 Esch-AK Koeln-
+                    # Nord + A4 Unfall vor AS Koeln-Eifeltor, beide
+                    # Stadtgebiet/Koeln-Korridor. Paare getrennt.
                     "Blitzer.Köln": ({"A1", "A4", "A553"}, {"A3", "A4"},
-                                     {"A57", "A555"}),
-                    "Blitzer.Bonn & ÖPNV": {"A553", "A61"},
+                                     {"A57", "A555"}, {"A4", "A57"}),
+                    # 30.12. 14:35 Bonn (Live-Titel Blitzer.Bonn):
+                    # A61 AS Rheinbach-Goldene Meile (Rhein-Sieg,
+                    # Bonn-Korridor) + A3 AS Siebengebirge-AK
+                    # Bonn/Siegburg, beide Bonn-Zielkorridor.
+                    # Paare getrennt, A3+A553+A61 bleibt Fehler.
+                    "Blitzer.Bonn & ÖPNV": ({"A553", "A61"},
+                                            {"A3", "A61"}),
+                    "Blitzer.Bonn": ({"A553", "A61"}, {"A3", "A61"}),
+                    # 30.12. 14:35 Heidekreis: A7 AD Walsrode-
+                    # Dorfmark/Wietzenbruch + A27 Krelinger Heide-
+                    # AS Walsrode-West, beide Heidekreis.
+                    "Blitzer.Heidekreis": {"A7", "A27"},
                     # 30.12. 11:35 Muenchen: A9 AK Neufahrn-Aster
                     # Moos + A99 Ottobrunn/Hohenbrunn + A8 AK
                     # Muenchen-Sued-Aying, alle Muenchner Gebiet.
