@@ -17,6 +17,7 @@ kategorie/kategorie_rang/kategorie_emoji und eine fertige zeile, z. B.
 "🚆 Regionalzug MEX16 ...", "🚌 Bus 42 ...". Mode nur aus API, nie raten.
 """
 import argparse, html, json, os, re, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 import sys as _sys
@@ -263,7 +264,7 @@ def sort_key(rec):
 def get(path, params):
     url = BASE + path + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=25) as r:
+    with urllib.request.urlopen(req, timeout=8) as r:
         return json.load(r)
 
 def parse_ts(s):
@@ -294,6 +295,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="State nicht schreiben")
     ap.add_argument("--regions", default=None,
                     help="Komma-Liste von Regionen (Teilstring), Default alle")
+    ap.add_argument("--deadline", type=int, default=150,
+                    help="Gesamtbudget Sekunden; danach Teil-Ergebnis statt Haenger")
+    ap.add_argument("--batch", type=int, default=40,
+                    help="rotierende Nicht-Knoten-Stationen je Lauf")
+    ap.add_argument("--workers", type=int, default=16)
     args = ap.parse_args()
     state = {}
     if os.path.exists(args.state):
@@ -312,111 +318,199 @@ def main():
     region_items = [(r, st) for r, st in REGIONS.items()
                     if not args.regions or any(x.strip().lower() in r.lower()
                                                for x in args.regions.split(","))]
-    for region, stations in region_items:
-        ok, found, missing_stations = 0, {}, []
-        for name in stations:
-            try:
-                sid = cache.get(name)
-                if not sid:
-                    res = get("/v1/geocode", {"text": name, "type": "STOP"})
-                    cand = [r for r in res if set(r.get("modes") or []) &
-                            {"REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "TRAM", "BUS"}]
-                    if not cand: raise ValueError("kein OePNV-Treffer")
-                    sid = cache[name] = cand[0]["id"]
-                    time.sleep(0.3)
-                data = get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
-                                             "withAlerts": "true"})
-                ok += 1
-            except Exception as e:
-                errors.append(f"{region}/{name}: {e}")
-                missing_stations.append(name)
+    # 30.12.2026 10:51 CET: 145 Stationen seriell (0,3 s Pause je Station)
+    # + serielle /trip-Zusatzrequests (portion_artefakt/trip_origin) liefen
+    # in den 600-s-Timeout des Post-Runs -> 0 Kandidaten aus dieser Quelle.
+    # Transitous schafft ~3 Requests/s (Bahn-Fix 30.12.). Darum wie dort:
+    # Knoten/grosse Stationen (erste Station je Region + Wiesbaden/Mainz
+    # fuer den RMV/RNN-Spiegel) jeden Lauf, Rest gedeckelt in Rotation
+    # (40 je Lauf, 15-Min-Slot als deterministischer Index, weil der
+    # Post-Run den Helper im Dry-Run startet und State nicht schreibt;
+    # voller Rest-Zyklus = 3 Laeufe), Fetch+Verarbeitung parallel,
+    # harte Deadline mit Teil-Ergebnis + ehrlicher Lueckenliste.
+    _t0 = time.time()
+    all_jobs = [(r, n) for r, sts in region_items for n in sts]
+    if args.regions:
+        selected, rotation_skipped = all_jobs, []
+        priority_n = len(all_jobs)
+        rest_n = 0
+    else:
+        priority = [(r, sts[0]) for r, sts in region_items if sts]
+        for extra in ("Wiesbaden Hbf", "Mainz Hbf"):
+            job = ("ÖPNV.Rhein-Main", extra)
+            if job in all_jobs and job not in priority:
+                priority.append(job)
+        priority_set = set(priority)
+        rest = []
+        for idx in range(1, max((len(sts) for _, sts in region_items), default=0)):
+            for r, sts in region_items:
+                if idx < len(sts) and (r, sts[idx]) not in priority_set:
+                    rest.append((r, sts[idx]))
+        batch_n = min(args.batch, len(rest))
+        rot = (int(time.time() // 900) * batch_n) % len(rest) if rest and batch_n else 0
+        chunk = (rest[rot:rot + batch_n]
+                 + rest[:max(0, rot + batch_n - len(rest))]) if batch_n else []
+        selected = priority + chunk
+        priority_n = len(priority)
+        rest_n = len(rest)
+        chunk_set = set(chunk)
+        rotation_skipped = [j for j in rest if j not in chunk_set]
+    selected_by_region = {r: [n for rr, n in selected if rr == r]
+                          for r, _ in region_items}
+    skipped_by_region = {r: [n for rr, n in rotation_skipped if rr == r]
+                         for r, _ in region_items}
+
+    def worker(job):
+        region, name = job
+        found = {}
+        try:
+            sid = cache.get(name)
+            if not sid:
+                res = get("/v1/geocode", {"text": name, "type": "STOP"})
+                cand = [r for r in res if set(r.get("modes") or []) &
+                        {"REGIONAL_RAIL", "SUBURBAN", "SUBWAY", "TRAM", "BUS"}]
+                if not cand: raise ValueError("kein OePNV-Treffer")
+                sid = cache[name] = cand[0]["id"]
+            data = get("/v6/stoptimes", {"stopId": sid, "n": 100, "mode": MODES,
+                                         "withAlerts": "true"})
+        except Exception as e:
+            return region, name, None, str(e)
+        for st in data.get("stopTimes", []):
+            mode = st.get("mode")
+            trip_cancelled = bool(st.get("tripCancelled"))
+            stop_cancelled = bool(st.get("cancelled")) and not trip_cancelled
+            cancelled = trip_cancelled or stop_cancelled
+            if stop_cancelled and portion_artefakt(st):
                 continue
-            for st in data.get("stopTimes", []):
-                mode = st.get("mode")
-                trip_cancelled = bool(st.get("tripCancelled"))
-                stop_cancelled = bool(st.get("cancelled")) and not trip_cancelled
-                cancelled = trip_cancelled or stop_cancelled
-                if stop_cancelled and portion_artefakt(st):
-                    continue
-                if not st.get("realTime") and not cancelled:
-                    continue
-                p = st.get("place") or {}
-                delays = []
-                for real, plan in (("departure", "scheduledDeparture"),
-                                   ("arrival", "scheduledArrival")):
-                    a, b = parse_ts(p.get(real)), parse_ts(p.get(plan))
-                    if a and b: delays.append((a - b).total_seconds() / 60)
-                delay = round(max(delays)) if delays else 0
-                thr = 20 if mode == "BUS" else args.threshold
-                if not cancelled and delay < thr:
-                    continue
-                if delay > 720:  # Vortags-Artefakte (+1300/+1400 Min.) nie posten
-                    continue
-                # Datenartefakte (Kiel X60 +633/+186, 15.12.2026): Stadtverkehr
-                # mit >180 Min. Verspaetung oder Planzeit >90 Min. vorbei ist
-                # keine echte Meldung mehr; Schiene grosszuegiger (Fernwirkung).
-                sched0 = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
-                alter_min = ((datetime.now(timezone.utc) - sched0).total_seconds() / 60
-                             if sched0 else 0)
-                if mode in ("BUS", "TRAM", "SUBWAY") and (delay > 180 or alter_min > 90):
-                    continue
-                if mode in ("REGIONAL_RAIL", "SUBURBAN", "RAIL") and delay > 360:
-                    continue
-                line = st.get("displayName") or st.get("tripShortName") or "Linie"
-                sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
-                tid = str(st.get("tripId") or "")
-                date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
-                        else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
-                to = (st.get("tripTo") or {}).get("name") or st.get("headsign")
-                # Zugnummer in Klammern = eindeutige Fahrt, an mehreren Knoten
-                # derselbe Zug -> ohne Planzeit deduppen; sonst Planzeit dazu
-                uniq = "" if "(" in line else (sched.astimezone(BERLIN).strftime("%H:%M") if sched else "")
-                key = f"{region}|{line}|{to}|{date}|{uniq}"
-                # Ausfall: Planabfahrt ab Startbahnhof statt Knoten-Zeit
-                station_name, planned_hm = p.get("name") or name, \
-                    sched.astimezone(BERLIN).strftime("%H:%M") if sched else None
-                if trip_cancelled and key not in seen \
-                        and (region, tid) not in seen_trip_ids \
-                        and not any(v.get("trip_id") == tid
-                                    for v in found.values()):
-                    o_name, o_hm = trip_origin(st)
-                    if o_name and o_hm:
-                        station_name, planned_hm = o_name, o_hm
-                rec = {"key": key, "region": region, "line": line, "mode": mode,
-                       "trip_id": tid or None,
-                       "date": date, "delay_min": delay, "cancelled": cancelled,
-                       "trip_cancelled": trip_cancelled,
-                       "stop_cancelled": stop_cancelled,
-                       "station": station_name,
-                       "from": (st.get("tripFrom") or {}).get("name"), "to": to,
-                       "planned": planned_hm,
-                       # Klaus 27.12.2026: tatsaechliche Abfahrt fuer
-                       # 30-Min.-Cutoff verlassener Regionen.
-                       "actual_departure_iso": (
-                           parse_ts(p.get("departure")).isoformat()
-                           if parse_ts(p.get("departure")) else None),
-                       "planned_departure_iso": (
-                           parse_ts(p.get("scheduledDeparture")).isoformat()
-                           if parse_ts(p.get("scheduledDeparture")) else None),
-                       "agency": st.get("agencyName"),
-                       "route_long_name": st.get("routeLongName") or None,
-                       "reason": clean_text("; ".join(alerts_of(st))) or None,
-                       "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
-                zeile(rec)
-                # Dieselbe Fahrt an mehreren Knoten = eine Meldung
-                # (sonst S4 dreimal / falsches "x3 Fahrten").
-                same_trip = next((k for k, v in found.items()
-                                  if tid and v.get("trip_id") == tid
-                                  and v.get("cancelled") == cancelled), None)
-                if same_trip:
-                    # Ausfall: frueheste Haltestelle (Start) behalten.
-                    if cancelled and (rec.get("planned") or "99:99") < (found[same_trip].get("planned") or "99:99"):
-                        found[same_trip] = rec
-                    elif delay > found[same_trip]["delay_min"]:
-                        found[same_trip] = rec
-                elif key not in found or delay > found[key]["delay_min"]:
-                    found[key] = rec
-            time.sleep(0.3)
+            if not st.get("realTime") and not cancelled:
+                continue
+            p = st.get("place") or {}
+            delays = []
+            for real, plan in (("departure", "scheduledDeparture"),
+                               ("arrival", "scheduledArrival")):
+                a, b = parse_ts(p.get(real)), parse_ts(p.get(plan))
+                if a and b: delays.append((a - b).total_seconds() / 60)
+            delay = round(max(delays)) if delays else 0
+            thr = 20 if mode == "BUS" else args.threshold
+            if not cancelled and delay < thr:
+                continue
+            if delay > 720:  # Vortags-Artefakte (+1300/+1400 Min.) nie posten
+                continue
+            # Datenartefakte (Kiel X60 +633/+186, 15.12.2026): Stadtverkehr
+            # mit >180 Min. Verspaetung oder Planzeit >90 Min. vorbei ist
+            # keine echte Meldung mehr; Schiene grosszuegiger (Fernwirkung).
+            sched0 = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
+            alter_min = ((datetime.now(timezone.utc) - sched0).total_seconds() / 60
+                         if sched0 else 0)
+            if mode in ("BUS", "TRAM", "SUBWAY") and (delay > 180 or alter_min > 90):
+                continue
+            if mode in ("REGIONAL_RAIL", "SUBURBAN", "RAIL") and delay > 360:
+                continue
+            line = st.get("displayName") or st.get("tripShortName") or "Linie"
+            sched = parse_ts(p.get("scheduledDeparture") or p.get("scheduledArrival"))
+            tid = str(st.get("tripId") or "")
+            date = (f"{tid[:4]}-{tid[4:6]}-{tid[6:8]}" if tid[:8].isdigit()
+                    else sched.astimezone(BERLIN).date().isoformat() if sched else "?")
+            to = (st.get("tripTo") or {}).get("name") or st.get("headsign")
+            # Zugnummer in Klammern = eindeutige Fahrt, an mehreren Knoten
+            # derselbe Zug -> ohne Planzeit deduppen; sonst Planzeit dazu
+            uniq = "" if "(" in line else (sched.astimezone(BERLIN).strftime("%H:%M") if sched else "")
+            key = f"{region}|{line}|{to}|{date}|{uniq}"
+            # Ausfall: Planabfahrt ab Startbahnhof statt Knoten-Zeit
+            station_name, planned_hm = p.get("name") or name, \
+                sched.astimezone(BERLIN).strftime("%H:%M") if sched else None
+            if trip_cancelled and key not in seen \
+                    and (region, tid) not in seen_trip_ids \
+                    and not any(v.get("trip_id") == tid
+                                for v in found.values()):
+                o_name, o_hm = trip_origin(st)
+                if o_name and o_hm:
+                    station_name, planned_hm = o_name, o_hm
+            rec = {"key": key, "region": region, "line": line, "mode": mode,
+                   "trip_id": tid or None,
+                   "date": date, "delay_min": delay, "cancelled": cancelled,
+                   "trip_cancelled": trip_cancelled,
+                   "stop_cancelled": stop_cancelled,
+                   "station": station_name,
+                   "from": (st.get("tripFrom") or {}).get("name"), "to": to,
+                   "planned": planned_hm,
+                   # Klaus 27.12.2026: tatsaechliche Abfahrt fuer
+                   # 30-Min.-Cutoff verlassener Regionen.
+                   "actual_departure_iso": (
+                       parse_ts(p.get("departure")).isoformat()
+                       if parse_ts(p.get("departure")) else None),
+                   "planned_departure_iso": (
+                       parse_ts(p.get("scheduledDeparture")).isoformat()
+                       if parse_ts(p.get("scheduledDeparture")) else None),
+                   "agency": st.get("agencyName"),
+                   "route_long_name": st.get("routeLongName") or None,
+                   "reason": clean_text("; ".join(alerts_of(st))) or None,
+                   "source": "Transitous/MOTIS (offene Echtzeitdaten der Verkehrsverbünde)"}
+            zeile(rec)
+            # Dieselbe Fahrt an mehreren Knoten = eine Meldung
+            # (sonst S4 dreimal / falsches "x3 Fahrten").
+            same_trip = next((k for k, v in found.items()
+                              if tid and v.get("trip_id") == tid
+                              and v.get("cancelled") == cancelled), None)
+            if same_trip:
+                # Ausfall: frueheste Haltestelle (Start) behalten.
+                if cancelled and (rec.get("planned") or "99:99") < (found[same_trip].get("planned") or "99:99"):
+                    found[same_trip] = rec
+                elif delay > found[same_trip]["delay_min"]:
+                    found[same_trip] = rec
+            elif key not in found or delay > found[key]["delay_min"]:
+                found[key] = rec
+        return region, name, found, None
+
+    agg = {r: {"ok": 0, "found": {}, "missing": []} for r, _ in region_items}
+    results, unfinished = [], []
+    ex = ThreadPoolExecutor(max_workers=max(1, args.workers))
+    futs = {ex.submit(worker, job): job for job in selected}
+    try:
+        for fut in as_completed(futs, timeout=args.deadline):
+            results.append(fut.result())
+    except FuturesTimeout:
+        unfinished = [job for fut, job in futs.items() if not fut.done()]
+    ex.shutdown(wait=False, cancel_futures=True)
+    for region, name in unfinished:
+        errors.append(f"{region}/{name}: Deadline {args.deadline}s, nicht abgefragt")
+        agg[region]["missing"].append(name)
+    for region, name, found_w, err in results:
+        if err:
+            errors.append(f"{region}/{name}: {err}")
+            agg[region]["missing"].append(name)
+            continue
+        agg[region]["ok"] += 1
+        found = agg[region]["found"]
+        for key, rec in found_w.items():
+            tid = rec.get("trip_id") or ""
+            same_trip = next((k for k, v in found.items()
+                              if tid and v.get("trip_id") == tid
+                              and v.get("cancelled") == rec.get("cancelled")), None)
+            if same_trip:
+                if rec.get("cancelled") and (rec.get("planned") or "99:99") < (found[same_trip].get("planned") or "99:99"):
+                    found[same_trip] = rec
+                elif rec.get("delay_min", 0) > found[same_trip]["delay_min"]:
+                    found[same_trip] = rec
+            elif key not in found or rec.get("delay_min", 0) > found[key]["delay_min"]:
+                found[key] = rec
+    coverage = {"stations_total": len(all_jobs),
+                "priority_stations": priority_n,
+                "rotation_batch": len(selected) - priority_n,
+                "stations_selected": len(selected),
+                "stations_ok": sum(a["ok"] for a in agg.values()),
+                "stations_missing": [f"{r}/{n}" for r, _ in region_items
+                                     for n in agg[r]["missing"]],
+                "stations_rotation_skipped": [f"{r}/{n}" for r, n in rotation_skipped],
+                "rotation_cycle_runs": (-(-rest_n // max(1, len(selected) - priority_n))
+                                        if rest_n else 1),
+                "deadline_s": args.deadline,
+                "runtime_s": round(time.time() - _t0, 1),
+                "unfinished": len(unfinished)}
+    for region, stations in region_items:
+        ok = agg[region]["ok"]
+        found = agg[region]["found"]
+        missing_stations = agg[region]["missing"]
         now = datetime.now(timezone.utc).isoformat()
         candidates, suppressed = [], []
         for key, rec in sorted(found.items(), key=lambda kv: sort_key(kv[1])):
@@ -446,9 +540,13 @@ def main():
                     seen[key] = {**rec, "last_seen": now, "posted_key": key}
                     if rec.get("trip_id"):
                         seen_trip_ids.add((region, rec["trip_id"]))
-        regions[region] = {"stations_ok": ok, "stations_total": len(stations),
+        regions[region] = {"stations_ok": ok,
+                           "stations_total": len(selected_by_region[region]),
+                           "stations_total_all": len(stations),
+                           "stations_selected": selected_by_region[region],
+                           "stations_rotation_skipped": skipped_by_region[region],
                            "stations_missing": missing_stations,
-                           "coverage_note": coverage_note(ok, len(stations), missing_stations),
+                           "coverage_note": coverage_note(ok, len(selected_by_region[region]), missing_stations),
                            "found_total": len(found), "candidates": candidates,
                            "suppressed": suppressed}
     cutoff = datetime.now(BERLIN).date().toordinal() - 2
@@ -461,11 +559,17 @@ def main():
     state["last_check"] = now
     if not args.dry_run:
         os.makedirs(os.path.dirname(args.state), exist_ok=True)
+        state["station_ids"] = dict(cache)
         json.dump(state, open(args.state, "w"), ensure_ascii=False, indent=1)
+    coverage["runtime_s"] = round(time.time() - _t0, 1)
     print(json.dumps({"checked_at": now, "threshold_min": args.threshold,
-                      "sortierung": SORTIERUNG,
+                      "sortierung": SORTIERUNG, "coverage": coverage,
                       "errors": errors, "regions": regions},
-                     ensure_ascii=False, indent=1))
+                     ensure_ascii=False, indent=1), flush=True)
+    if unfinished:
+        # Haengende Worker-Threads duerfen den Lauf nicht ueber die
+        # Deadline hinaus festhalten; Teil-Ergebnis ist ausgegeben.
+        os._exit(0)
 
 if __name__ == "__main__":
     main()
