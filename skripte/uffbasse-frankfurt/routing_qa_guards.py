@@ -110,7 +110,21 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # A45 AK Westhofener Kreuz-AS Schwerte-Ergste
                     # (Richtung Hagen), beide Zielgebiet/-korridor.
                     "Blitzer.Witten-Hagen-Märkischer Kreis":
-                        {"A45", "A448"},
+                        ({"A45", "A448"},
+                         # 30.12. 12:35 A1 Klosterholz-Volmarstein
+                         # (Hagen/Wetter-Korridor) + A45
+                         # Kattenschoss-Brechtsiepen (Maerkischer
+                         # Kreis Richtung Hagen), beide Zielgebiet.
+                         {"A1", "A45"}),
+                    # 30.12. 12:35 Heilbronn-Hohenlohe: A6
+                    # Wiesloch/Rauenberg-Sinsheim-Steinsfurt
+                    # (Heilbronn-Korridor) + A81 Neuenstadt a. K.-
+                    # Kreuz Weinsberg (Kreis Heilbronn).
+                    "Blitzer.Heilbronn-Hohenlohe": {"A6", "A81"},
+                    # 30.12. 12:35 Bielefeld: A33 Hilter-
+                    # Harderberg (Bielefeld-Osnabrueck-Korridor)
+                    # + A2 Guetersloh-AK Bielefeld-Bielefeld-Sued.
+                    "Blitzer.Bielefeld": {"A2", "A33"},
                     # 30.12. 09:35 Dahme-Spreewald: A10 Koenigs
                     # Wusterhausen-Rangsdorf (KW = Dahme-Spreewald)
                     # + A13 Ragow (Mittenwalde)-Schoenefelder Kreuz
@@ -545,6 +559,24 @@ def _test() -> int:
                          ["⚠️ A9 AK Neufahrn Aster Moos",
                           "⚠️ A99 Ottobrunn Hohenbrunn",
                           "⚠️ A8 AK München-Süd Aying"]) is not None
+    # 30.12. 12:35 Heilbronn A6+A81 / Bielefeld A2+A33 /
+    # Witten-Hagen A1+A45, dritte Strasse/fremdes Ziel Fehler
+    for ziel, zeilen, fremd in [
+        ("Blitzer.Heilbronn-Hohenlohe",
+         ["⚠️ A6 Wiesloch/Rauenberg Sinsheim-Steinsfurt",
+          "⚠️ A81 Neuenstadt a. K. Kreuz Weinsberg"],
+         "Blitzer.Stuttgart"),
+        ("Blitzer.Bielefeld",
+         ["⚠️ A33 Hilter am Teutoburger Wald Harderberg",
+          "⚠️ A2 Gütersloh AK Bielefeld Bielefeld-Süd"],
+         "Blitzer.Dortmund & ÖPNV"),
+        ("Blitzer.Witten-Hagen-Märkischer Kreis",
+         ["⚠️ A1 Klosterholz Volmarstein",
+          "⚠️ A45 Kattenschoß Brachtsiepen"],
+         "Blitzer.Dortmund & ÖPNV")]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+        assert bundle_fehler(fremd, zeilen) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
