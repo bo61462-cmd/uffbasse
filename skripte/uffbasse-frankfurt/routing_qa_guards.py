@@ -233,6 +233,52 @@ def wi_mz_zeilen(text: str):
             if WI_MZ_RE.search(z) and not _FOOTER_RE.search(z)]
 
 
+_MELDUNG_MARKER = "📷👮⚠️🚧🚨"
+_ZAEHLER_RE = re.compile(r"(\d+)\s+Meldungen?\b")
+
+
+def kopfzeile_zaehler_anpassen(text: str, entfernt: int) -> str:
+    """Header-Zaehler („N Meldungen") um entfernte Zeilen senken.
+
+    Klaus 30.12.2026 10:14: Kopfzeile sagte „2 Meldungen", die zwei
+    Wiesbaden-Zeilen waren per WI/MZ-Guard entfernt. Bleiben andere
+    Meldungen, muss der Zaehler stimmen (1 = „1 Meldung").
+    """
+    if not text or entfernt <= 0:
+        return text
+    zeilen = text.splitlines()
+    if not zeilen:
+        return text
+    m = _ZAEHLER_RE.search(zeilen[0])
+    if not m:
+        return text
+    neu = max(int(m.group(1)) - entfernt, 0)
+    zeilen[0] = (zeilen[0][:m.start()]
+                 + f"{neu} Meldung" + ("" if neu == 1 else "en")
+                 + zeilen[0][m.end():])
+    return "\n".join(zeilen)
+
+
+def ist_nur_kopfzeile(original: str, bereinigt: str) -> bool:
+    """True, wenn nach Bereinigung nur Header/Footer uebrig ist.
+
+    Dann nicht senden (skipped_direct): Der Kanal-Auto-Forward
+    liefert die entfernten Zeilen bereits in die Hauptgruppe.
+    """
+    if not bereinigt or not bereinigt.strip():
+        return True
+    if bereinigt == original:
+        return False
+    zeilen = [z for z in bereinigt.splitlines() if z.strip()]
+    inhalt = [z for z in zeilen[1:] if not _FOOTER_RE.search(z)]
+    if inhalt:
+        return False
+    kopf = zeilen[0].lower() if zeilen else ""
+    return ("meldung" in kopf or "update" in kopf
+            or "morgen-info" in kopf or "info " in kopf
+            or not any(m in zeilen[0] for m in _MELDUNG_MARKER))
+
+
 def bereinige_hauptgruppe_wi_mz(text: str, kanal_normen=()) -> str:
     """WI/MZ-Zeilen aus Hauptgruppen-Text entfernen, die per
     Kanal-Auto-Forward schon in der Hauptgruppe landen.
@@ -240,18 +286,27 @@ def bereinige_hauptgruppe_wi_mz(text: str, kanal_normen=()) -> str:
     kanal_normen: norm()-Zeilen, die der WI/MZ-Kanal bereits gesendet
     hat (Ledger). Bei Sammelposts alle WI/MZ-Zeilen entfernen, weil
     der Kanal im selben Lauf als Soll-Ziel dieselben Zeilen bekommt.
+    Bleibt nur die Kopfzeile (ggf. + Footer) uebrig, wird "" zurueck-
+    gegeben, damit der Send-Pfad skipped_direct meldet statt eine
+    leere Kopfzeile zu posten (Klaus 30.12.2026 10:14, Msg94534).
     """
     if not text:
         return text
     sammel = ist_sammelpost(text)
     raus = []
+    entfernt = 0
     for i, z in enumerate(text.splitlines()):
         if not (i == 0 and sammel) and WI_MZ_RE.search(z) \
                 and not _FOOTER_RE.search(z) \
                 and (sammel or norm(z) in set(kanal_normen)):
+            if any(m in z for m in _MELDUNG_MARKER):
+                entfernt += 1
             continue
         raus.append(z)
-    return "\n".join(raus).strip("\n")
+    ergebnis = "\n".join(raus).strip("\n")
+    if entfernt and ist_nur_kopfzeile(text, ergebnis):
+        return ""
+    return kopfzeile_zaehler_anpassen(ergebnis, entfernt)
 
 
 def bereinige_wi_mz_doppel(texte: dict) -> dict:
@@ -265,7 +320,8 @@ def bereinige_wi_mz_doppel(texte: dict) -> dict:
     out = {k: list(v) for k, v in texte.items()}
     if kanal and HAUPTGRUPPE in out:
         out[HAUPTGRUPPE] = [
-            bereinige_hauptgruppe_wi_mz(p, kanal) for p in out[HAUPTGRUPPE]]
+            q for p in out[HAUPTGRUPPE]
+            if (q := bereinige_hauptgruppe_wi_mz(p, kanal)).strip()]
     return out
 
 
@@ -490,6 +546,35 @@ def _test() -> int:
     assert feldberg_zeilen_bereinigen("Uffbasse.Taunus", fb) == fb
     assert "Feldberg (Schwarzwald)" in feldberg_zeilen_bereinigen(
         "Blitzer.Freiburg", "• Feldberg (Schwarzwald): Schnee")
+    # Klaus 30.12.2026 10:14: nur WI-Zeilen -> leer (skipped_direct),
+    # gemischt -> Zaehler angepasst, ohne WI -> unveraendert.
+    nur_wi = ("🕙 Blitzer-Update 10:05 – UFFBASSE Hauptgruppe "
+              "(09:05–10:05 Uhr, 2 Meldungen)\n"
+              "📷 Wiesbaden, Susannastraße – 30 km/h\n"
+              "📷 Wiesbaden, Frankfurter Straße – 60 km/h")
+    assert bereinige_hauptgruppe_wi_mz(nur_wi) == ""
+    assert ist_nur_kopfzeile(nur_wi, nur_wi.splitlines()[0])
+    gemischt = ("🕙 Blitzer-Update 10:05 – UFFBASSE Hauptgruppe "
+                "(09:05–10:05 Uhr, 3 Meldungen)\n"
+                "📷 Wiesbaden, Susannastraße – 30 km/h\n"
+                "📷 Wiesbaden, Frankfurter Straße – 60 km/h\n"
+                "📷 Frankfurt, Miquelallee – 50 km/h")
+    g = bereinige_hauptgruppe_wi_mz(gemischt)
+    assert "1 Meldung)" in g and "Miquelallee" in g
+    assert "Susannastraße" not in g and "Frankfurter Straße" not in g
+    gemischt2 = gemischt.replace("3 Meldungen", "4 Meldungen") + \
+        "\n👮 Offenbach, Mühlheimer Straße Kontrolle"
+    g2 = bereinige_hauptgruppe_wi_mz(gemischt2)
+    assert "2 Meldungen)" in g2 and "Offenbach" in g2
+    ohne_wi = ("🕙 Blitzer-Update 10:05 – UFFBASSE Hauptgruppe "
+               "(09:05–10:05 Uhr, 2 Meldungen)\n"
+               "📷 Frankfurt, Miquelallee – 50 km/h\n"
+               "👮 Offenbach, Mühlheimer Straße Kontrolle")
+    assert bereinige_hauptgruppe_wi_mz(ohne_wi) == ohne_wi
+    assert not ist_nur_kopfzeile(ohne_wi, ohne_wi)
+    # Nur WI + Footer -> ebenfalls leer, kein Footer-Leerpost
+    assert bereinige_hauptgruppe_wi_mz(
+        nur_wi + "\n📲 Hauptgruppe: bit.ly/uffbasse") == ""
     print("routing_qa_guards: Tests ok")
     return 0
 
