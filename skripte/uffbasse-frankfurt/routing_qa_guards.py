@@ -65,7 +65,10 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     "Blitzer.Köln": ({"A1", "A4", "A553"}, {"A3", "A4"},
                                      {"A57", "A555"}),
                     "Blitzer.Bonn & ÖPNV": {"A553", "A61"},
-                    "Blitzer.München": {"A8", "A99"},
+                    # 30.12. 11:35 Muenchen: A9 AK Neufahrn-Aster
+                    # Moos + A99 Ottobrunn/Hohenbrunn + A8 AK
+                    # Muenchen-Sued-Aying, alle Muenchner Gebiet.
+                    "Blitzer.München": {"A8", "A9", "A99"},
                     # 29.12. 12:35 alle Abschnitte im Zielgebiet/
                     # -korridor: Oberhausen A2 Koenigshardt/AK +
                     # A516 Eisenheim (Stadtgebiet); Hamm-Soest-
@@ -527,6 +530,21 @@ def _test() -> int:
     assert bundle_fehler("Blitzer.Teltow-Fläming",
                          ["🚧 A10 Königs Wusterhausen Rangsdorf",
                           "🚧 A13 Ragow Schönefelder Kreuz"]) is not None
+    # 30.12. 11:35 Muenchen A8+A9+A99, weitere Strasse/fremdes
+    # Ziel bleibt Fehler
+    assert bundle_fehler("Blitzer.München",
+                         ["⚠️ A9 AK Neufahrn Aster Moos",
+                          "⚠️ A99 Ottobrunn Hohenbrunn",
+                          "⚠️ A8 AK München-Süd Aying"]) is None
+    assert bundle_fehler("Blitzer.München",
+                         ["⚠️ A9 AK Neufahrn Aster Moos",
+                          "⚠️ A99 Ottobrunn Hohenbrunn",
+                          "⚠️ A8 AK München-Süd Aying",
+                          "⚠️ A96 München-Sendling"]) is not None
+    assert bundle_fehler("Blitzer.Augsburg",
+                         ["⚠️ A9 AK Neufahrn Aster Moos",
+                          "⚠️ A99 Ottobrunn Hohenbrunn",
+                          "⚠️ A8 AK München-Süd Aying"]) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
