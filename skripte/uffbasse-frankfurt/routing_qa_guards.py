@@ -130,7 +130,26 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # + A13 Ragow (Mittenwalde)-Schoenefelder Kreuz
                     # (Schoenefeld = Dahme-Spreewald), beide
                     # Zielgebiet Landkreis Dahme-Spreewald.
-                    "Blitzer.Dahme-Spreewald": {"A10", "A13"}}
+                    "Blitzer.Dahme-Spreewald": {"A10", "A13"},
+                    # 30.12. 13:35 Bochum A42 AK Herne-Herne-Crange
+                    # + A40 Bochum-Wattenscheid-West-Essen-
+                    # Frillendorf/Muelheim, beide Bochum-Korridor;
+                    # Osnabrueck A33 Hilter-Harderberg + A1
+                    # Hasetal-Osnabrueck-Nord, beide Osnabrueck;
+                    # Oranienburg A24 AD Havelland-Neuruppin-Sued
+                    # + A11 Lanke-Finowfurt/Joachimsthal-Warnitz,
+                    # Nord-Berlin-Korridore ab Oranienburg;
+                    # Karlsruhe A5 Karlsruhe-Nord-Bruchsal + A8
+                    # Pforzheim-Leonberg (Karlsruhe-Stuttgart-
+                    # Achse). A5 in Heilbronn und A6 in Karlsruhe
+                    # waren Fehlrouten (BW-Bundle ungesplittet),
+                    # Posts geloescht/korrigiert, keine Ausnahme.
+                    "Blitzer.Bochum & ÖPNV": {"A40", "A42"},
+                    "Blitzer.Bochum": {"A40", "A42"},
+                    "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱":
+                        {"A1", "A33"},
+                    "Blitzer.Oranienburg": {"A11", "A24"},
+                    "Blitzer.Karlsruhe": {"A5", "A8"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -577,6 +596,36 @@ def _test() -> int:
         assert bundle_fehler(ziel, zeilen) is None
         assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
         assert bundle_fehler(fremd, zeilen) is not None
+    # 30.12. 13:35 Bochum/Osnabrueck/Oranienburg/Karlsruhe,
+    # dritte Strasse/fremdes Ziel bleibt Fehler; A5 Heilbronn
+    # und A6 Karlsruhe bleiben Fehler (Fehlrouten).
+    for ziel, zeilen, fremd in [
+        ("Blitzer.Bochum & ÖPNV",
+         ["⚠️ A42 AK Herne Herne-Crange",
+          "⚠️ A40 Bochum-Wattenscheid-West Essen-Frillendorf"],
+         "Blitzer.Dortmund & ÖPNV"),
+        ("Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
+         ["⚠️ A33 Hilter Harderberg",
+          "⚠️ A1 Hasetal Osnabrück-Nord"],
+         "Blitzer.Bielefeld"),
+        ("Blitzer.Oranienburg",
+         ["⚠️ A24 AD Havelland Neuruppin-Süd",
+          "⚠️ A11 Lanke Finowfurt"],
+         "Blitzer.Barnim"),
+        ("Blitzer.Karlsruhe",
+         ["⚠️ A5 Karlsruhe-Nord Bruchsal",
+          "⚠️ A8 Pforzheim-West Leonberg-West"],
+         "Blitzer.Stuttgart")]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A7 Hamburg"]) is not None
+        assert bundle_fehler(fremd, zeilen) is not None
+    assert bundle_fehler("Blitzer.Heilbronn-Hohenlohe",
+                         ["⚠️ A6 Sommerhalden AK Weinsberg",
+                          "⚠️ A5 Karlsruhe-Nord Bruchsal"]) is not None
+    assert bundle_fehler("Blitzer.Karlsruhe",
+                         ["⚠️ A5 Karlsruhe-Nord Bruchsal",
+                          "⚠️ A6 Bad Rappenau Sinsheim-Steinsfurt"]
+                         ) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
