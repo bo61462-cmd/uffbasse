@@ -107,7 +107,13 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # A45 AK Westhofener Kreuz-AS Schwerte-Ergste
                     # (Richtung Hagen), beide Zielgebiet/-korridor.
                     "Blitzer.Witten-Hagen-Märkischer Kreis":
-                        {"A45", "A448"}}
+                        {"A45", "A448"},
+                    # 30.12. 09:35 Dahme-Spreewald: A10 Koenigs
+                    # Wusterhausen-Rangsdorf (KW = Dahme-Spreewald)
+                    # + A13 Ragow (Mittenwalde)-Schoenefelder Kreuz
+                    # (Schoenefeld = Dahme-Spreewald), beide
+                    # Zielgebiet Landkreis Dahme-Spreewald.
+                    "Blitzer.Dahme-Spreewald": {"A10", "A13"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -509,6 +515,18 @@ def _test() -> int:
     assert bundle_fehler("Blitzer.Dortmund & ÖPNV",
                          ["⚠️ A448 Witten-Stockum",
                           "⚠️ A45 Schwerte-Ergste"]) is not None
+    # 30.12. 09:35 Dahme-Spreewald A10+A13, dritte Strasse/fremdes
+    # Ziel bleibt Fehler
+    assert bundle_fehler("Blitzer.Dahme-Spreewald",
+                         ["🚧 A10 Königs Wusterhausen Rangsdorf",
+                          "🚧 A13 Ragow Schönefelder Kreuz"]) is None
+    assert bundle_fehler("Blitzer.Dahme-Spreewald",
+                         ["🚧 A10 Königs Wusterhausen Rangsdorf",
+                          "🚧 A13 Ragow Schönefelder Kreuz",
+                          "⚠️ A12 Fürstenwalde"]) is not None
+    assert bundle_fehler("Blitzer.Teltow-Fläming",
+                         ["🚧 A10 Königs Wusterhausen Rangsdorf",
+                          "🚧 A13 Ragow Schönefelder Kreuz"]) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
