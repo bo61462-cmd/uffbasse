@@ -152,8 +152,15 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Frankfurt + A60 Mainz-Ruesselsheim, beide
                     # Rhein-Main. Paare getrennt, A5+A60+A66
                     # bleibt Fehler.
+                    # 31.12. 16:35 Hauptgruppe: A5 Darmstadt-
+                    # Heidelberg (Verkehrsbehinderung, Abschnitt
+                    # nicht genannt) + A67 Mannheim-Darmstadt
+                    # Lorsch-Gernsheim, beide suedliches Rhein-
+                    # Main/Bergstrasse, Hauptgruppen-Gebiet.
+                    # Paare getrennt, A5+A60+A67 bleibt Fehler.
                     "UFFBASSE Hauptgruppe": ({"A5", "A661"},
-                                             {"A60", "A66"}),
+                                             {"A60", "A66"},
+                                             {"A5", "A67"}),
                     "Blitzer.Hamburg & ÖPNV": {"A1", "A7", "A26"},
                     # 31.12. 14:35 Hamburg: A7 Hamburg-Bahrenfeld-
                     # Hamburg-Othmarschen (Stadtgebiet) + A23
@@ -914,6 +921,21 @@ def _test() -> int:
         assert bundle_fehler(_ziel,
                              _s + ["⚠️ A8 Stuttgart"]) is not None
     assert bundle_fehler("Blitzer.Ludwigsburg", _s) is not None
+    # 31.12. 16:35 Hauptgruppe A5+A67 (Darmstadt-Heidelberg +
+    # Lorsch-Gernsheim, suedliches Rhein-Main/Bergstrasse),
+    # dritte Strasse/fremdes Ziel bleibt Fehler.
+    _hg2 = ["✅ Entwarnung B417 Wiesbaden → Diez: Straße wieder frei",
+            "⚠️ A5 Darmstadt → Heidelberg: Verkehrsbehinderung",
+            "⚠️ A67 Mannheim → Darmstadt, zwischen Lorsch und "
+            "Gernsheim: Verkehrsmeldung"]
+    assert bundle_fehler("UFFBASSE Hauptgruppe", _hg2) is None
+    assert bundle_fehler("UFFBASSE Hauptgruppe",
+                         _hg2 + ["⚠️ A60 Mainz"]) is not None
+    assert bundle_fehler("UFFBASSE Hauptgruppe",
+                         ["⚠️ A5 Darmstadt", "⚠️ A67 Lorsch",
+                          "⚠️ A661 Frankfurt"]) is not None
+    assert bundle_fehler("Blitzer.Darmstadt & ÖPNV", _hg2) is not None
+    assert bundle_fehler("Blitzer.Bergstraße", _hg2) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
