@@ -228,8 +228,17 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Natbergen-Kreuz Osnabrueck-Sued + A1
                     # Lengerich-Tecklenburger Land (Richtung
                     # Osnabrueck), beide Zielgebiet.
+                    # 31.12. 17:35 Osnabrueck-Emsland: A31
+                    # Lingen-Meppen/Lathen-Doerpen (Emsland) + A1
+                    # Neuenkirchen/Voerden-Bramsche (Osnabrueck),
+                    # beide Zielgebiet.
                     "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱":
-                        ({"A1", "A33"}, {"A30", "A31"}, {"A1", "A30"}),
+                        ({"A1", "A33"}, {"A30", "A31"}, {"A1", "A30"},
+                         {"A1", "A31"}),
+                    # 31.12. 17:35 Muenster: A31 Heek-Gronau/
+                    # Ochtrup (Muensterland) + A1 Muenster-Nord-
+                    # Greven (Muenster), beide Zielgebiet.
+                    "Blitzer.Münster": {"A1", "A31"},
                     "Blitzer.Oranienburg": {"A11", "A24"},
                     "Blitzer.Karlsruhe": {"A5", "A8"},
                     # 30.12. 23:35 Oberfranken: A93 Regnitzlosau-
@@ -936,6 +945,28 @@ def _test() -> int:
                           "⚠️ A661 Frankfurt"]) is not None
     assert bundle_fehler("Blitzer.Darmstadt & ÖPNV", _hg2) is not None
     assert bundle_fehler("Blitzer.Bergstraße", _hg2) is not None
+    # 31.12. 17:35 Muenster A1+A31 und Osnabrueck-Emsland
+    # A1+A31 (beide Zielgebiet), dritte Strasse/fremdes Ziel
+    # bleibt Fehler.
+    _ms = ["⚠️ A31 Oberhausen → Gronau, zwischen Heek und "
+           "Gronau/Ochtrup: ungesicherte Unfallstelle",
+           "⚠️ A1 Hansalinie, Münster → Osnabrück, zwischen "
+           "Münster-Nord und Greven: Glatteis"]
+    assert bundle_fehler("Blitzer.Münster", _ms) is None
+    assert bundle_fehler("Blitzer.Münster",
+                         _ms + ["⚠️ A43 Münster"]) is not None
+    assert bundle_fehler("Blitzer.Bielefeld", _ms) is not None
+    _oe = ["🚧🚨 A31 Lingen (Ems) → Meppen, Vollsperrung; "
+           "Meppen → Leer zwischen Lathen und Dörpen",
+           "⚠️ A1 Bremen → Osnabrück, zwischen "
+           "Neuenkirchen/Vörden und Bramsche: Unfallstelle"]
+    assert bundle_fehler(
+        "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
+        _oe) is None
+    assert bundle_fehler(
+        "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
+        _oe + ["⚠️ A30 Osnabrück"]) is not None
+    assert bundle_fehler("Blitzer.Leer", _oe) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
