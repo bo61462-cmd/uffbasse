@@ -188,7 +188,15 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱":
                         {"A1", "A33"},
                     "Blitzer.Oranienburg": {"A11", "A24"},
-                    "Blitzer.Karlsruhe": {"A5", "A8"}}
+                    "Blitzer.Karlsruhe": {"A5", "A8"},
+                    # 30.12. 23:35 Oberfranken: A93 Regnitzlosau-
+                    # Hof-Ost (LK Hof) + A9 Plech-Weidensees
+                    # (LK Bayreuth), beide Oberfranken.
+                    "Blitzer.Oberfranken": {"A9", "A93"},
+                    # 30.12. 23:35 Segeberg: A7 Grossenaspe-Bad
+                    # Bramstedt + A21 Bornhoeved-Trappenkamp,
+                    # alle Orte im Kreis Segeberg.
+                    "Blitzer.Segeberg": {"A7", "A21"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -708,6 +716,20 @@ def _test() -> int:
     assert bundle_fehler("Blitzer Rhein-Neckar/Pfalz",
                          ["⚠️ A6 Walldorf", "⚠️ A8 Pirmasens",
                           "⚠️ A61 Frankenthal"]) is not None
+    # 30.12. 23:35 Oberfranken A9+A93, Segeberg A7+A21,
+    # dritte Strasse/fremdes Ziel bleibt Fehler.
+    for ziel, zeilen, fremd in [
+        ("Blitzer.Oberfranken",
+         ["⚠️ A93 Regnitzlosau Hof-Ost",
+          "⚠️ A9 Plech Weidensees"],
+         "Blitzer.Bayreuth"),
+        ("Blitzer.Segeberg",
+         ["⚠️ A7 Großenaspe Bad Bramstedt",
+          "⚠️ A21 Bornhöved Trappenkamp"],
+         "Blitzer.Stormarn")]:
+        assert bundle_fehler(ziel, zeilen) is None
+        assert bundle_fehler(ziel, zeilen + ["⚠️ A1 Hamburg"]) is not None
+        assert bundle_fehler(fremd, zeilen) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
