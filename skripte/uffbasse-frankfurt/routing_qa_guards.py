@@ -210,7 +210,21 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # 30.12. 23:35 Segeberg: A7 Grossenaspe-Bad
                     # Bramstedt + A21 Bornhoeved-Trappenkamp,
                     # alle Orte im Kreis Segeberg.
-                    "Blitzer.Segeberg": {"A7", "A21"}}
+                    "Blitzer.Segeberg": {"A7", "A21"},
+                    # 31.12. 12:35 Gera-Ostthueringen: A9
+                    # Dittersdorf-Bad Lobenstein (Saale-Orla-Kreis)
+                    # + A4 Hermsdorf-Ost-Hermsdorfer Kreuz
+                    # (Saale-Holzland-Kreis), beide Ostthueringen;
+                    # Fuerth-Erlangen: A73 Moehrendorf-Erlangen-
+                    # Nord + A3 Hoechstadt-Ost-Erlangen-West,
+                    # beide Erlangen-Korridor; Nuernberg: A73
+                    # Moehrendorf-Erlangen-Nord + A6 Roth-
+                    # Schwabach-Sued + A3 Hoechstadt-Ost-Erlangen-
+                    # West, alle Nuernberger Metropolregion/
+                    # Zielkorridor.
+                    "Blitzer.Gera-Ostthüringen": {"A4", "A9"},
+                    "Blitzer.Fürth-Erlangen": {"A3", "A73"},
+                    "Blitzer.Nürnberg": {"A3", "A6", "A73"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -776,6 +790,26 @@ def _test() -> int:
                           "🚧 A60 Mainz"]) is not None
     assert bundle_fehler("Blitzer.Frankfurt", _hg) is not None
     assert bundle_fehler("Blitzer.Wiesbaden", _hg) is not None
+    # 31.12. 12:35 Gera-Ostthueringen A4+A9, Fuerth-Erlangen
+    # A3+A73, Nuernberg A3+A6+A73 (alle Zielgebiet/-korridor),
+    # zusaetzliche Strasse/fremdes Ziel bleibt Fehler.
+    _gera = ["⚠️ A9 Dittersdorf Bad Lobenstein",
+             "⚠️ A4 Hermsdorf-Ost Hermsdorfer Kreuz"]
+    assert bundle_fehler("Blitzer.Gera-Ostthüringen", _gera) is None
+    assert bundle_fehler("Blitzer.Gera-Ostthüringen",
+                         _gera + ["⚠️ A71 Erfurt"]) is not None
+    assert bundle_fehler("Blitzer.Jena", _gera) is not None
+    _fe = ["⚠️ A73 Möhrendorf Erlangen-Nord",
+           "⚠️ A3 Höchstadt-Ost Erlangen-West"]
+    assert bundle_fehler("Blitzer.Fürth-Erlangen", _fe) is None
+    assert bundle_fehler("Blitzer.Fürth-Erlangen",
+                         _fe + ["⚠️ A6 Roth Schwabach"]) is not None
+    assert bundle_fehler("Blitzer.Bamberg", _fe) is not None
+    _nbg = _fe + ["⚠️ A6 Roth Schwabach-Süd"]
+    assert bundle_fehler("Blitzer.Nürnberg", _nbg) is None
+    assert bundle_fehler("Blitzer.Nürnberg",
+                         _nbg + ["⚠️ A9 Nürnberg"]) is not None
+    assert bundle_fehler("Blitzer.Nürnberger-Land", _nbg) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
