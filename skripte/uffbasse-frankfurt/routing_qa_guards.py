@@ -99,7 +99,14 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # 30.12. 11:35 Muenchen: A9 AK Neufahrn-Aster
                     # Moos + A99 Ottobrunn/Hohenbrunn + A8 AK
                     # Muenchen-Sued-Aying, alle Muenchner Gebiet.
-                    "Blitzer.München": {"A8", "A9", "A99"},
+                    # 31.12. 13:35 Muenchen: A99 Muenchen-Nord-
+                    # Muenchen-Sued (Muenchner Ring) + A94 Passau-
+                    # Muenchen, AS Lengdorf-AS Forstinning bzw.
+                    # Pastetten-Hohenlinden (oestliches Muenchner
+                    # Umland/Erding-Ebersberg-Korridor), beide
+                    # Muenchner Gebiet.
+                    "Blitzer.München": ({"A8", "A9", "A99"},
+                                         {"A94", "A99"}),
                     # 29.12. 12:35 alle Abschnitte im Zielgebiet/
                     # -korridor: Oberhausen A2 Koenigshardt/AK +
                     # A516 Eisenheim (Stadtgebiet); Hamm-Soest-
@@ -810,6 +817,15 @@ def _test() -> int:
     assert bundle_fehler("Blitzer.Nürnberg",
                          _nbg + ["⚠️ A9 Nürnberg"]) is not None
     assert bundle_fehler("Blitzer.Nürnberger-Land", _nbg) is not None
+    # 31.12. 13:35 Muenchen A94+A99 (Muenchner Ring + A94
+    # Lengdorf-Forstinning/Pastetten-Hohenlinden), zusaetzliche
+    # Strasse/fremdes Ziel bleibt Fehler.
+    _muc = ["⚠️ A99 München-Nord → München-Süd: Gegenstände",
+            "⚠️ A94 Passau → München, AS Lengdorf AS Forstinning"]
+    assert bundle_fehler("Blitzer.München", _muc) is None
+    assert bundle_fehler("Blitzer.München",
+                         _muc + ["⚠️ A8 München-Süd Aying"]) is not None
+    assert bundle_fehler("Blitzer.Erding", _muc) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
