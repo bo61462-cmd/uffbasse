@@ -189,8 +189,12 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Natbergen-Kreuz Osnabrueck-Sued (Osnabrueck)
                     # + A31 Papenburg-Rhede (Ems) (Emsland),
                     # beide Zielgebiet.
+                    # 31.12. 10:35 Osnabrueck-Emsland: A30
+                    # Natbergen-Kreuz Osnabrueck-Sued + A1
+                    # Lengerich-Tecklenburger Land (Richtung
+                    # Osnabrueck), beide Zielgebiet.
                     "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱":
-                        ({"A1", "A33"}, {"A30", "A31"}),
+                        ({"A1", "A33"}, {"A30", "A31"}, {"A1", "A30"}),
                     "Blitzer.Oranienburg": {"A11", "A24"},
                     "Blitzer.Karlsruhe": {"A5", "A8"},
                     # 30.12. 23:35 Oberfranken: A93 Regnitzlosau-
@@ -744,6 +748,16 @@ def _test() -> int:
         "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
         _os + ["⚠️ A1 Hamburg"]) is not None
     assert bundle_fehler("Blitzer.Bielefeld", _os) is not None
+    # 31.12. 10:35 Osnabrueck-Emsland A1+A30, dritte
+    # Strasse/fremdes Ziel bleibt Fehler.
+    _os2 = ["⚠️ A30 Natbergen Kreuz Osnabrück-Süd",
+            "⚠️ A1 Lengerich Tecklenburger Land Ost"]
+    assert bundle_fehler(
+        "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱", _os2) is None
+    assert bundle_fehler(
+        "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
+        _os2 + ["⚠️ A31 Papenburg"]) is not None
+    assert bundle_fehler("Blitzer.Bielefeld", _os2) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
