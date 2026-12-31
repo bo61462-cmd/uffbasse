@@ -145,8 +145,14 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Kreuz/Horster Dreieck-Hamburg, A7 Waltershof/
                     # Elbtunnel, A26 Horneburg-Dollern (Hamburg-Stade-
                     # Korridor), alle Zielgebiet/-korridor Hamburg.
-                    "Blitzer.Frankfurt & ÖPNV": {"A5", "A661"},
-                    "Blitzer.Frankfurt": {"A5", "A661"},
+                    # 31.12. 18:35 Frankfurt: A3 Kelsterbach-
+                    # Raunheim + A5 Nordwestkreuz Frankfurt-Bad
+                    # Homburger Kreuz, beide Frankfurt/Rhein-Main.
+                    # Paare getrennt, A3+A5+A661 bleibt Fehler.
+                    "Blitzer.Frankfurt & ÖPNV": ({"A5", "A661"},
+                                                  {"A3", "A5"}),
+                    "Blitzer.Frankfurt": ({"A5", "A661"},
+                                           {"A3", "A5"}),
                     # 31.12. 11:35 Hauptgruppe (Rhein-Main): A66
                     # Wiesbaden-Frankfurt vor AK Nordwestkreuz
                     # Frankfurt + A60 Mainz-Ruesselsheim, beide
@@ -158,9 +164,13 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Lorsch-Gernsheim, beide suedliches Rhein-
                     # Main/Bergstrasse, Hauptgruppen-Gebiet.
                     # Paare getrennt, A5+A60+A67 bleibt Fehler.
+                    # 31.12. 18:35 Hauptgruppe: A3 Kelsterbach-
+                    # Raunheim + A5 Nordwestkreuz Frankfurt-Bad
+                    # Homburger Kreuz, beide Rhein-Main.
                     "UFFBASSE Hauptgruppe": ({"A5", "A661"},
                                              {"A60", "A66"},
-                                             {"A5", "A67"}),
+                                             {"A5", "A67"},
+                                             {"A3", "A5"}),
                     "Blitzer.Hamburg & ÖPNV": {"A1", "A7", "A26"},
                     # 31.12. 14:35 Hamburg: A7 Hamburg-Bahrenfeld-
                     # Hamburg-Othmarschen (Stadtgebiet) + A23
@@ -298,9 +308,14 @@ def primaer_strassen(z):
 # (Taunus/Hauptgruppe/Main-/Rheingau-Taunus/Hochtaunus/Frankfurt am
 # Main). "Frankfurt" allein ist KEIN Treffer (Namensfalle Frankfurt
 # (Oder), Run-Build matchte Substring "Frankfurt").
+# Bundesland-Ebene: Grosser Feldberg (Taunus) liegt in Hessen,
+# deshalb ist auch der Bundesland-Kanal Blitzer.Hessen ein
+# passendes Ziel (jede Sichtung an alle passenden Ebenen inkl.
+# Bundesland). Exakt "blitzer.hessen", damit z. B. Mittelhessen
+# nicht mitmatcht.
 FELDBERG_ZIELE = ("taunus", "frankfurt am main", "hochtaunus",
                   "main-taunus", "uffbasse hauptgruppe",
-                  "blitzer.frankfurt")
+                  "blitzer.frankfurt", "blitzer.hessen")
 FELDBERG_VERBOTEN = ("frankfurt (oder)", "frankfurt/oder", "oderland",
                      "brandenburg", "slubice", "słubice")
 
@@ -967,6 +982,25 @@ def _test() -> int:
         "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
         _oe + ["⚠️ A30 Osnabrück"]) is not None
     assert bundle_fehler("Blitzer.Leer", _oe) is not None
+    # 31.12. 18:35 Frankfurt/Hauptgruppe A3+A5 (Kelsterbach-
+    # Raunheim + Nordwestkreuz-Bad Homburger Kreuz), dritte
+    # Strasse/fremdes Ziel bleibt Fehler; Feldberg (Taunus) im
+    # Bundesland-Kanal Blitzer.Hessen erlaubt, Mittelhessen
+    # und Frankfurt (Oder) bleiben verboten.
+    _ffm = ["⚠️ A3 Frankfurt → Köln, zwischen Kelsterbach und "
+            "Raunheim: unbeleuchtetes Fahrzeug",
+            "⚠️ A5 Frankfurt → Kassel, zwischen Nordwestkreuz "
+            "Frankfurt und Bad Homburger Kreuz: defektes Fahrzeug"]
+    for _ziel in ("Blitzer.Frankfurt", "Blitzer.Frankfurt & ÖPNV",
+                  "UFFBASSE Hauptgruppe"):
+        assert bundle_fehler(_ziel, _ffm) is None
+        assert bundle_fehler(_ziel,
+                             _ffm + ["⚠️ A661 Frankfurt"]) is not None
+    assert bundle_fehler("Blitzer.Offenbach", _ffm) is not None
+    assert feldberg_erlaubt("Blitzer.Hessen")
+    assert not feldberg_erlaubt("Blitzer.Mittelhessen")
+    assert not feldberg_erlaubt(
+        "Blitzer.Frankfurt (Oder)-Oderland-Słubice 🇵🇱")
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
