@@ -246,7 +246,28 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Zielkorridor.
                     "Blitzer.Gera-Ostthüringen": {"A4", "A9"},
                     "Blitzer.Fürth-Erlangen": {"A3", "A73"},
-                    "Blitzer.Nürnberg": {"A3", "A6", "A73"}}
+                    "Blitzer.Nürnberg": {"A3", "A6", "A73"},
+                    # 31.12. 15:35 Harz: A36 Quedlinburg-Ost-Hoym-
+                    # Nachterstedt (Nordharzvorland) + A7 Einfahrt
+                    # Seesen/Harz-Rastplatz Schwalenberg-West
+                    # (Westharz), beide Harz-Zielgebiet.
+                    "Blitzer.Harz": {"A36", "A7"},
+                    # 31.12. 15:35 Weiden/Schwandorf (Oberpfalz):
+                    # A93 Weiden-Nord-Weiden-West bzw. Kreuz
+                    # Oberpfaelzer Wald-Pfreimd + A6 Nabburg-West-
+                    # Kreuz Oberpfaelzer Wald, beide Oberpfalz-
+                    # Korridor Weiden/Schwandorf (Kreuz/Nabburg/
+                    # Pfreimd LK Schwandorf, Weiden eigenes Ziel).
+                    "Blitzer.Weiden": {"A6", "A93"},
+                    "Blitzer.Schwandorf": {"A6", "A93"},
+                    # 31.12. 15:35 Boeblingen-Sindelfingen/Stuttgart:
+                    # A81 Kreuz Stuttgart-Sindelfingen-Ost
+                    # (ungesicherte Unfallstelle) + A831-Referenz
+                    # der Autobahn-API zum selben Unfall am Kreuz
+                    # Stuttgart (A81/A831), beide Zielgebiet/
+                    # -korridor Stuttgart/Sindelfingen.
+                    "Blitzer.Böblingen-Sindelfingen": {"A81", "A831"},
+                    "Blitzer.Stuttgart": {"A81", "A831"}}
 # 29.12.2026 08:35: nur Primaerstrasse zaehlt (B96-Zeile mit A100-
 # Ausfahrt-Referenz ist kein A100-Bundle, kein Autobahn-Spiegel).
 PRIMAER_RE = re.compile(r"\b([AB]\d{1,3})\b")
@@ -862,6 +883,37 @@ def _test() -> int:
                          _sb + ["⚠️ A6 Saarbrücken-Fechingen"]) is not None
     assert bundle_fehler("Blitzer.Saarlouis-Dillingen-Merzig",
                          _sb) is not None
+    # 31.12. 15:35 Harz A36+A7, Weiden/Schwandorf A6+A93,
+    # Boeblingen-Sindelfingen/Stuttgart A81+A831 (alle Zielgebiet/
+    # -korridor), dritte Strasse/fremdes Ziel bleibt Fehler.
+    _harz = ["⚠️🚨 A36 Vienenburg → Bernburg, Quedlinburg-Ost "
+             "Hoym-Nachterstedt: Radfahrer",
+             "⚠️ A7 Richtung Kassel, Einfahrt Seesen/Harz "
+             "Rastplatz Schwalenberg-West: Gegenstände"]
+    assert bundle_fehler("Blitzer.Harz", _harz) is None
+    assert bundle_fehler("Blitzer.Harz",
+                         _harz + ["⚠️ A2 Hannover"]) is not None
+    assert bundle_fehler("Blitzer.Göttingen", _harz) is not None
+    _opf = ["⚠️ A93 bei Weiden: Weiden-Nord Weiden-West; "
+            "Kreuz Oberpfälzer Wald Pfreimd",
+            "⚠️ A6 Nürnberg → Pilsen, Nabburg-West Kreuz "
+            "Oberpfälzer Wald"]
+    for _ziel in ("Blitzer.Weiden", "Blitzer.Schwandorf"):
+        assert bundle_fehler(_ziel, _opf) is None
+        assert bundle_fehler(_ziel,
+                             _opf + ["⚠️ A9 Nürnberg"]) is not None
+    assert bundle_fehler("Blitzer.Regensburg-Oberpfalz",
+                         _opf) is not None
+    _s = ["⚠️ A81 Stuttgart → Singen, Kreuz Stuttgart "
+          "Sindelfingen-Ost: ungesicherte Unfallstelle "
+          "(Quelle: VMZ, Meldung 15:23; Autobahn-API A831 "
+          "Unfall 15:26)"]
+    for _ziel in ("Blitzer.Böblingen-Sindelfingen",
+                  "Blitzer.Stuttgart"):
+        assert bundle_fehler(_ziel, _s) is None
+        assert bundle_fehler(_ziel,
+                             _s + ["⚠️ A8 Stuttgart"]) is not None
+    assert bundle_fehler("Blitzer.Ludwigsburg", _s) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
