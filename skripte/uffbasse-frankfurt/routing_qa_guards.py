@@ -133,7 +133,13 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Korridor), alle Zielgebiet/-korridor Hamburg.
                     "Blitzer.Frankfurt & ÖPNV": {"A5", "A661"},
                     "Blitzer.Frankfurt": {"A5", "A661"},
-                    "UFFBASSE Hauptgruppe": {"A5", "A661"},
+                    # 31.12. 11:35 Hauptgruppe (Rhein-Main): A66
+                    # Wiesbaden-Frankfurt vor AK Nordwestkreuz
+                    # Frankfurt + A60 Mainz-Ruesselsheim, beide
+                    # Rhein-Main. Paare getrennt, A5+A60+A66
+                    # bleibt Fehler.
+                    "UFFBASSE Hauptgruppe": ({"A5", "A661"},
+                                             {"A60", "A66"}),
                     "Blitzer.Hamburg & ÖPNV": {"A1", "A7", "A26"},
                     "Blitzer.Hamburg": {"A1", "A7", "A26"},
                     # 29.12. 19:35 Witten-Hagen-Maerkischer Kreis:
@@ -758,6 +764,18 @@ def _test() -> int:
         "Blitzer.Osnabrück-Emsland-Emmen-Groningen 🇳🇱",
         _os2 + ["⚠️ A31 Papenburg"]) is not None
     assert bundle_fehler("Blitzer.Bielefeld", _os2) is not None
+    # 31.12. 11:35 Hauptgruppe A60+A66 (beide Rhein-Main),
+    # dritte Strasse/fremdes Ziel bleibt Fehler.
+    _hg = ["⚠️ A66 Wiesbaden → Frankfurt, vor AK Nordwestkreuz Frankfurt",
+           "🚧 A60 Mainz → Rüsselsheim: Sperrung"]
+    assert bundle_fehler("UFFBASSE Hauptgruppe", _hg) is None
+    assert bundle_fehler("UFFBASSE Hauptgruppe",
+                         _hg + ["⚠️ A5 Frankfurt"]) is not None
+    assert bundle_fehler("UFFBASSE Hauptgruppe",
+                         ["⚠️ A5 Frankfurt", "⚠️ A661 Frankfurt",
+                          "🚧 A60 Mainz"]) is not None
+    assert bundle_fehler("Blitzer.Frankfurt", _hg) is not None
+    assert bundle_fehler("Blitzer.Wiesbaden", _hg) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
