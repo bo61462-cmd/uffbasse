@@ -65,7 +65,14 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     # Saarbruecken-Fechingen + A623 Sulzbach-
                     # Altenwald (Regionalverband Saarbruecken),
                     # beide Zielgebiet.
-                    "Blitzer.Saarbrücken": {"A6", "A623"},
+                    # 31.12. 14:35 Saarbruecken: A8 Dreieck
+                    # Friedrichsthal-Sulzbachtalbruecke + A8 Merzig-
+                    # Schwemlingen (Entwarnung) + A1 Nonnweiler-
+                    # Primstal-Braunshausen, alle Saarland/
+                    # Saarbruecken-Korridore (A1 Saarbruecken-
+                    # Trier). Paare getrennt, A1+A6+A8 bleibt Fehler.
+                    "Blitzer.Saarbrücken": ({"A6", "A623"},
+                                             {"A1", "A8"}),
                     # 29.12. 17:35 zusaetzlich A3 Leverkusen-Zentrum-
                     # AK Koeln-Ost + A4 Koeln-Eifeltor-Rodenkirchener
                     # Bruecke, beide Koeln/Leverkusen-Zielgebiet.
@@ -148,7 +155,15 @@ BUNDLE_AUSNAHMEN = {"Blitzer.Rosenheim-Chiemgau": {"A8", "A93"},
                     "UFFBASSE Hauptgruppe": ({"A5", "A661"},
                                              {"A60", "A66"}),
                     "Blitzer.Hamburg & ÖPNV": {"A1", "A7", "A26"},
-                    "Blitzer.Hamburg": {"A1", "A7", "A26"},
+                    # 31.12. 14:35 Hamburg: A7 Hamburg-Bahrenfeld-
+                    # Hamburg-Othmarschen (Stadtgebiet) + A23
+                    # Heide-Sued-Albersdorf (A23 Heide-Hamburg-
+                    # Korridor, zusaetzlich in Nordfriesland-
+                    # Dithmarschen/Steinburg), beide Hamburg-
+                    # Zielgebiet/-korridor. Paare getrennt,
+                    # A1+A7+A23 bleibt Fehler.
+                    "Blitzer.Hamburg": ({"A1", "A7", "A26"},
+                                         {"A7", "A23"}),
                     # 29.12. 19:35 Witten-Hagen-Maerkischer Kreis:
                     # A448 AS Witten-Stockum-AK Bochum/Witten +
                     # A45 AK Westhofener Kreuz-AS Schwerte-Ergste
@@ -826,6 +841,27 @@ def _test() -> int:
     assert bundle_fehler("Blitzer.München",
                          _muc + ["⚠️ A8 München-Süd Aying"]) is not None
     assert bundle_fehler("Blitzer.Erding", _muc) is not None
+    # 31.12. 14:35 Hamburg A7+A23, Saarbruecken A1+A8 (beide
+    # Zielgebiet/-korridor), dritte Strasse/fremdes Ziel Fehler.
+    _hh = ["🚧 A7 Flensburg → Hamburg, Hamburg-Bahrenfeld "
+           "Hamburg-Othmarschen: Fahrspur gesperrt",
+           "⚠️ A23 Heide → Hamburg, Heide-Süd Albersdorf: Gefahr"]
+    assert bundle_fehler("Blitzer.Hamburg", _hh) is None
+    assert bundle_fehler("Blitzer.Hamburg",
+                         _hh + ["⚠️ A1 Hamburg-Stillhorn"]) is not None
+    assert bundle_fehler("Blitzer.Hamburg & ÖPNV", _hh) is not None
+    assert bundle_fehler("Blitzer.Steinburg", _hh) is not None
+    _sb = ["⚠️ A8 Saarlouis → Neunkirchen, Dreieck Friedrichsthal "
+           "Sulzbachtalbrücke",
+           "✅ Entwarnung A8 Saarlouis → Luxemburg, Merzig "
+           "Merzig-Schwemlingen",
+           "⚠️ A1 Saarbrücken → Trier, Nonnweiler-Primstal "
+           "Nonnweiler-Braunshausen: Gefahr"]
+    assert bundle_fehler("Blitzer.Saarbrücken", _sb) is None
+    assert bundle_fehler("Blitzer.Saarbrücken",
+                         _sb + ["⚠️ A6 Saarbrücken-Fechingen"]) is not None
+    assert bundle_fehler("Blitzer.Saarlouis-Dillingen-Merzig",
+                         _sb) is not None
     # QA 30.12.2026 (1) WI/MZ-Doppel: Sammelpost Hauptgruppe ohne
     # WI/MZ-Zeile (Kanal-Forward liefert), akute Einzelmeldung bleibt,
     # Ledger-Zeile faellt auch akut raus, Build-Bereinigung praezise.
